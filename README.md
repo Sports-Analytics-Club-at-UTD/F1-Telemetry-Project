@@ -137,8 +137,28 @@ The historical F1 data in `backend/data/` (seasons, drivers, races, results, lap
 **1. Install PostgreSQL**
 
 - **Windows:** download the installer from [postgresql.org/download/windows](https://www.postgresql.org/download/windows/), or run `winget install -e --id PostgreSQL.PostgreSQL.18 --interactive`. Set a password for the `postgres` user, keep port `5432`, and cancel Stack Builder at the end since no add-ons are needed.
-- **macOS:** `brew install postgresql@18` then `brew services start postgresql@18`
+- **macOS:** see the macOS steps below
 - **Linux:** install `postgresql` from your package manager and start the service
+
+**macOS with Homebrew**
+
+```bash
+brew install postgresql@18
+brew services start postgresql@18
+
+# postgresql@18 does not add its commands to the PATH, so add them (zsh is the macOS default shell)
+echo 'export PATH="$(brew --prefix postgresql@18)/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+Homebrew does not create a `postgres` user. It makes your Mac login name the database superuser instead, so `-U postgres` fails with `role "postgres" does not exist`. Create the `postgres` user and give it a password, so the rest of this guide works the same on every OS:
+
+```bash
+createuser -s postgres
+psql -d postgres -c "\password postgres"
+```
+
+On a Mac, use `python3` in place of `python` when creating the virtual environment (`python3 -m venv .venv`). If you prefer an app to Homebrew, [Postgres.app](https://postgresapp.com/) works too. Follow its instructions to add the command line tools to your PATH, then run the two commands above.
 
 **2. Create the database**
 
@@ -184,7 +204,7 @@ This creates 14 tables and loads about 750k rows. It finishes with `Done. 1,171 
 psql -U postgres -d tracksense -c "SELECT COUNT(*) FROM lap_times;"   # expect 618766
 ```
 
-To browse the tables visually, use **pgAdmin 4**, which is installed with PostgreSQL on Windows, or the **PostgreSQL** extension by Microsoft for VS Code (`ms-ossdata.vscode-pgsql`). Connect to `localhost:5432` with user `postgres` and database `tracksense`.
+To browse the tables visually, use **pgAdmin 4**, which is installed with PostgreSQL on Windows (on macOS, run `brew install --cask pgadmin4`), or the **PostgreSQL** extension by Microsoft for VS Code (`ms-ossdata.vscode-pgsql`). Connect to `localhost:5432` with user `postgres` and database `tracksense`.
 
 **Troubleshooting**
 
@@ -192,7 +212,9 @@ To browse the tables visually, use **pgAdmin 4**, which is installed with Postgr
 |-------|-----|
 | `password authentication failed` | The password in `.env` does not match, or a special character is not URL-encoded |
 | `database "tracksense" does not exist` | Run step 2 |
-| `connection refused` | PostgreSQL is not running. On Windows, start the `postgresql-x64-18` service in `services.msc` |
+| `connection refused` | PostgreSQL is not running. On Windows, start the `postgresql-x64-18` service in `services.msc`. On macOS, run `brew services start postgresql@18` |
+| `role "postgres" does not exist` (macOS) | Run `createuser -s postgres` from the macOS steps |
+| `command not found: createdb` or `psql` (macOS) | The PATH step was skipped. Run the `export PATH` line from the macOS steps and open a new terminal |
 | `running scripts is disabled` when activating the venv | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once |
 
 The table definitions are in `backend/app/db/models.py`, and a description of each CSV is in `backend/data/README.md`.
