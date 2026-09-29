@@ -10,3 +10,5 @@ numpy
 scipy
 scikit-learn<1.8
 category_encoders
+sqlalchemy>=2.0
+psycopg[binary]>=3.2

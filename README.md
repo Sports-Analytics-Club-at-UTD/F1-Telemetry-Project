@@ -104,6 +104,7 @@ tracksense/
 - Python 3.12+
 - Node.js 18+ (Node.js 20 LTS recommended)
 - npm 9+
+- PostgreSQL 16+ (see Database Setup below)
 
 ### **Run Backend**
 
@@ -128,6 +129,95 @@ Docs:
 
 - `http://localhost:8000/docs`
 - `http://localhost:8000/redoc`
+
+### **Database Setup**
+
+The historical F1 data in `backend/data/` (seasons, drivers, races, results, lap times, pit stops, and more) is loaded into a local PostgreSQL database. Each developer builds their own copy from the CSVs, so everyone ends up with the same data. Docker is not required.
+
+**1. Install PostgreSQL**
+
+- **Windows:** download the installer from [postgresql.org/download/windows](https://www.postgresql.org/download/windows/), or run `winget install -e --id PostgreSQL.PostgreSQL.18 --interactive`. Set a password for the `postgres` user, keep port `5432`, and cancel Stack Builder at the end since no add-ons are needed.
+- **macOS:** see the macOS steps below
+- **Linux:** install `postgresql` from your package manager and start the service
+
+**macOS with Homebrew**
+
+```bash
+brew install postgresql@18
+brew services start postgresql@18
+
+# postgresql@18 does not add its commands to the PATH, so add them (zsh is the macOS default shell)
+echo 'export PATH="$(brew --prefix postgresql@18)/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+Homebrew does not create a `postgres` user. It makes your Mac login name the database superuser instead, so `-U postgres` fails with `role "postgres" does not exist`. Create the `postgres` user and give it a password, so the rest of this guide works the same on every OS:
+
+```bash
+createuser -s postgres
+psql -d postgres -c "\password postgres"
+```
+
+On a Mac, use `python3` in place of `python` when creating the virtual environment (`python3 -m venv .venv`). If you prefer an app to Homebrew, [Postgres.app](https://postgresapp.com/) works too. Follow its instructions to add the command line tools to your PATH, then run the two commands above.
+
+**2. Create the database**
+
+```bash
+createdb -U postgres tracksense
+```
+
+On Windows, `createdb` is not on the PATH by default, so use the full path:
+
+```powershell
+& "C:\Program Files\PostgreSQL\18\bin\createdb.exe" -U postgres tracksense
+```
+
+You will be asked for the `postgres` password. Nothing appears while you type, which is normal.
+
+**3. Configure the connection**
+
+From the `backend` folder, copy the example file and put your own password in it:
+
+```bash
+cp .env.example .env              # Windows PowerShell: Copy-Item .env.example .env
+```
+
+```env
+DATABASE_URL=postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/tracksense
+```
+
+`.env` is gitignored, so never commit it. If your password contains `@`, `:`, `/`, `#`, or `%`, encode those characters in the URL as `%40`, `%3A`, `%2F`, `%23`, and `%25`.
+
+**4. Create the tables and load the data**
+
+With the backend virtual environment active:
+
+```bash
+python -m app.db.load_data
+```
+
+This creates 14 tables and loads about 750k rows. It finishes with `Done. 1,171 races in the database.` It is safe to re-run, because each run clears the tables and reloads them from the CSVs.
+
+**5. Verify and explore**
+
+```bash
+psql -U postgres -d tracksense -c "SELECT COUNT(*) FROM lap_times;"   # expect 618766
+```
+
+To browse the tables visually, use **pgAdmin 4**, which is installed with PostgreSQL on Windows (on macOS, run `brew install --cask pgadmin4`), or the **PostgreSQL** extension by Microsoft for VS Code (`ms-ossdata.vscode-pgsql`). Connect to `localhost:5432` with user `postgres` and database `tracksense`.
+
+**Troubleshooting**
+
+| Error | Fix |
+|-------|-----|
+| `password authentication failed` | The password in `.env` does not match, or a special character is not URL-encoded |
+| `database "tracksense" does not exist` | Run step 2 |
+| `connection refused` | PostgreSQL is not running. On Windows, start the `postgresql-x64-18` service in `services.msc`. On macOS, run `brew services start postgresql@18` |
+| `role "postgres" does not exist` (macOS) | Run `createuser -s postgres` from the macOS steps |
+| `command not found: createdb` or `psql` (macOS) | The PATH step was skipped. Run the `export PATH` line from the macOS steps and open a new terminal |
+| `running scripts is disabled` when activating the venv | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once |
+
+The table definitions are in `backend/app/db/models.py`, and a description of each CSV is in `backend/data/README.md`.
 
 ### **Run Frontend**
 
