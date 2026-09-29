@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CLICK SPARK — src/components/ClickSpark.tsx
