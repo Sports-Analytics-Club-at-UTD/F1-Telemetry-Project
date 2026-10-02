@@ -2,18 +2,20 @@
 
 Senna-Sim was developed by five people, encompassing different scopes of the project.
 
-
 1. **Khang Doan**  
    Lead Developer
 
 2. **Miguel Mendoza**  
-   Project Manager  
+   Project Manager
 
 3. **Kamsi Ozorji**  
    ML Researcher
 
-4. **Adrian Alvarez**  
-   Full-stack Developer
+4. **Reagan Spurgin**  
+   Design Engineer
 
 5. **Minh Bui**  
-   Full-stack Developer
+   Full-stack Engineer
+
+6. **Pavan Arani**
+   Backend Engineer
