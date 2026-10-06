@@ -3,7 +3,7 @@ import math
 import numpy as np
 import pandas as pd
 from typing import Any, Dict, List, Optional, Tuple
-from src.app.lib.tyres import tyre_index_for_frame
+from app.lib.tyres import tyre_index_for_frame
 from fastf1 import _api as f1_api
 
 # Lap duration from wall clock (lap_number step) is wrong if telemetry starts mid-lap or on

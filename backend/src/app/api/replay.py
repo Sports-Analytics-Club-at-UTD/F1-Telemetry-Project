@@ -1,7 +1,5 @@
-
-
 from fastapi import APIRouter
-from src.app.core.state import replay_service, stream_manager, telemetry_service
+from app.core.state import replay_service, stream_manager, telemetry_service
 
 # router.py
 

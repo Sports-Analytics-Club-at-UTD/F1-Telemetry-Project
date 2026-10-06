@@ -1,12 +1,13 @@
 import os 
+from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
-from src.app.api.insights import router as insights_router
-from src.app.api.qualifying import router as qualifying_router
-from src.app.api.replay import router as replay_router
-from src.app.api.session import router as session_router
-from src.app.api.ws import router as ws_router
+from app.api.insights import router as insights_router
+from app.api.qualifying import router as qualifying_router
+from app.api.replay import router as replay_router
+from app.api.session import router as session_router
+from app.api.ws import router as ws_router
 import xgboost as xgb
 import joblib
 import pandas as pd
@@ -16,12 +17,14 @@ app = FastAPI(title="F1 Simulation", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:5173/",
-        "http://127.0.0.1:5173/",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
     ],
     allow_credentials=True,
-    allow_methods=[""],
-    allow_headers=[""],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(session_router)
@@ -52,14 +55,16 @@ if __name__ == "__main__":
 # LOAD MODELS AT STARTUP
 # ══════════════════════════════════════════════════════
 
+MODEL_DIR = Path(__file__).resolve().parent / "train" / "model"
+
 anirudh_model = xgb.XGBRegressor()
-anirudh_model.load_model("src/train/model/anirudh_laptime_xgbv2.json")
-anirudh_config = joblib.load("src/train/model/anirudh_inference_config.pkl")
+anirudh_model.load_model(MODEL_DIR / "anirudh_laptime_xgbv2.json")
+anirudh_config = joblib.load(MODEL_DIR / "anirudh_inference_config.pkl")
 
 david_model = xgb.XGBRegressor()
-david_model.load_model("src/train/model/david_lap1_model.json")
-david_enc    = joblib.load("src/train/model/david_enc_l1.pkl")
-david_config = joblib.load("src/train/model/david_inference_config.pkl")
+david_model.load_model(MODEL_DIR / "david_lap1_model.json")
+david_enc    = joblib.load(MODEL_DIR / "david_enc_l1.pkl")
+david_config = joblib.load(MODEL_DIR / "david_inference_config.pkl")
 
 # ── Anirudh config ────────────────────────────────────────────────────────────
 A_FEATURE_COLS = anirudh_config['feature_cols']

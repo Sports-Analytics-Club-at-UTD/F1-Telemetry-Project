@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Query
-from src.app.core.state import replay_service, telemetry_service
-from src.app.models.schemas import SessionLoadRequest
+from app.core.state import replay_service, telemetry_service
+from app.models.schemas import SessionLoadRequest
 import numpy as np
 
 # session.py

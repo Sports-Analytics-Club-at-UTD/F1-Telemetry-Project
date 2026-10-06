@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException
-from src.app.core.state import telemetry_service
+from app.core.state import telemetry_service
 
 # qualify.py
 

@@ -5,7 +5,7 @@ from typing import Any, Dict, Optional
 import fastf1
 import numpy as np
 import pandas as pd
-from src.processor import F1DataProcessor
+from processor import F1DataProcessor
 
 def to_jsonable(obj: Any) -> Any:
     if obj is None:

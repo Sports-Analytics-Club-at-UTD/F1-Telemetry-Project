@@ -4,8 +4,8 @@ from pathlib import Path
 
 from sqlalchemy import text
 
-from src.database.schema.models import Base
-from src.database.connection import engine
+from database.schema.models import Base
+from database.connection import engine
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "kaggle"
 

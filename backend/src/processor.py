@@ -5,8 +5,8 @@ import os
 import pandas as pd
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
-from src.frames import FramesMixin
-from src.track import TrackMixin
+from frames import FramesMixin
+from track import TrackMixin
 
 # Main processor
 class F1DataProcessor(TrackMixin, FramesMixin):

@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Query
-from src.app.core.state import insights_service, replay_service, telemetry_service
+from app.core.state import insights_service, replay_service, telemetry_service
 
 router = APIRouter(prefix="/api/insights", tags=["insights"])
 
