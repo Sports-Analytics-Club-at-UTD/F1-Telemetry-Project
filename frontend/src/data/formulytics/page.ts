@@ -1,35 +1,36 @@
+import { AMBER, DANGER, EGG_HEX, GREEN, LAVENDER, RED, STEEL } from "@/components/layout";
 
 export const ACCURACY_OVERALL = [
-  { label: "Race Winner", pct: 91.8, delta: "+2.1% vs last season", color: "var(--color-f1-red)" },
+  { label: "Race Winner", pct: 91.8, delta: "+2.1% vs last season", color: RED },
   {
     label: "Podium (Top 3)",
     pct: 87.3,
     delta: "+1.8% vs last season",
-    color: "var(--color-f1-steel)",
+    color: STEEL,
   },
   {
     label: "Points Finish",
     pct: 93.4,
     delta: "+0.9% vs last season",
-    color: "var(--color-f1-lav)",
+    color: LAVENDER,
   },
   {
     label: "DNF Prediction",
     pct: 76.4,
     delta: "−0.4% vs last season",
-    color: "var(--color-f1-egg)",
+    color: EGG_HEX,
   },
   {
     label: "Qualifying P1",
     pct: 89.1,
     delta: "+3.2% vs last season",
-    color: "var(--color-f1-green)",
+    color: GREEN,
   },
   {
     label: "Fastest Lap",
     pct: 72.6,
     delta: "+1.1% vs last season",
-    color: "var(--color-f1-amber)",
+    color: AMBER,
   },
 ];
 
@@ -67,17 +68,17 @@ export const ELO_WEIGHTS = [
 ];
 
 export const CATEGORY_COLORS: Record<string, string> = {
-  pace: "var(--color-f1-red)",
-  elo: "var(--color-f1-steel)",
-  tyre: "var(--color-f1-amber)",
-  conditions: "var(--color-f1-lav)",
-  reliability: "var(--color-f1-danger)",
+  pace: RED,
+  elo: STEEL,
+  tyre: AMBER,
+  conditions: LAVENDER,
+  reliability: DANGER,
 };
 
 export const DIFFICULTY_COLORS: Record<string, string> = {
-  Hard: "var(--color-f1-danger)",
-  Medium: "var(--color-f1-amber)",
-  Low: "var(--color-f1-green)",
+  Hard: DANGER,
+  Medium: AMBER,
+  Low: GREEN,
 };
 
 export const HOW_IT_WORKS_STEPS = [
@@ -108,25 +109,25 @@ export const HOW_IT_WORKS_STEPS = [
 ];
 
 export const TRAINING_SUMMARY_STATS = [
-  { value: "5", label: "Seasons", sub: "2019–2024", color: "var(--color-f1-red)" },
-  { value: "480", label: "Races", sub: "training + holdout", color: "var(--color-f1-steel)" },
+  { value: "5", label: "Seasons", sub: "2019–2024", color: RED },
+  { value: "480", label: "Races", sub: "training + holdout", color: STEEL },
   {
     value: "9,600",
     label: "Driver Sessions",
     sub: "per-race observations",
-    color: "var(--color-f1-lav)",
+    color: LAVENDER,
   },
-  { value: "120+", label: "Features", sub: "engineered inputs", color: "var(--color-f1-egg)" },
+  { value: "120+", label: "Features", sub: "engineered inputs", color: EGG_HEX },
   {
     value: "1.2M",
     label: "Telemetry Points",
     sub: "FastF1 ingested",
-    color: "var(--color-f1-green)",
+    color: GREEN,
   },
   {
     value: "80/20",
     label: "Train/Test Split",
     sub: "stratified by season",
-    color: "var(--color-f1-amber)",
+    color: AMBER,
   },
 ];

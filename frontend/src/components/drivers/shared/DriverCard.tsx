@@ -99,7 +99,7 @@ export function DriverCard({
           className="mt-3 flex justify-between items-center rounded-md px-2 py-1.5"
           style={{
             background: selected ? `${driver.color}18` : "var(--color-f1-steel-08)",
-            border: `1px solid ${selected ? driver.color + "44" : "var(--color-f1-steel-15)"}`,
+            border: `1px solid ${selected ? `${driver.color}44` : "var(--color-f1-steel-15)"}`,
           }}
         >
           <span className="font-alumni-sans text-[10px] text-f1-slate uppercase tracking-wide">

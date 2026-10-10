@@ -21,7 +21,7 @@ interface ClickSparkProps {
 
 /* ==================== Click Spark ==================== */
 export default function ClickSpark({
-  sparkColor = "var(--color-f1-red)",
+  sparkColor = "#D82B0D",
   sparkCount = 8,
   sparkSize = 22,
   duration = 480,

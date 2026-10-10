@@ -8,7 +8,7 @@ export function EloWeights() {
   return (
     <div className={PANEL}>
       <div className="flex items-center gap-3 mb-5">
-        <i className="fa-solid fa-chart-column text-f1-steel text-[14px]" />
+        <i className="fa-solid fa-chart-simple text-f1-steel text-[14px]" />
         <h2 className={H2}>ELO Algorithm Weights</h2>
       </div>
       <p className="font-alumni-sans text-[13px] text-f1-lav mb-4 leading-relaxed">

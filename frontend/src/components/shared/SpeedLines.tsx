@@ -1,5 +1,5 @@
-
 import { useEffect, useRef } from "react";
+import { RED } from "@/components/layout";
 
 interface SpeedLinesProps {
   color?: string;
@@ -10,7 +10,7 @@ interface SpeedLinesProps {
 
 /* ==================== Speed Lines ==================== */
 export default function SpeedLines({
-  color = "var(--color-f1-red)",
+  color = RED,
   count = 20,
   opacity = 0.07,
   speed = 1,
@@ -58,14 +58,12 @@ export default function SpeedLines({
         const x2 = cx + Math.cos(ln.angle) * len;
         const y2 = cy + Math.sin(ln.angle) * len;
 
+        const midAlpha = Math.round(opacity * 255 * pulse)
+          .toString(16)
+          .padStart(2, "0");
         const grad = ctx.createLinearGradient(x1, y1, x2, y2);
         grad.addColorStop(0, `${color}00`);
-        grad.addColorStop(
-          0.4,
-          `${color}${Math.round(opacity * 255 * pulse)
-            .toString(16)
-            .padStart(2, "0")}`,
-        );
+        grad.addColorStop(0.4, `${color}${midAlpha}`);
         grad.addColorStop(1, `${color}00`);
 
         ctx.beginPath();

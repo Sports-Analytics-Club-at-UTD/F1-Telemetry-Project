@@ -1,3 +1,4 @@
+import { SLATE } from "@/components/layout";
 export interface ConstructorStanding {
   rank: number;
   name: string;
@@ -206,7 +207,7 @@ export const DEVELOPMENTS = [
 ];
 
 export const DEFAULT_TEAM_DETAILS: TeamDetails = {
-  color: "var(--color-f1-slate)",
+  color: SLATE,
   lightColor: "#99a1af",
   teamId: "",
   drivers: ["—", "—"],

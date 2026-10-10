@@ -1,4 +1,4 @@
-import { RED, STEEL, LAVENDER } from "@/components/layout";
+import { EGG_HEX, LAVENDER, RED, STEEL } from "@/components/layout";
 
 export type ImpactStat = {
   value: number;
@@ -42,7 +42,7 @@ export const IMPACT_STATS: ImpactStat[] = [
     value: 24,
     suffix: "",
     label: "Circuits Tracked",
-    accent: "var(--color-f1-egg)",
+    accent: EGG_HEX,
     bg: "var(--color-f1-egg-06)",
     decimals: 0,
     why: "Circuit DNA matters. Monaco will never produce the same race as Monza. We model the personality of all 24 circuits individually.",

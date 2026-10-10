@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PANEL, BORDER, H2 } from "@/components/layout";
+import { PANEL, BORDER, H2, SLATE } from "@/components/layout";
 import SectionDivider from "@/components/shared/SectionDivider";
 import { DRIVERS, teamColor } from "@/data/elo/drivers";
 
@@ -50,9 +50,9 @@ export function Rankings() {
             <span
               className="font-zen-dots text-[12px] px-1 py-0.5 rounded text-center"
               style={{
-                background: `${teamColor[d.team] ?? "var(--color-f1-slate)"}18`,
-                color: teamColor[d.team] ?? "var(--color-f1-slate)",
-                border: `1px solid ${teamColor[d.team] ?? "var(--color-f1-slate)"}33`,
+                background: `${teamColor[d.team] ?? SLATE}18`,
+                color: teamColor[d.team] ?? SLATE,
+                border: `1px solid ${teamColor[d.team] ?? SLATE}33`,
               }}
             >
               {d.short}
@@ -61,7 +61,7 @@ export function Rankings() {
             <div className="flex items-center gap-2 min-w-0">
               <div
                 className="w-[3px] h-[16px] rounded-full shrink-0"
-                style={{ background: teamColor[d.team] ?? "var(--color-f1-slate)" }}
+                style={{ background: teamColor[d.team] ?? SLATE }}
               />
               <span className="font-alumni-sans text-[22px] text-white font-semibold truncate">
                 {d.name}

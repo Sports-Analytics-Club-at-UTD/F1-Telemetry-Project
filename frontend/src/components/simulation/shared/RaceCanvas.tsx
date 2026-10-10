@@ -23,7 +23,7 @@ export function RaceCanvas({
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (!trackMap || trackMap.x.length === 0) {
-      ctx.strokeStyle = "var(--color-f1-steel-20)";
+      ctx.strokeStyle = "rgba(124, 152, 158, 0.2)";
       ctx.lineWidth = 28;
       ctx.beginPath();
       ctx.ellipse(
@@ -60,7 +60,7 @@ export function RaceCanvas({
       i === 0 ? ctx.moveTo(toX(x), toY(trackMap.y[i])) : ctx.lineTo(toX(x), toY(trackMap.y[i]));
     });
     ctx.closePath();
-    ctx.strokeStyle = "var(--color-f1-red-45)";
+    ctx.strokeStyle = "rgba(216, 43, 13, 0.45)";
     ctx.lineWidth = 2;
     ctx.stroke();
     for (const d of positions) {
