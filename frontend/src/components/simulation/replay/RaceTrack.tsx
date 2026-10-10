@@ -24,7 +24,7 @@ function drawRaceBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number) {
   const vignette = ctx.createRadialGradient(cx, cy, r0 * 0.6, cx, cy, r1 * 1.05);
   vignette.addColorStop(0, "rgba(0,0,0,0)");
   vignette.addColorStop(0.72, "rgba(0,0,0,0.12)");
-  vignette.addColorStop(1, "var(--color-f1-black-50)");
+  vignette.addColorStop(1, "rgba(0, 0, 0, 0.5)");
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, w, h);
 }
@@ -33,7 +33,7 @@ function drawRaceBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number) {
 function drawTelemetryGrid(ctx: CanvasRenderingContext2D, w: number, h: number) {
   const step = 48;
   ctx.save();
-  ctx.strokeStyle = "var(--color-f1-steel-05)";
+  ctx.strokeStyle = "rgba(124, 152, 158, 0.05)";
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let x = 0; x <= w; x += step) {
@@ -65,10 +65,10 @@ function drawSectorSeams(
     const a = project(innerX[ia], innerY[ia]);
     const b = project(outerX[ia], outerY[ia]);
     const g = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
-    g.addColorStop(0, "var(--color-f1-white-04)");
+    g.addColorStop(0, "rgba(255, 255, 255, 0.04)");
     g.addColorStop(0.48, "rgba(255,255,255,0.38)");
     g.addColorStop(0.52, "rgba(255,255,255,0.38)");
-    g.addColorStop(1, "var(--color-f1-white-04)");
+    g.addColorStop(1, "rgba(255, 255, 255, 0.04)");
     ctx.save();
     ctx.strokeStyle = g;
     ctx.lineWidth = 2.25;
@@ -764,7 +764,7 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries }: R
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.lineWidth = 3;
-          ctx.strokeStyle = "var(--color-f1-black-50)";
+          ctx.strokeStyle = "rgba(0, 0, 0, 0.5)";
           ctx.strokeText("DRS", 0, 0);
           ctx.fillStyle = "rgba(220, 252, 231, 0.95)";
           ctx.fillText("DRS", 0, 0);

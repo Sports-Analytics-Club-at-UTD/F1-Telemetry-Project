@@ -1,4 +1,4 @@
-import { RED, STEEL, LAVENDER } from "@/components/layout";
+import { EGG_HEX, LAVENDER, RED, STEEL } from "@/components/layout";
 
 export type ModelMetric = {
   label: string;
@@ -39,7 +39,7 @@ export const MODEL_METRICS: ModelMetric[] = [
     num: 1,
     suffix: "",
     sub: "XGBoost gradient boosting with time aware validation",
-    color: "var(--color-f1-egg)",
+    color: EGG_HEX,
     decimals: 0,
   },
 ];

@@ -1,4 +1,4 @@
-import { RED, STEEL, LAVENDER } from "@/components/layout";
+import { EGG_HEX, LAVENDER, RED, STEEL } from "@/components/layout";
 
 export type Differentiator = {
   title: string;
@@ -25,7 +25,7 @@ export const DIFFERENTIATORS: Differentiator[] = [
   {
     title: "Academic & Open",
     desc: "Built at UT Dallas with clean API boundaries and documented integration points: designed to be extended by the community, not locked behind a paywall.",
-    color: "var(--color-f1-egg)",
+    color: EGG_HEX,
   },
   {
     title: "ML Based Analytics",

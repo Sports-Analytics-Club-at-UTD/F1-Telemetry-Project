@@ -1,3 +1,4 @@
+import { SLATE } from "@/components/layout";
 import { simulationYearsDescending } from "@/lib/simulationSchedule";
 import type { DropdownOption } from "@/components/simulation/shared/types";
 
@@ -15,7 +16,7 @@ export const SESSION_SELECT_CLS = "w-full py-[9px] px-3 rounded-lg bg-f1-card bo
 export const LB_POS_UP = "#86efac";
 export const LB_POS_DOWN = "#fca5a5";
 export const LB_SCENARIO_SLOT = "#a5b4fc";
-export const LB_SCENARIO_TIME_DASH = "var(--color-f1-slate)";
+export const LB_SCENARIO_TIME_DASH = SLATE;
 
 export const WHAT_IF_TAB_SESSION_YEAR = 2024;
 export const WHAT_IF_TAB_SESSION_ROUND = 4;

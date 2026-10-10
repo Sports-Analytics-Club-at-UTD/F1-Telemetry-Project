@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatedH2 } from "@/components/home/shared/AnimatedH2";
 import { KEY_FEATURES, type KeyFeature } from "@/data/home";
+import { LAVENDER, RED, STEEL } from "@/components/layout";
 
 /* ==================== Key Feature Card ==================== */
 function KeyFeatureCard({ f, i }: { f: KeyFeature; i: number }) {
@@ -25,12 +26,7 @@ function KeyFeatureCard({ f, i }: { f: KeyFeature; i: number }) {
     return () => obs.disconnect();
   }, []);
 
-  const accent =
-    i % 3 === 0
-      ? "var(--color-f1-red)"
-      : i % 3 === 1
-        ? "var(--color-f1-steel)"
-        : "var(--color-f1-lav)";
+  const accent = i % 3 === 0 ? RED : i % 3 === 1 ? STEEL : LAVENDER;
 
   return (
     <div

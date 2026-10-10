@@ -31,7 +31,7 @@ export function TabBar({
         </button>
       ))}
       <div className="ml-auto font-alumni-sans text-[12px] text-f1-slate flex items-center gap-2">
-        <i className="fa-solid fa-circle-nodes text-f1-lav" />
+        <i className="fa-solid fa-diagram-project text-f1-lav" />
         Powered by FastF1 + Simulation Engine
       </div>
     </div>

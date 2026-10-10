@@ -1,3 +1,4 @@
+import { LAVENDER, RED, STEEL } from "@/components/layout";
 
 export type HomeFeature = {
   icon: string;
@@ -25,7 +26,7 @@ export const FEATURES: HomeFeature[] = [
     icon: "⊙",
     title: "Precision Analytics",
     desc: "ML algorithms predict race outcomes with industry-leading accuracy.",
-    accent: "var(--color-f1-red)",
+    accent: RED,
     bg: "var(--color-f1-red-10)",
     border: "var(--color-f1-red-25)",
   },
@@ -33,7 +34,7 @@ export const FEATURES: HomeFeature[] = [
     icon: "◈",
     title: "Real-Time Telemetry",
     desc: "Live data integration with instant updates from every race session worldwide.",
-    accent: "var(--color-f1-steel)",
+    accent: STEEL,
     bg: "var(--color-f1-steel-12)",
     border: "var(--color-f1-steel-25)",
   },
@@ -41,7 +42,7 @@ export const FEATURES: HomeFeature[] = [
     icon: "◫",
     title: "Historical Depth",
     desc: "Comprehensive database spanning the entire modern Formula 1 era.",
-    accent: "var(--color-f1-lav)",
+    accent: LAVENDER,
     bg: "var(--color-f1-lav-08)",
     border: "var(--color-f1-lav-20)",
   },
@@ -51,7 +52,7 @@ export const KEY_FEATURES: KeyFeature[] = [
   {
     title: "Custom ELO Rating System",
     desc: "Adapted for F1's unique grid dynamics and teammate comparisons",
-    icon: "fa-solid fa-chart-column",
+    icon: "fa-solid fa-chart-simple",
   },
   {
     title: "Race Simulation Engine",
@@ -61,7 +62,7 @@ export const KEY_FEATURES: KeyFeature[] = [
   {
     title: "Telemetry Analysis",
     desc: "Sector-by-sector car performance breakdown",
-    icon: "fa-solid fa-signal-bars",
+    icon: "fa-solid fa-signal",
   },
   {
     title: "Circuit Database",
@@ -71,18 +72,18 @@ export const KEY_FEATURES: KeyFeature[] = [
   {
     title: "Driver & Team Profiles",
     desc: "Career stats, error analysis and wet-weather skill ratings",
-    icon: "fa-solid fa-gauge-max",
+    icon: "fa-solid fa-gauge-high",
   },
   {
     title: "Prediction Error Margins",
     desc: "Confidence intervals for every lap time and race outcome",
-    icon: "fa-solid fa-bullseye-arrow",
+    icon: "fa-solid fa-bullseye",
   },
 ];
 
 export const QUICKLINKS: QuickLink[] = [
-  { label: "2026 SCHEDULE", icon: "fa-sharp fa-solid fa-calendar", path: "/circuits" },
-  { label: "STANDINGS", icon: "fa-sharp fa-solid fa-trophy", path: "/elo" },
-  { label: "RACE SIMULATION", icon: "fa-sharp fa-solid fa-play", path: "/simulation" },
-  { label: "LATEST ELO", icon: "fa-sharp fa-solid fa-chart-column", path: "/elo" },
+  { label: "2026 SCHEDULE", icon: "fa-solid fa-calendar", path: "/circuits" },
+  { label: "STANDINGS", icon: "fa-solid fa-trophy", path: "/elo" },
+  { label: "RACE SIMULATION", icon: "fa-solid fa-play", path: "/simulation" },
+  { label: "LATEST ELO", icon: "fa-solid fa-chart-simple", path: "/elo" },
 ];

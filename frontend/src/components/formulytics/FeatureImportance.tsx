@@ -1,6 +1,6 @@
 "use client";
 
-import { PANEL, BORDER, H2 } from "@/components/layout";
+import { PANEL, BORDER, H2, SLATE } from "@/components/layout";
 import { FEATURE_IMPORTANCE, CATEGORY_COLORS } from "@/data/formulytics/page";
 
 /* ==================== Feature Importance ==================== */
@@ -31,7 +31,7 @@ export function FeatureImportance() {
                   className="h-1 rounded-full"
                   style={{
                     width: `${f.importance}%`,
-                    background: CATEGORY_COLORS[f.category] ?? "var(--color-f1-slate)",
+                    background: CATEGORY_COLORS[f.category] ?? SLATE,
                   }}
                 />
               </div>
@@ -39,9 +39,9 @@ export function FeatureImportance() {
             <span
               className="font-alumni-sans text-[10px] rounded px-1.5 py-0.5 shrink-0 capitalize"
               style={{
-                background: `${CATEGORY_COLORS[f.category] ?? "var(--color-f1-slate)"}18`,
-                color: CATEGORY_COLORS[f.category] ?? "var(--color-f1-slate)",
-                border: `1px solid ${CATEGORY_COLORS[f.category] ?? "var(--color-f1-slate)"}33`,
+                background: `${CATEGORY_COLORS[f.category] ?? SLATE}18`,
+                color: CATEGORY_COLORS[f.category] ?? SLATE,
+                border: `1px solid ${CATEGORY_COLORS[f.category] ?? SLATE}33`,
               }}
             >
               {f.category}

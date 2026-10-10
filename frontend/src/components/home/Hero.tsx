@@ -30,7 +30,7 @@ export function Hero() {
         }}
       />
 
-      <SpeedLines color="var(--color-f1-red)" count={22} opacity={0.07} speed={0.8} />
+      <SpeedLines count={22} opacity={0.07} speed={0.8} />
 
       <div className="absolute top-10 left-[120px] flex items-center gap-3 animate-slide-down delay-100">
         <div className="h-[2px] w-8 bg-f1-red" />

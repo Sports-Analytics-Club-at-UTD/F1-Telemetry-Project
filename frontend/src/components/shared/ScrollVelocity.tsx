@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, CSSProperties } from "react";
 
 export interface VelocitySegment {
@@ -19,7 +18,7 @@ interface ScrollVelocityProps {
 // Tyre compound dots
 const COMPOUND_DOTS: VelocitySegment[] = [
   { text: " ⬤ ", color: "#FFD700" }, // Soft
-  { text: " ⬤ ", color: "var(--color-f1-egg)" }, // Medium
+  { text: " ⬤ ", color: "#F0EBD8" }, // Medium
   { text: " ⬤ ", color: "#555" }, // Hard
   { text: " ⬤ ", color: "#39B54A" }, // Intermediate
 ];

@@ -16,7 +16,7 @@ export function HowItWorks() {
 
       <div className={PANEL}>
         <div className="flex items-center gap-3 mb-4">
-          <i className="fa-solid fa-circle-nodes text-f1-red text-[18px]" />
+          <i className="fa-solid fa-diagram-project text-f1-red text-[18px]" />
           <h2 className={H2}>How Formulytics Works</h2>
         </div>
         <div className="grid grid-cols-4 gap-0">
