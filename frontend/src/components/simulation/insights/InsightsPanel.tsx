@@ -1,21 +1,22 @@
 interface DriverInsight {
   telemetry?: {
-    speed: number
-    gear: number
-    throttle: number
-    brake: number
-    drs: number
-    tyre_life: number
-    estimated_degradation: number
-  } | null
+    speed: number;
+    gear: number;
+    throttle: number;
+    brake: number;
+    drs: number;
+    tyre_life: number;
+    estimated_degradation: number;
+  } | null;
 }
 
 interface Props {
-  selectedDriver: string
-  insight: DriverInsight | null
-  onDriverChange: (driver: string) => void
+  selectedDriver: string;
+  insight: DriverInsight | null;
+  onDriverChange: (driver: string) => void;
 }
 
+/* ==================== Insights Panel ==================== */
 export default function InsightsPanel({ selectedDriver, insight, onDriverChange }: Props) {
   return (
     <div className="bg-gray-800 rounded-lg p-4">
@@ -35,11 +36,13 @@ export default function InsightsPanel({ selectedDriver, insight, onDriverChange 
           <div>Gear: {insight.telemetry.gear}</div>
           <div>Throttle: {Math.round(insight.telemetry.throttle)}%</div>
           <div>Brake: {Math.round(insight.telemetry.brake)}%</div>
-          <div>DRS: {insight.telemetry.drs >= 10 ? 'OPEN' : 'CLOSED'}</div>
+          <div>DRS: {insight.telemetry.drs >= 10 ? "OPEN" : "CLOSED"}</div>
           <div>Tyre Life: {Math.round(insight.telemetry.tyre_life)}</div>
-          <div className="col-span-2">Estimated Degradation: {insight.telemetry.estimated_degradation}%</div>
+          <div className="col-span-2">
+            Estimated Degradation: {insight.telemetry.estimated_degradation}%
+          </div>
         </div>
       )}
     </div>
-  )
+  );
 }

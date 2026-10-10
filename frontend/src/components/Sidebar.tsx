@@ -1,15 +1,3 @@
-/**
- * SIDEBAR — steel/slate palette with red accent on active items.
- * Hover-expands from 90px → 248px (overlay).
- *
- * Nav structure:
- *   Home
- *   Weekend  → Simulation · ELO · Performance
- *   Telemetry → Stats · Formulytics (ML Model)
- *   Explore  → Drivers · Constructors · Circuits
- *   About
- */
-
 "use client";
 
 import Link from "next/link";
@@ -43,9 +31,7 @@ interface NavGroup {
   label: string;
   items: NavItem[];
 }
-type NavEntry =
-  | { kind: "item"; data: NavItem }
-  | { kind: "group"; data: NavGroup };
+type NavEntry = { kind: "item"; data: NavItem } | { kind: "group"; data: NavGroup };
 
 const NAV: NavEntry[] = [
   { kind: "item", data: { path: "/", icon: Home, label: "Home" } },
@@ -95,6 +81,7 @@ const W_COL = 90,
   ROW_H = 44,
   SUB_H = 38;
 
+/* ==================== Sidebar ==================== */
 export default function Sidebar() {
   const pathname = usePathname();
   const [expanded, setExpanded] = useState(false);
@@ -102,8 +89,7 @@ export default function Sidebar() {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const isActive = (p: string) =>
-    p === "/" ? pathname === "/" : pathname.startsWith(p);
+  const isActive = (p: string) => (p === "/" ? pathname === "/" : pathname.startsWith(p));
   const isGroupActive = (g: NavGroup) => g.items.some((i) => isActive(i.path));
   const toggleGroup = (id: string) =>
     setOpenGroups((p) => {
@@ -129,10 +115,7 @@ export default function Sidebar() {
   };
 
   const underlineStyle = (key: string): React.CSSProperties => ({
-    borderBottom:
-      hoveredKey === key
-        ? "1px solid rgba(216,43,13,0.45)"
-        : "1px solid transparent",
+    borderBottom: hoveredKey === key ? "1px solid var(--color-f1-red-45)" : "1px solid transparent",
     paddingBottom: "1px",
     transition: "border-color 0.15s ease",
   });
@@ -159,9 +142,9 @@ export default function Sidebar() {
         width: expanded ? W_EXP : W_COL,
         transition: "width 0.3s cubic-bezier(0.4,0,0.2,1)",
         background: "linear-gradient(180deg,#0c0f11 0%,#090b0d 60%,#070809 100%)",
-        borderRight: "1px solid rgba(124,152,158,0.18)",
+        borderRight: "1px solid var(--color-f1-steel-20)",
         boxShadow: expanded
-          ? "6px 0 40px rgba(0,0,0,0.8), 1px 0 0 rgba(124,152,158,0.08)"
+          ? "6px 0 40px rgba(0,0,0,0.8), 1px 0 0 var(--color-f1-steel-08)"
           : "2px 0 12px rgba(0,0,0,0.6)",
         display: "flex",
         flexDirection: "column",
@@ -192,20 +175,20 @@ export default function Sidebar() {
           <svg width="30" height="30" viewBox="0 0 30 30" fill="none">
             <path
               d="M 7.61 6.19 A 11.5 11.5 0 0 1 25.81 11.07"
-              stroke="#D82B0D"
+              stroke="var(--color-f1-red)"
               strokeWidth="2.5"
               strokeLinecap="round"
             />
             <path
               d="M 26.33 13.0 A 11.5 11.5 0 0 1 13.0 26.33"
-              stroke="#7C989E"
+              stroke="var(--color-f1-steel)"
               strokeWidth="2.5"
               strokeLinecap="round"
               opacity="0.75"
             />
             <path
               d="M 11.07 25.81 A 11.5 11.5 0 0 1 6.19 7.61"
-              stroke="#9FA0C3"
+              stroke="var(--color-f1-lav)"
               strokeWidth="2.5"
               strokeLinecap="round"
               opacity="0.6"
@@ -222,36 +205,19 @@ export default function Sidebar() {
                 y1="15"
                 x2="23.5"
                 y2="8.5"
-                stroke="#D82B0D"
+                stroke="var(--color-f1-red)"
                 strokeWidth="1.8"
                 strokeLinecap="round"
               />
-              <path d="M15 13 L16.5 15 L15 17 L13.5 15 Z" fill="#D82B0D" />
+              <path d="M15 13 L16.5 15 L15 17 L13.5 15 Z" fill="var(--color-f1-red)" />
             </g>
           </svg>
         </div>
         <div style={{ ...labelStyle(0.05), marginLeft: 8 }}>
-          <div
-            style={{
-              fontFamily: "'Zen Dots',sans-serif",
-              fontSize: 14,
-              color: "#fff",
-              letterSpacing: "0.5px",
-              lineHeight: 1.1,
-            }}
-          >
-            TRACK<span style={{ color: "#D82B0D" }}>SENSE</span>
+          <div className="font-zen-dots text-[14px] text-white tracking-[0.5px] leading-[1.1]">
+            TRACK<span className="text-f1-red">SENSE</span>
           </div>
-          <div
-            style={{
-              fontFamily: "'Alumni Sans',sans-serif",
-              fontSize: 10,
-              color: "rgba(124,152,158,0.55)",
-              letterSpacing: "2.5px",
-              textTransform: "uppercase",
-              marginTop: 3,
-            }}
-          >
+          <div className="font-alumni-sans text-[10px] text-f1-steel-35 tracking-[2.5px] uppercase mt-[3px]">
             F1 Analytics
           </div>
         </div>
@@ -262,7 +228,7 @@ export default function Sidebar() {
           margin: "0 16px 14px",
           height: 1,
           background:
-            "linear-gradient(90deg,rgba(124,152,158,0.35) 0%,rgba(124,152,158,0.05) 100%)",
+            "linear-gradient(90deg,var(--color-f1-steel-35) 0%,var(--color-f1-steel-05) 100%)",
         }}
       />
 
@@ -295,8 +261,8 @@ export default function Sidebar() {
                   borderRadius: 10,
                   textDecoration: "none",
                   position: "relative",
-                  background: active ? "rgba(216,43,13,0.14)" : "transparent",
-                  color: active ? "#F0EBD8" : "rgba(159,160,195,0.5)",
+                  background: active ? "var(--color-f1-red-15)" : "transparent",
+                  color: active ? "var(--color-f1-egg)" : "var(--color-f1-lav-50)",
                   transition: "background 0.15s,color 0.15s",
                 }}
               >
@@ -310,8 +276,8 @@ export default function Sidebar() {
                       width: 3,
                       height: 22,
                       borderRadius: "0 3px 3px 0",
-                      background: "#D82B0D",
-                      boxShadow: "0 0 8px #D82B0D",
+                      background: "var(--color-f1-red)",
+                      boxShadow: "0 0 8px var(--color-f1-red)",
                     }}
                   />
                 )}
@@ -327,16 +293,13 @@ export default function Sidebar() {
                   <Icon
                     size={20}
                     strokeWidth={active ? 2.2 : 1.6}
-                    color={active ? "#D82B0D" : "currentColor"}
+                    color={active ? "var(--color-f1-red)" : "currentColor"}
                   />
                 </span>
                 <span
+                  className="font-alumni-sans text-[14px] font-semibold tracking-[0.15px]"
                   style={{
                     ...labelStyle(entryIdx * 0.015 + 0.04),
-                    fontFamily: "'Alumni Sans',sans-serif",
-                    fontSize: 14,
-                    fontWeight: 600,
-                    letterSpacing: "0.15px",
                   }}
                 >
                   <span style={underlineStyle(path)}>{label}</span>
@@ -371,13 +334,11 @@ export default function Sidebar() {
                   cursor: "pointer",
                   background:
                     gActive && !isOpen
-                      ? "rgba(216,43,13,0.1)"
+                      ? "var(--color-f1-red-10)"
                       : isOpen
-                        ? "rgba(124,152,158,0.06)"
+                        ? "var(--color-f1-steel-08)"
                         : "transparent",
-                  color: gActive
-                    ? "rgba(240,235,216,0.9)"
-                    : "rgba(159,160,195,0.5)",
+                  color: gActive ? "rgba(240,235,216,0.9)" : "var(--color-f1-lav-50)",
                   transition: "background 0.15s,color 0.15s",
                   position: "relative",
                 }}
@@ -392,8 +353,8 @@ export default function Sidebar() {
                       width: 3,
                       height: 22,
                       borderRadius: "0 3px 3px 0",
-                      background: "#D82B0D",
-                      boxShadow: "0 0 8px #D82B0D",
+                      background: "var(--color-f1-red)",
+                      boxShadow: "0 0 8px var(--color-f1-red)",
                     }}
                   />
                 )}
@@ -409,7 +370,7 @@ export default function Sidebar() {
                   <Icon
                     size={20}
                     strokeWidth={gActive ? 2.2 : 1.6}
-                    color={gActive ? "#D82B0D" : "currentColor"}
+                    color={gActive ? "var(--color-f1-red)" : "currentColor"}
                   />
                 </span>
                 <span
@@ -422,11 +383,8 @@ export default function Sidebar() {
                   }}
                 >
                   <span
+                    className="font-alumni-sans text-[14px] font-semibold tracking-[0.15px]"
                     style={{
-                      fontFamily: "'Alumni Sans',sans-serif",
-                      fontSize: 14,
-                      fontWeight: 600,
-                      letterSpacing: "0.15px",
                       ...underlineStyle(group.id),
                     }}
                   >
@@ -435,12 +393,9 @@ export default function Sidebar() {
                   <ChevronRight
                     size={13}
                     strokeWidth={2}
+                    className="text-f1-steel-35 mr-1.5 shrink-0 transition-transform duration-[220ms] ease-in-out"
                     style={{
-                      color: "rgba(124,152,158,0.4)",
-                      marginRight: 6,
-                      flexShrink: 0,
                       transform: isOpen ? "rotate(90deg)" : "rotate(0deg)",
-                      transition: "transform 0.22s ease",
                     }}
                   />
                 </span>
@@ -448,14 +403,10 @@ export default function Sidebar() {
 
               <div
                 style={{
-                  maxHeight:
-                    isOpen && expanded
-                      ? group.items.length * (SUB_H + 3) + 8
-                      : 0,
+                  maxHeight: isOpen && expanded ? group.items.length * (SUB_H + 3) + 8 : 0,
                   opacity: isOpen && expanded ? 1 : 0,
                   overflow: "hidden",
-                  transition:
-                    "max-height 0.3s cubic-bezier(0.4,0,0.2,1),opacity 0.22s ease",
+                  transition: "max-height 0.3s cubic-bezier(0.4,0,0.2,1),opacity 0.22s ease",
                 }}
               >
                 <div
@@ -483,35 +434,24 @@ export default function Sidebar() {
                           padding: "0 10px 0 10px",
                           borderRadius: 7,
                           textDecoration: "none",
-                          background: subActive
-                            ? "rgba(216,43,13,0.12)"
-                            : "transparent",
-                          color: subActive
-                            ? "#F0EBD8"
-                            : "rgba(159,160,195,0.45)",
+                          background: subActive ? "var(--color-f1-red-10)" : "transparent",
+                          color: subActive ? "var(--color-f1-egg)" : "var(--color-f1-lav-50)",
                           borderLeft: subActive
-                            ? "2px solid rgba(216,43,13,0.5)"
-                            : "2px solid rgba(124,152,158,0.15)",
+                            ? "2px solid var(--color-f1-red-45)"
+                            : "2px solid var(--color-f1-steel-15)",
                           transition: `all 0.15s ease, opacity 0.18s ease ${subIdx * 0.04 + 0.05}s, transform 0.18s ease ${subIdx * 0.04 + 0.05}s`,
                           opacity: isOpen && expanded ? 1 : 0,
-                          transform:
-                            isOpen && expanded
-                              ? "translateX(0)"
-                              : "translateX(-6px)",
+                          transform: isOpen && expanded ? "translateX(0)" : "translateX(-6px)",
                         }}
                       >
                         <SubIcon
                           size={14}
                           strokeWidth={subActive ? 2.2 : 1.6}
-                          color={subActive ? "#D82B0D" : "currentColor"}
+                          color={subActive ? "var(--color-f1-red)" : "currentColor"}
                         />
                         <span
+                          className="font-alumni-sans text-[13px] font-semibold whitespace-nowrap tracking-[0.1px]"
                           style={{
-                            fontFamily: "'Alumni Sans',sans-serif",
-                            fontSize: 13,
-                            fontWeight: 600,
-                            whiteSpace: "nowrap",
-                            letterSpacing: "0.1px",
                             ...underlineStyle(item.path),
                           }}
                         >
@@ -524,8 +464,8 @@ export default function Sidebar() {
                               width: 5,
                               height: 5,
                               borderRadius: "50%",
-                              background: "#D82B0D",
-                              boxShadow: "0 0 6px #D82B0D",
+                              background: "var(--color-f1-red)",
+                              boxShadow: "0 0 6px var(--color-f1-red)",
                               flexShrink: 0,
                             }}
                           />
@@ -544,8 +484,7 @@ export default function Sidebar() {
         <div
           style={{
             height: 1,
-            background:
-              "linear-gradient(90deg,rgba(124,152,158,0.25) 0%,transparent 100%)",
+            background: "linear-gradient(90deg,var(--color-f1-steel-25) 0%,transparent 100%)",
             marginBottom: 14,
           }}
         />
@@ -574,21 +513,12 @@ export default function Sidebar() {
                 position: "absolute",
                 inset: 0,
                 borderRadius: "50%",
-                background: "#22c55e",
-                boxShadow: "0 0 7px #22c55e",
+                background: "var(--color-f1-green)",
+                boxShadow: "0 0 7px var(--color-f1-green)",
               }}
             />
           </div>
-          <span
-            style={{
-              fontFamily: "'Alumni Sans',sans-serif",
-              fontSize: 10,
-              color: "#9FA0C3",
-              whiteSpace: "nowrap",
-              letterSpacing: "2px",
-              textTransform: "uppercase",
-            }}
-          >
+          <span className="font-alumni-sans text-[10px] text-f1-lav whitespace-nowrap tracking-[2px] uppercase">
             Live · 2026 Season
           </span>
         </div>

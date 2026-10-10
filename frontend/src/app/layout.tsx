@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   },
 };
 
+/* ==================== Root Layout ==================== */
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -18,11 +19,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <script
-          src="https://kit.fontawesome.com/XXXXXXXX.js"
-          crossOrigin="anonymous"
-          async
-        />
+        <script src="https://kit.fontawesome.com/XXXXXXXX.js" crossOrigin="anonymous" async />
       </head>
       <body>
         <AppShell>{children}</AppShell>

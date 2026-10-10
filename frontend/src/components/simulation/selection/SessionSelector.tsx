@@ -1,29 +1,30 @@
-import { useState } from 'react'
+import { useState } from "react";
 
 interface SessionSelectorProps {
-  onLoadSession: (year: number, round: number, sessionType: string) => void | Promise<void>
+  onLoadSession: (year: number, round: number, sessionType: string) => void | Promise<void>;
 }
 
-const DEFAULT_SESSION_YEAR = 2024
-const DEFAULT_SESSION_ROUND = 4
+const DEFAULT_SESSION_YEAR = 2024;
+const DEFAULT_SESSION_ROUND = 4;
 
+/* ==================== Session Selector ==================== */
 export default function SessionSelector({ onLoadSession }: SessionSelectorProps) {
-  const maxYear = new Date().getFullYear()
-  const [year, setYear] = useState(DEFAULT_SESSION_YEAR)
-  const [round, setRound] = useState(DEFAULT_SESSION_ROUND)
-  const [sessionType, setSessionType] = useState('R')
-  const [loading, setLoading] = useState(false)
+  const maxYear = new Date().getFullYear();
+  const [year, setYear] = useState(DEFAULT_SESSION_YEAR);
+  const [round, setRound] = useState(DEFAULT_SESSION_ROUND);
+  const [sessionType, setSessionType] = useState("R");
+  const [loading, setLoading] = useState(false);
 
   const handleLoad = async () => {
-    setLoading(true)
-    await onLoadSession(year, round, sessionType)
-    setLoading(false)
-  }
+    setLoading(true);
+    await onLoadSession(year, round, sessionType);
+    setLoading(false);
+  };
 
   const parseNumberInput = (raw: string, fallback: number): number => {
-    const n = Number(raw)
-    return Number.isFinite(n) ? n : fallback
-  }
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : fallback;
+  };
 
   return (
     <div className="max-w-2xl mx-auto">
@@ -31,11 +32,9 @@ export default function SessionSelector({ onLoadSession }: SessionSelectorProps)
         <h2 className="text-2xl font-bold mb-6 text-center">Select F1 Session</h2>
 
         <div className="space-y-6">
-          {/* Year Selection */}
+          {/* ==================== Year Selection ==================== */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              Year
-            </label>
+            <label className="block text-sm font-medium text-gray-300 mb-2">Year</label>
             <input
               type="number"
               value={year}
@@ -46,11 +45,9 @@ export default function SessionSelector({ onLoadSession }: SessionSelectorProps)
             />
           </div>
 
-          {/* Round Selection */}
+          {/* ==================== Round Selection ==================== */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              Round Number
-            </label>
+            <label className="block text-sm font-medium text-gray-300 mb-2">Round Number</label>
             <input
               type="number"
               value={round}
@@ -61,11 +58,9 @@ export default function SessionSelector({ onLoadSession }: SessionSelectorProps)
             />
           </div>
 
-          {/* Session Type Selection */}
+          {/* ==================== Session Type Selection ==================== */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              Session Type
-            </label>
+            <label className="block text-sm font-medium text-gray-300 mb-2">Session Type</label>
             <select
               value={sessionType}
               onChange={(e) => setSessionType(e.target.value)}
@@ -81,7 +76,7 @@ export default function SessionSelector({ onLoadSession }: SessionSelectorProps)
             </select>
           </div>
 
-          {/* Load Button */}
+          {/* ==================== Load Button ==================== */}
           <button
             onClick={handleLoad}
             disabled={loading}
@@ -90,17 +85,29 @@ export default function SessionSelector({ onLoadSession }: SessionSelectorProps)
             {loading ? (
               <span className="flex items-center justify-center gap-2">
                 <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    fill="none"
+                  />
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  />
                 </svg>
                 Loading Session...
               </span>
             ) : (
-              'Load Session'
+              "Load Session"
             )}
           </button>
         </div>
       </div>
     </div>
-  )
+  );
 }
