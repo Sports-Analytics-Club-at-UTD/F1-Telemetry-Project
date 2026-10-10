@@ -1,9 +1,7 @@
-/* Google Fonts */
-@import url('https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow+Condensed:wght@700;900&family=Zen+Dots&family=Alumni+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Alumni+Sans+Inline+One&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow+Condensed:wght@700;900&family=Zen+Dots&family=Alumni+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Alumni+Sans+Inline+One&display=swap");
 
 @import "tailwindcss";
 
-/* Scan the App Router tree under src */
 @source "../**/*.{js,ts,jsx,tsx}";
 
 @theme {
@@ -11,16 +9,72 @@
   --font-alumni-sans: "Alumni Sans", sans-serif;
   --font-alumni-sans-inline: "Alumni Sans Inline One", sans-serif;
 
-  --color-f1-red: #D82B0D;
-  --color-f1-steel: #7C989E;
+  /* ==================== Brand ==================== */
+  --color-f1-red: #d82b0d;
+  --color-f1-steel: #7c989e;
   --color-f1-slate: #748386;
-  --color-f1-egg: #F0EBD8;
-  --color-f1-lav: #9FA0C3;
+  --color-f1-egg: #f0ebd8;
+  --color-f1-lav: #9fa0c3;
+  --color-f1-gold: #e8b84b;
+  --color-f1-green: #22c55e;
+  --color-f1-amber: #f59e0b;
+  --color-f1-danger: #ef4444;
+
+  /* ==================== Surfaces ==================== */
   --color-f1-deep: #080a0b;
+  --color-f1-ink: #060809;
   --color-f1-base: #0c0e10;
+  --color-f1-muted: #0e1113;
   --color-f1-panel: #111416;
   --color-f1-card: #161a1d;
   --color-f1-surface: #1c2124;
+  --color-f1-wash: #0f1214;
+
+  /* ==================== Steel Overlays ==================== */
+  --color-f1-steel-05: rgba(124, 152, 158, 0.05);
+  --color-f1-steel-08: rgba(124, 152, 158, 0.08);
+  --color-f1-steel-12: rgba(124, 152, 158, 0.12);
+  --color-f1-steel-15: rgba(124, 152, 158, 0.15);
+  --color-f1-steel-20: rgba(124, 152, 158, 0.2);
+  --color-f1-steel-25: rgba(124, 152, 158, 0.25);
+  --color-f1-steel-35: rgba(124, 152, 158, 0.35);
+
+  /* ==================== Red Overlays ==================== */
+  --color-f1-red-06: rgba(216, 43, 13, 0.06);
+  --color-f1-red-10: rgba(216, 43, 13, 0.1);
+  --color-f1-red-15: rgba(216, 43, 13, 0.15);
+  --color-f1-red-25: rgba(216, 43, 13, 0.25);
+  --color-f1-red-35: rgba(216, 43, 13, 0.35);
+  --color-f1-red-45: rgba(216, 43, 13, 0.45);
+  --color-f1-red-60: rgba(216, 43, 13, 0.6);
+
+  /* ==================== Lavender Overlays ==================== */
+  --color-f1-lav-08: rgba(159, 160, 195, 0.08);
+  --color-f1-lav-20: rgba(159, 160, 195, 0.2);
+  --color-f1-lav-50: rgba(159, 160, 195, 0.5);
+  --color-f1-lav-60: rgba(159, 160, 195, 0.6);
+
+  /* ==================== Egg Overlays ==================== */
+  --color-f1-egg-06: rgba(240, 235, 216, 0.06);
+  --color-f1-egg-20: rgba(240, 235, 216, 0.2);
+  --color-f1-egg-25: rgba(240, 235, 216, 0.25);
+
+  /* ==================== Wash Fills ==================== */
+  --color-f1-wash-40: rgba(15, 18, 20, 0.4);
+  --color-f1-wash-45: rgba(15, 18, 20, 0.45);
+  --color-f1-wash-50: rgba(15, 18, 20, 0.5);
+  --color-f1-wash-65: rgba(15, 18, 20, 0.65);
+  --color-f1-card-80: rgba(22, 26, 29, 0.8);
+  --color-f1-card-95: rgba(22, 26, 29, 0.95);
+  --color-f1-surface-80: rgba(28, 33, 36, 0.8);
+  --color-f1-ink-25: rgba(6, 8, 9, 0.25);
+  --color-f1-ink-75: rgba(6, 8, 9, 0.75);
+
+  /* ==================== Neutrals ==================== */
+  --color-f1-black-30: rgba(0, 0, 0, 0.3);
+  --color-f1-black-50: rgba(0, 0, 0, 0.5);
+  --color-f1-white-04: rgba(255, 255, 255, 0.04);
+  --color-f1-white-08: rgba(255, 255, 255, 0.08);
 
   --animate-lap-slide-in: lap-slide-in 0.3s ease both;
   --animate-card-rise: card-rise 0.4s ease both;
@@ -36,71 +90,168 @@
 }
 
 @keyframes lap-slide-in {
-  from { opacity: 0; transform: translateY(-8px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes card-rise {
-  from { opacity: 0; transform: translateY(16px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 4px #D82B0D, 0 0 8px rgba(216, 43, 13, 0.35); }
-  50%      { box-shadow: 0 0 10px #D82B0D, 0 0 24px rgba(216, 43, 13, 0.35); }
+  0%,
+  100% {
+    box-shadow:
+      0 0 4px var(--color-f1-red),
+      0 0 8px var(--color-f1-red-35);
+  }
+  50% {
+    box-shadow:
+      0 0 10px var(--color-f1-red),
+      0 0 24px var(--color-f1-red-35);
+  }
 }
 
 @keyframes shimmer {
-  from { background-position: -200% center; }
-  to   { background-position: 200% center; }
+  from {
+    background-position: -200% center;
+  }
+  to {
+    background-position: 200% center;
+  }
 }
 
 @keyframes slide-up {
-  from { opacity: 0; transform: translateY(48px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(48px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes slide-right {
-  from { opacity: 0; transform: translateX(-64px); }
-  to   { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(-64px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 @keyframes slide-left {
-  from { opacity: 0; transform: translateX(64px); }
-  to   { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(64px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 @keyframes slide-down {
-  from { opacity: 0; transform: translateY(-24px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes zoom-in {
-  from { opacity: 0; transform: scale(0.88); }
-  to   { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes flash-red {
-  0%   { opacity: 0; filter: brightness(2) saturate(2); }
-  40%  { opacity: 1; filter: brightness(1.4); }
-  100% { opacity: 1; filter: brightness(1); }
+  0% {
+    opacity: 0;
+    filter: brightness(2) saturate(2);
+  }
+  40% {
+    opacity: 1;
+    filter: brightness(1.4);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1);
+  }
 }
 
 @keyframes stripe-slide {
-  from { background-position: 0 0; }
-  to   { background-position: 80px 0; }
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 80px 0;
+  }
 }
 
-@utility delay-75  { animation-delay: 75ms; }
-@utility delay-100 { animation-delay: 100ms; }
-@utility delay-150 { animation-delay: 150ms; }
-@utility delay-200 { animation-delay: 200ms; }
-@utility delay-300 { animation-delay: 300ms; }
-@utility delay-400 { animation-delay: 400ms; }
-@utility delay-500 { animation-delay: 500ms; }
-@utility delay-600 { animation-delay: 600ms; }
-@utility delay-700 { animation-delay: 700ms; }
-@utility delay-800 { animation-delay: 800ms; }
+@utility delay-75 {
+  animation-delay: 75ms;
+}
+
+@utility delay-100 {
+  animation-delay: 100ms;
+}
+
+@utility delay-150 {
+  animation-delay: 150ms;
+}
+
+@utility delay-200 {
+  animation-delay: 200ms;
+}
+
+@utility delay-300 {
+  animation-delay: 300ms;
+}
+
+@utility delay-400 {
+  animation-delay: 400ms;
+}
+
+@utility delay-500 {
+  animation-delay: 500ms;
+}
+
+@utility delay-600 {
+  animation-delay: 600ms;
+}
+
+@utility delay-700 {
+  animation-delay: 700ms;
+}
+
+@utility delay-800 {
+  animation-delay: 800ms;
+}
 
 @utility tire-texture {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Crect x='2' y='2' width='14' height='7' rx='1.5' fill='white' opacity='0.055'/%3E%3Crect x='26' y='2' width='14' height='7' rx='1.5' fill='white' opacity='0.055'/%3E%3Crect x='2' y='14' width='14' height='7' rx='1.5' fill='white' opacity='0.035'/%3E%3Crect x='26' y='14' width='14' height='7' rx='1.5' fill='white' opacity='0.035'/%3E%3Crect x='2' y='26' width='14' height='7' rx='1.5' fill='white' opacity='0.055'/%3E%3Crect x='26' y='26' width='14' height='7' rx='1.5' fill='white' opacity='0.055'/%3E%3Crect x='2' y='38' width='14' height='7' rx='1.5' fill='white' opacity='0.035'/%3E%3Crect x='26' y='38' width='14' height='7' rx='1.5' fill='white' opacity='0.035'/%3E%3C/svg%3E");
@@ -113,19 +264,43 @@
 }
 
 @utility diag-stripes {
-  background-image: repeating-linear-gradient(-52deg, transparent 0px, transparent 8px, rgba(255, 255, 255, 0.022) 8px, rgba(255, 255, 255, 0.022) 9px);
+  background-image: repeating-linear-gradient(
+    -52deg,
+    transparent 0px,
+    transparent 8px,
+    var(--color-f1-white-04) 8px,
+    var(--color-f1-white-04) 9px
+  );
 }
 
 @utility diag-stripes-heavy {
-  background-image: repeating-linear-gradient(-52deg, transparent 0px, transparent 6px, rgba(255, 255, 255, 0.04) 6px, rgba(255, 255, 255, 0.04) 7px);
+  background-image: repeating-linear-gradient(
+    -52deg,
+    transparent 0px,
+    transparent 6px,
+    var(--color-f1-white-04) 6px,
+    var(--color-f1-white-04) 7px
+  );
 }
 
 @utility diag-stripes-team {
-  background-image: repeating-linear-gradient(-52deg, transparent 0px, transparent 10px, rgba(0, 0, 0, 0.12) 10px, rgba(0, 0, 0, 0.12) 11px);
+  background-image: repeating-linear-gradient(
+    -52deg,
+    transparent 0px,
+    transparent 10px,
+    rgba(0, 0, 0, 0.12) 10px,
+    rgba(0, 0, 0, 0.12) 11px
+  );
 }
 
 @utility diag-stripes-animated {
-  background-image: repeating-linear-gradient(-52deg, transparent 0px, transparent 36px, rgba(216, 43, 13, 0.06) 36px, rgba(216, 43, 13, 0.06) 40px);
+  background-image: repeating-linear-gradient(
+    -52deg,
+    transparent 0px,
+    transparent 36px,
+    var(--color-f1-red-06) 36px,
+    var(--color-f1-red-06) 40px
+  );
   background-size: 80px 80px;
   animation: stripe-slide 18s linear infinite;
 }
@@ -136,16 +311,27 @@
 }
 
 @utility dot-grid {
-  background-image: radial-gradient(circle, rgba(124, 152, 158, 0.18) 1px, transparent 1px);
+  background-image: radial-gradient(circle, var(--color-f1-steel-20) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
 @utility scan-lines {
-  background-image: repeating-linear-gradient(0deg, transparent 0px, transparent 3px, rgba(124, 152, 158, 0.04) 3px, rgba(124, 152, 158, 0.04) 4px);
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0px,
+    transparent 3px,
+    var(--color-f1-steel-05) 3px,
+    var(--color-f1-steel-05) 4px
+  );
 }
 
 @utility steel-shimmer {
-  background: linear-gradient(90deg, transparent 0%, rgba(124, 152, 158, 0.12) 50%, transparent 100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--color-f1-steel-12) 50%,
+    transparent 100%
+  );
   background-size: 200% 100%;
   animation: shimmer 2.4s linear infinite;
 }
@@ -154,19 +340,39 @@
   animation: pulse-glow 2s ease-in-out infinite;
 }
 
-/* Base reset */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-html, body {
+html,
+body {
   height: 100%;
-  background: #080a0b;
+  background: var(--color-f1-deep);
   color: #ffffff;
   scroll-behavior: smooth;
 }
 
-:focus-visible { outline: none; }
+:focus-visible {
+  outline: none;
+}
 
-::-webkit-scrollbar       { width: 4px; }
-::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.3); }
-::-webkit-scrollbar-thumb { background: rgba(216, 43, 13, 0.35); border-radius: 2px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(216, 43, 13, 0.65); }
+::-webkit-scrollbar {
+  width: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-f1-black-30);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-f1-red-35);
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-f1-red-60);
+}

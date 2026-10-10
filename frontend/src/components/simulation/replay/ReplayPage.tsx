@@ -1,27 +1,28 @@
-import Controls from './Controls'
-import Leaderboard from './Leaderboard'
-import RaceTrack from './RaceTrack'
-import TrackAmbientBar from './TrackAmbientBar'
-import { REPLAY_CHROME } from '../../layout'
-import type { SessionInfo, TelemetryFrame, TrackBoundaries } from '../../../lib/telemetry'
+import Controls from "./Controls";
+import Leaderboard from "./Leaderboard";
+import RaceTrack from "./RaceTrack";
+import TrackAmbientBar from "./TrackAmbientBar";
+import { REPLAY_CHROME } from "@/components/layout";
+import type { SessionInfo, TelemetryFrame, TrackBoundaries } from "@/lib/telemetry";
 
 interface Props {
-  currentFrame: TelemetryFrame | null
-  sessionInfo: SessionInfo | null
-  trackBoundaries?: TrackBoundaries
-  initialGridMode?: boolean
-  isPlaying: boolean
-  playbackSpeed: number
-  frameIndex: number
-  totalFrames: number
-  onPlay: () => void
-  onPause: () => void
-  onRestart: () => void
-  onSpeedChange: (speed: number) => void
-  onSeek: (frame: number) => void
-  playbackDisabled?: boolean
+  currentFrame: TelemetryFrame | null;
+  sessionInfo: SessionInfo | null;
+  trackBoundaries?: TrackBoundaries;
+  initialGridMode?: boolean;
+  isPlaying: boolean;
+  playbackSpeed: number;
+  frameIndex: number;
+  totalFrames: number;
+  onPlay: () => void;
+  onPause: () => void;
+  onRestart: () => void;
+  onSpeedChange: (speed: number) => void;
+  onSeek: (frame: number) => void;
+  playbackDisabled?: boolean;
 }
 
+/* ==================== Replay Page ==================== */
 export default function ReplayPage(props: Props) {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
@@ -57,5 +58,5 @@ export default function ReplayPage(props: Props) {
         />
       </div>
     </div>
-  )
+  );
 }
