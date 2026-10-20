@@ -33,8 +33,8 @@ export default function DRSSweep({ delay = 60 }: DRSSweepProps) {
             bottom: 0,
             width: "80px",
             background:
-              "linear-gradient(90deg, transparent 0%, var(--color-f1-red-60) 30%, var(--color-f1-red) 50%, var(--color-f1-red-60) 70%, transparent 100%)",
-            boxShadow: "0 0 40px var(--color-f1-red), 0 0 100px var(--color-f1-red-35)",
+              "linear-gradient(90deg, transparent 0%, var(--color-red-60) 30%, var(--color-red) 50%, var(--color-red-60) 70%, transparent 100%)",
+            boxShadow: "0 0 40px var(--color-red), 0 0 100px var(--color-red-35)",
             animation: "drs-blade 0.13s linear forwards",
           }}
         />
@@ -45,7 +45,7 @@ export default function DRSSweep({ delay = 60 }: DRSSweepProps) {
           style={{
             position: "absolute",
             inset: 0,
-            background: "var(--color-f1-red-06)",
+            background: "var(--color-red-06)",
             animation: "drs-flash 0.11s ease-out forwards",
           }}
         />

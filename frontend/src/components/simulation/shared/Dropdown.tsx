@@ -50,7 +50,7 @@ export function Dropdown<T extends string | number>({
       >
         <span className="min-w-0 flex-1 whitespace-nowrap text-left">{selected?.label ?? "—"}</span>
         <span
-          className="shrink-0 text-[10px] leading-none text-f1-slate"
+          className="shrink-0 text-[10px] leading-none text-slate"
           style={{
             transform: open ? "rotate(180deg)" : "none",
             transition: "transform 0.15s",
@@ -69,12 +69,12 @@ export function Dropdown<T extends string | number>({
             left: 0,
             right: 0,
             zIndex: 9999,
-            background: "var(--color-f1-card)",
-            border: "1px solid var(--color-f1-red-35)",
+            background: "var(--color-card)",
+            border: "1px solid var(--color-red-35)",
             borderRadius: 8,
             maxHeight: 260,
             overflowY: "auto",
-            boxShadow: "0 8px 24px var(--color-f1-black-50)",
+            boxShadow: "0 8px 24px var(--color-black-50)",
           }}
         >
           {options.map((o) => (
@@ -89,14 +89,14 @@ export function Dropdown<T extends string | number>({
                 cursor: "pointer",
                 fontSize: 16,
                 fontFamily: "'Alumni Sans', sans-serif",
-                color: o.value === value ? "var(--color-f1-red)" : "#d1d5dc",
-                background: o.value === value ? "var(--color-f1-red-10)" : "transparent",
+                color: o.value === value ? "var(--color-red)" : "#d1d5dc",
+                background: o.value === value ? "var(--color-red-10)" : "transparent",
                 borderLeft:
-                  o.value === value ? "2px solid var(--color-f1-red)" : "2px solid transparent",
+                  o.value === value ? "2px solid var(--color-red)" : "2px solid transparent",
               }}
               onMouseEnter={(e) => {
                 if (o.value !== value)
-                  (e.currentTarget as HTMLElement).style.background = "var(--color-f1-white-04)";
+                  (e.currentTarget as HTMLElement).style.background = "var(--color-white-04)";
               }}
               onMouseLeave={(e) => {
                 if (o.value !== value)

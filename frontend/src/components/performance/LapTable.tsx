@@ -28,13 +28,13 @@ export function LapTable({
         <AnimatedH2>Lap-by-Lap Breakdown</AnimatedH2>
       </div>
 
-      <div className="grid grid-cols-[48px_1fr_100px_100px_1fr_48px] gap-2 px-4 pb-3 border-b border-f1-steel-12">
+      <div className="grid grid-cols-[48px_1fr_100px_100px_1fr_48px] gap-2 px-4 pb-3 border-b border-steel-12">
         {["Lap", "", "Gap", "Δ", "", ""].map((h, i) => (
           <span
             key={i}
             className="font-alumni-sans text-[10px] uppercase tracking-[1px]"
             style={{
-              color: i === 1 ? d1.color : i === 4 ? d2.color : "var(--color-f1-slate)",
+              color: i === 1 ? d1.color : i === 4 ? d2.color : "var(--color-slate)",
               textAlign: i === 4 || i === 5 ? "right" : undefined,
             }}
           >
@@ -57,7 +57,7 @@ export function LapTable({
                 className="grid grid-cols-[48px_1fr_100px_100px_1fr_48px] gap-2 px-4 py-[9px] items-center transition-colors"
                 style={{ background: d1Win ? `${d1.color}06` : `${d2.color}06` }}
                 onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLElement).style.background = "var(--color-f1-white-04)";
+                  (e.currentTarget as HTMLElement).style.background = "var(--color-white-04)";
                 }}
                 onMouseLeave={(e) => {
                   (e.currentTarget as HTMLElement).style.background = d1Win
@@ -65,14 +65,14 @@ export function LapTable({
                     : `${d2.color}06`;
                 }}
               >
-                <span className="font-zen-dots text-[11px] text-f1-slate">{lap.lap}</span>
+                <span className="font-zen-dots text-[11px] text-slate">{lap.lap}</span>
                 <span
                   className="font-alumni-sans text-[13px] font-semibold"
-                  style={{ color: d1Win ? d1.color : "var(--color-f1-lav)" }}
+                  style={{ color: d1Win ? d1.color : "var(--color-lav)" }}
                 >
                   {lap.time}
                 </span>
-                <div className="relative h-1.5 rounded-full overflow-hidden bg-f1-steel-08">
+                <div className="relative h-1.5 rounded-full overflow-hidden bg-steel-08">
                   <div
                     className="absolute h-full rounded-full"
                     style={{
@@ -85,7 +85,7 @@ export function LapTable({
                   />
                   <div
                     className="absolute left-1/2 top-0 bottom-0 w-px"
-                    style={{ background: "var(--color-f1-steel-25)" }}
+                    style={{ background: "var(--color-steel-25)" }}
                   />
                 </div>
                 <span
@@ -96,7 +96,7 @@ export function LapTable({
                 </span>
                 <span
                   className="font-alumni-sans text-[13px] font-semibold text-right"
-                  style={{ color: d1Win ? "var(--color-f1-lav)" : d2.color }}
+                  style={{ color: d1Win ? "var(--color-lav)" : d2.color }}
                 >
                   {l2.time}
                 </span>
@@ -116,12 +116,12 @@ export function LapTable({
         <div
           className="absolute bottom-0 left-0 right-0 h-16 pointer-events-none"
           style={{
-            background: "linear-gradient(to top, var(--color-f1-panel) 0%, transparent 100%)",
+            background: "linear-gradient(to top, var(--color-panel) 0%, transparent 100%)",
           }}
         />
       </div>
 
-      <div className="mt-4 pt-4 border-t border-f1-steel-12 grid grid-cols-3 gap-4">
+      <div className="mt-4 pt-4 border-t border-steel-12 grid grid-cols-3 gap-4">
         {(() => {
           const d1Wins = deltas.filter((d) => d < 0).length;
           const avgDelta = deltas.reduce((a, b) => a + b, 0) / TOTAL_LAPS;
@@ -148,7 +148,7 @@ export function LapTable({
             >
               {s.value}
             </p>
-            <p className="font-alumni-sans text-[11px] text-f1-slate mt-1">{s.label}</p>
+            <p className="font-alumni-sans text-[11px] text-slate mt-1">{s.label}</p>
           </div>
         ))}
       </div>

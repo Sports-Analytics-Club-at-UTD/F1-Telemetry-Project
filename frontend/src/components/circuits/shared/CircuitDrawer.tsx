@@ -24,13 +24,13 @@ export function CircuitDrawer({
 
   return (
     <div
-      className="col-span-3 rounded-xl overflow-hidden animate-[fadeIn_0.2s_ease] bg-f1-card"
+      className="col-span-3 rounded-xl overflow-hidden animate-[fadeIn_0.2s_ease] bg-card"
       style={{
-        border: "1px solid var(--color-f1-red-35)",
-        boxShadow: "0 8px 32px var(--color-f1-red-15)",
+        border: "1px solid var(--color-red-35)",
+        boxShadow: "0 8px 32px var(--color-red-15)",
       }}
     >
-      <div className="h-[5px] w-full bg-f1-red" />
+      <div className="h-[5px] w-full bg-red" />
 
       <div className="p-6">
         <div className="flex justify-between items-start mb-5">
@@ -43,8 +43,8 @@ export function CircuitDrawer({
           </div>
           <button
             onClick={onClose}
-            className="w-7 h-7 rounded-full flex items-center justify-center text-f1-slate hover:text-white transition-colors cursor-pointer bg-f1-steel-12"
-            style={{ border: "1px solid var(--color-f1-steel-20)" }}
+            className="w-7 h-7 rounded-full flex items-center justify-center text-slate hover:text-white transition-colors cursor-pointer bg-steel-12"
+            style={{ border: "1px solid var(--color-steel-20)" }}
           >
             ✕
           </button>
@@ -52,7 +52,7 @@ export function CircuitDrawer({
 
         <div
           className="rounded-lg p-4 mb-5"
-          style={{ background: "#1a1e22", border: "1px solid var(--color-f1-steel-12)" }}
+          style={{ background: "#1a1e22", border: "1px solid var(--color-steel-12)" }}
         >
           <p className="font-alumni-sans text-[15px] text-[#c8cdd4] leading-relaxed">
             {c.description}
@@ -65,7 +65,7 @@ export function CircuitDrawer({
             const valueStr = String(value);
 
             return (
-              <div key={label} className="border-l-2 border-f1-red-45 pl-[14px]">
+              <div key={label} className="border-l-2 border-red-45 pl-[14px]">
                 <p className={META}>{label}</p>
                 <div className="mt-1">
                   {isOvertaking ? (
@@ -89,18 +89,18 @@ export function CircuitDrawer({
         </div>
 
         <div
-          className="rounded-lg px-5 py-4 flex items-center gap-6 bg-f1-red-06"
-          style={{ border: "1px solid var(--color-f1-red-25)" }}
+          className="rounded-lg px-5 py-4 flex items-center gap-6 bg-red-06"
+          style={{ border: "1px solid var(--color-red-25)" }}
         >
           <div>
-            <p className="font-zen-dots text-[10px] text-f1-slate uppercase tracking-widest mb-1">
+            <p className="font-zen-dots text-[10px] text-slate uppercase tracking-widest mb-1">
               Track Record
             </p>
             <p className="font-alumni-sans-inline text-[42px] text-white leading-none">
               {c.lapRecord}
             </p>
           </div>
-          <div className="w-px self-stretch bg-f1-red-25" />
+          <div className="w-px self-stretch bg-red-25" />
           <div>
             <DriverLink name={c.lapRecordHolder} driverId={c.lapRecordHolderId} />
             <p className={META}>{c.lapRecordYear}</p>

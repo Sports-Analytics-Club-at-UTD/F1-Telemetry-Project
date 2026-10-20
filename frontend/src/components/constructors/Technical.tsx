@@ -9,7 +9,7 @@ export function Technical() {
   return (
     <div className={PANEL}>
       <div className="flex items-center gap-3 mb-4">
-        <div className="h-[2px] w-5 bg-f1-steel" />
+        <div className="h-[2px] w-5 bg-steel" />
         <h2 className={H2}>Technical Performance</h2>
       </div>
       <div className="flex flex-col gap-3">
@@ -34,7 +34,7 @@ export function Technical() {
                   {t.team}
                 </span>
               </div>
-              <span className="font-alumni-sans text-[15px] text-f1-green font-semibold">
+              <span className="font-alumni-sans text-[15px] text-green font-semibold">
                 {t.overall}
               </span>
             </div>
@@ -49,7 +49,7 @@ export function Technical() {
                     className="h-[5px] rounded-full"
                     style={{
                       width: `${m.pct}%`,
-                      background: TEAM_DETAILS[t.team]?.color ?? "var(--color-f1-red)",
+                      background: TEAM_DETAILS[t.team]?.color ?? "var(--color-red)",
                     }}
                   />
                 </div>

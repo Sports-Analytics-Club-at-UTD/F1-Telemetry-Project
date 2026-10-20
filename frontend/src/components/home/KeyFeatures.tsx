@@ -35,16 +35,16 @@ function KeyFeatureCard({ f, i }: { f: KeyFeature; i: number }) {
       style={{
         background:
           i % 3 === 0
-            ? "var(--color-f1-red-06)"
+            ? "var(--color-red-06)"
             : i % 3 === 1
-              ? "var(--color-f1-steel-08)"
-              : "var(--color-f1-lav-08)",
+              ? "var(--color-steel-08)"
+              : "var(--color-lav-08)",
         border:
           i % 3 === 0
-            ? "1px solid var(--color-f1-red-15)"
+            ? "1px solid var(--color-red-15)"
             : i % 3 === 1
-              ? "1px solid var(--color-f1-steel-20)"
-              : "1px solid var(--color-f1-lav-20)",
+              ? "1px solid var(--color-steel-20)"
+              : "1px solid var(--color-lav-20)",
         opacity: vis ? 1 : 0,
         transform: vis ? "translateY(0) scale(1)" : "translateY(12px) scale(0.97)",
         transition: `opacity 0.35s ease ${i * 0.07 + 0.1}s, transform 0.35s ease ${i * 0.07 + 0.1}s`,
@@ -70,7 +70,7 @@ function KeyFeatureCard({ f, i }: { f: KeyFeature; i: number }) {
         <i className={`${f.icon + " text-[20px]"} shrink-0 mt-0.5 opacity-80`} />
         <div>
           <h4 className="font-zen-dots text-[11px] text-white font-normal mb-1">{f.title}</h4>
-          <p className="font-alumni-sans text-[12px] text-f1-lav">{f.desc}</p>
+          <p className="font-alumni-sans text-[12px] text-lav">{f.desc}</p>
         </div>
       </div>
     </div>
@@ -80,7 +80,7 @@ function KeyFeatureCard({ f, i }: { f: KeyFeature; i: number }) {
 /* ==================== Key Features ==================== */
 export function KeyFeatures() {
   return (
-    <div className="relative bg-f1-muted rounded-xl p-6 border border-f1-steel-12 animate-slide-up delay-200">
+    <div className="relative bg-wash rounded-xl p-6 border border-steel-12 animate-slide-up delay-200">
       <div className="absolute inset-0 dot-grid opacity-10 rounded-xl pointer-events-none" />
 
       <div className="relative">

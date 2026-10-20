@@ -24,13 +24,13 @@ export function DriverCard({
       onMouseLeave={() => setHov(false)}
       className="relative rounded-xl cursor-pointer overflow-hidden transition-all duration-200"
       style={{
-        background: "var(--color-f1-card)",
-        border: `1px solid ${selected ? driver.color : hov ? "var(--color-f1-steel-35)" : "var(--color-f1-steel-12)"}`,
+        background: "var(--color-card)",
+        border: `1px solid ${selected ? driver.color : hov ? "var(--color-steel-35)" : "var(--color-steel-12)"}`,
         transform: selected ? "translateY(-4px)" : hov ? "translateY(-2px)" : "none",
         boxShadow: selected
           ? `0 10px 30px ${driver.color}44`
           : hov
-            ? `0 4px 16px var(--color-f1-steel-12)`
+            ? `0 4px 16px var(--color-steel-12)`
             : "none",
       }}
     >
@@ -90,7 +90,7 @@ export function DriverCard({
         </div>
 
         <div className="h-px mb-2.5" style={{ background: `${driver.color}33` }} />
-        <p className="font-alumni-sans text-[11px] text-f1-lav truncate mb-0.5">{driver.team}</p>
+        <p className="font-alumni-sans text-[11px] text-lav truncate mb-0.5">{driver.team}</p>
         <p className="font-alumni-sans text-[11px]" style={{ color: `${driver.color}99` }}>
           {driver.nationality}
         </p>
@@ -98,11 +98,11 @@ export function DriverCard({
         <div
           className="mt-3 flex justify-between items-center rounded-md px-2 py-1.5"
           style={{
-            background: selected ? `${driver.color}18` : "var(--color-f1-steel-08)",
-            border: `1px solid ${selected ? `${driver.color}44` : "var(--color-f1-steel-15)"}`,
+            background: selected ? `${driver.color}18` : "var(--color-steel-08)",
+            border: `1px solid ${selected ? `${driver.color}44` : "var(--color-steel-15)"}`,
           }}
         >
-          <span className="font-alumni-sans text-[10px] text-f1-slate uppercase tracking-wide">
+          <span className="font-alumni-sans text-[10px] text-slate uppercase tracking-wide">
             ELO
           </span>
           <span className="font-zen-dots text-[12px]" style={{ color: driver.color }}>

@@ -50,10 +50,10 @@ export function TeamCard({
       )}
 
       <div
-        className="absolute top-4 left-4 w-9 h-9 rounded-lg flex items-center justify-center font-zen-dots text-base text-f1-egg"
+        className="absolute top-4 left-4 w-9 h-9 rounded-lg flex items-center justify-center font-zen-dots text-base text-egg"
         style={{
-          background: "var(--color-f1-black-30)",
-          border: "1px solid var(--color-f1-egg-20)",
+          background: "var(--color-black-30)",
+          border: "1px solid var(--color-egg-20)",
         }}
       >
         {rank}
@@ -62,17 +62,17 @@ export function TeamCard({
       <div
         className="absolute top-4 right-4 w-12 h-12 rounded-full flex items-center justify-center"
         style={{
-          background: "var(--color-f1-black-30)",
-          border: "1.5px solid var(--color-f1-egg-20)",
+          background: "var(--color-black-30)",
+          border: "1.5px solid var(--color-egg-20)",
         }}
       >
-        <TeamLogo name={name} color="var(--color-f1-egg)" size={30} />
+        <TeamLogo name={name} color="var(--color-egg)" size={30} />
       </div>
 
       <div className="relative p-5 pt-14">
         <h3
-          className="font-alumni-sans font-bold text-[28px] leading-tight mb-1 text-f1-egg"
-          style={{ textShadow: "0 2px 12px var(--color-f1-black-50)" }}
+          className="font-alumni-sans font-bold text-[28px] leading-tight mb-1 text-egg"
+          style={{ textShadow: "0 2px 12px var(--color-black-50)" }}
         >
           {name}
         </h3>
@@ -82,7 +82,7 @@ export function TeamCard({
               <div
                 className="w-5 h-5 rounded-full shrink-0"
                 style={{
-                  background: "var(--color-f1-black-30)",
+                  background: "var(--color-black-30)",
                   border: "1px solid rgba(240,235,216,0.3)",
                 }}
               />
@@ -107,7 +107,7 @@ export function TeamCard({
           ].map((s) => (
             <div key={s.label}>
               <p
-                className="font-alumni-sans-inline text-[20px] leading-none text-f1-egg"
+                className="font-alumni-sans-inline text-[20px] leading-none text-egg"
                 style={{ fontSize: "45px" }}
               >
                 {s.value}
@@ -122,8 +122,8 @@ export function TeamCard({
           ))}
         </div>
         <div className="flex gap-4 mt-3">
-          <span className="font-alumni-sans text-[11px] text-f1-egg-25">🔧 {d.engine}</span>
-          <span className="font-alumni-sans text-[11px] text-f1-egg-25">📍 {d.base}</span>
+          <span className="font-alumni-sans text-[11px] text-egg-25">🔧 {d.engine}</span>
+          <span className="font-alumni-sans text-[11px] text-egg-25">📍 {d.base}</span>
         </div>
       </div>
     </div>

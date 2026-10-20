@@ -10,7 +10,7 @@ export function TrainingSummary() {
     <>
       <div className={PANEL}>
         <div className="flex items-center gap-3 mb-4">
-          <i className="fa-solid fa-trophy text-f1-amber text-[14px]" />
+          <i className="fa-solid fa-trophy text-amber text-[14px]" />
           <h2 className={H2}>Training Data &amp; Validation Summary</h2>
         </div>
         <div className="grid grid-cols-6 gap-4">
@@ -27,7 +27,7 @@ export function TrainingSummary() {
                 {s.value}
               </p>
               <p className="font-zen-dots text-[10px] text-white font-normal mb-0.5">{s.label}</p>
-              <p className="font-alumni-sans text-[10px] text-f1-slate">{s.sub}</p>
+              <p className="font-alumni-sans text-[10px] text-slate">{s.sub}</p>
             </div>
           ))}
         </div>

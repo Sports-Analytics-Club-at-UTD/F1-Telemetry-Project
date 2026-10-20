@@ -15,7 +15,7 @@ export function DriverLink({ name, driverId }: { name: string; driverId?: string
   return (
     <button
       onClick={() => router.push(`/drivers?open=${driverId}`)}
-      className="font-alumni-sans text-[15px] font-semibold leading-tight text-left underline underline-offset-2 decoration-f1-red-45 hover:text-f1-red transition-colors cursor-pointer"
+      className="font-alumni-sans text-[15px] font-semibold leading-tight text-left underline underline-offset-2 decoration-red-45 hover:text-red transition-colors cursor-pointer"
       style={{ color: "#d1d5dc" }}
     >
       {name}

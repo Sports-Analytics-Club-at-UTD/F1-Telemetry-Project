@@ -25,9 +25,9 @@ export function LapChart({
   return (
     <div
       style={{
-        background: "linear-gradient(180deg, #070809 0%, var(--color-f1-ink) 100%)",
-        borderTop: "1px solid var(--color-f1-steel-12)",
-        borderBottom: "1px solid var(--color-f1-steel-12)",
+        background: "linear-gradient(180deg, #070809 0%, var(--color-deep) 100%)",
+        borderTop: "1px solid var(--color-steel-12)",
+        borderBottom: "1px solid var(--color-steel-12)",
         padding: "40px 52px 40px 100px",
         position: "relative",
         overflow: "hidden",
@@ -60,7 +60,7 @@ export function LapChart({
                 <span className="font-zen-dots text-[11px]" style={{ color: x.color }}>
                   {x.code}
                 </span>
-                <span className="font-alumni-sans text-[12px] text-f1-slate">
+                <span className="font-alumni-sans text-[12px] text-slate">
                   {x.name.split(" ").pop()}
                 </span>
               </span>
@@ -70,7 +70,7 @@ export function LapChart({
 
         <div
           className="rounded-xl p-4"
-          style={{ background: "rgba(4,5,6,0.8)", border: "1px solid var(--color-f1-steel-08)" }}
+          style={{ background: "rgba(4,5,6,0.8)", border: "1px solid var(--color-steel-08)" }}
         >
           <LapChartSvg
             laps1={laps1}
@@ -86,7 +86,7 @@ export function LapChart({
           {Array.from({ length: TOTAL_LAPS }, (_, i) => i + 1)
             .filter((_, i) => i === 0 || i === 4 || i === 9 || i === 14 || i === TOTAL_LAPS - 1)
             .map((n) => (
-              <span key={n} className="font-alumni-sans text-[10px] text-f1-slate">
+              <span key={n} className="font-alumni-sans text-[10px] text-slate">
                 L{n}
               </span>
             ))}

@@ -13,12 +13,12 @@ export function Story() {
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
           <div
             className="rounded-2xl border p-7"
-            style={{ borderColor: `${RED}33`, background: "var(--color-f1-red-06)" }}
+            style={{ borderColor: `${RED}33`, background: "var(--color-red-06)" }}
           >
-            <p className="font-alumni-sans text-[13px] font-bold uppercase tracking-[3px] mb-3 text-f1-red">
+            <p className="font-alumni-sans text-[13px] font-bold uppercase tracking-[3px] mb-3 text-red">
               The Problem
             </p>
-            <p className="font-alumni-sans text-[18px] leading-relaxed text-f1-lav">
+            <p className="font-alumni-sans text-[18px] leading-relaxed text-lav">
               Formula 1 generates enormous volumes of data every race weekend: telemetry, sector
               times and tyre compounds; yet most public platforms only surface simple race results
               and standings. The deeper analytical story stays buried.
@@ -26,12 +26,12 @@ export function Story() {
           </div>
           <div
             className="rounded-2xl border p-7"
-            style={{ borderColor: `${STEEL}33`, background: "var(--color-f1-steel-05)" }}
+            style={{ borderColor: `${STEEL}33`, background: "var(--color-steel-05)" }}
           >
-            <p className="font-alumni-sans text-[13px] font-bold uppercase tracking-[3px] mb-3 text-f1-steel">
+            <p className="font-alumni-sans text-[13px] font-bold uppercase tracking-[3px] mb-3 text-steel">
               Our Solution
             </p>
-            <p className="font-alumni-sans text-[18px] leading-relaxed text-f1-lav">
+            <p className="font-alumni-sans text-[18px] leading-relaxed text-lav">
               TrackSense brings the full analytical stack: raw telemetry ingestion, a custom
               F1-adapted ELO rating system, race simulation and gradient-boosted ML predictions;
               into a single platform for enthusiasts and analysts alike.

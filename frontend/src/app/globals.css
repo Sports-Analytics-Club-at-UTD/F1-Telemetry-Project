@@ -8,71 +8,69 @@
   --font-alumni-sans-inline: "Alumni Sans Inline One", sans-serif;
 
   /* ==================== Brand ==================== */
-  --color-f1-red: #d82b0d;
-  --color-f1-steel: #7c989e;
-  --color-f1-slate: #748386;
-  --color-f1-egg: #f0ebd8;
-  --color-f1-lav: #9fa0c3;
-  --color-f1-gold: #e8b84b;
-  --color-f1-green: #22c55e;
-  --color-f1-amber: #f59e0b;
-  --color-f1-danger: #ef4444;
+  --color-red: #d82b0d;
+  --color-steel: #7c989e;
+  --color-slate: #748386;
+  --color-egg: #f0ebd8;
+  --color-lav: #9fa0c3;
+  --color-gold: #e8b84b;
+  --color-green: #22c55e;
+  --color-amber: #f59e0b;
+  --color-danger: #ef4444;
 
   /* ==================== Surfaces ==================== */
-  --color-f1-deep: #080a0b;
-  --color-f1-ink: #060809;
-  --color-f1-base: #0c0e10;
-  --color-f1-muted: #0e1113;
-  --color-f1-panel: #111416;
-  --color-f1-card: #161a1d;
-  --color-f1-surface: #1c2124;
-  --color-f1-wash: #0f1214;
+  --color-deep: #080a0b;
+  --color-base: #0c0e10;
+  --color-panel: #111416;
+  --color-card: #161a1d;
+  --color-surface: #1c2124;
+  --color-wash: #0f1214;
 
   /* ==================== Steel Overlays ==================== */
-  --color-f1-steel-05: rgba(124, 152, 158, 0.05);
-  --color-f1-steel-08: rgba(124, 152, 158, 0.08);
-  --color-f1-steel-12: rgba(124, 152, 158, 0.12);
-  --color-f1-steel-15: rgba(124, 152, 158, 0.15);
-  --color-f1-steel-20: rgba(124, 152, 158, 0.2);
-  --color-f1-steel-25: rgba(124, 152, 158, 0.25);
-  --color-f1-steel-35: rgba(124, 152, 158, 0.35);
+  --color-steel-05: rgba(124, 152, 158, 0.05);
+  --color-steel-08: rgba(124, 152, 158, 0.08);
+  --color-steel-12: rgba(124, 152, 158, 0.12);
+  --color-steel-15: rgba(124, 152, 158, 0.15);
+  --color-steel-20: rgba(124, 152, 158, 0.2);
+  --color-steel-25: rgba(124, 152, 158, 0.25);
+  --color-steel-35: rgba(124, 152, 158, 0.35);
 
   /* ==================== Red Overlays ==================== */
-  --color-f1-red-06: rgba(216, 43, 13, 0.06);
-  --color-f1-red-10: rgba(216, 43, 13, 0.1);
-  --color-f1-red-15: rgba(216, 43, 13, 0.15);
-  --color-f1-red-25: rgba(216, 43, 13, 0.25);
-  --color-f1-red-35: rgba(216, 43, 13, 0.35);
-  --color-f1-red-45: rgba(216, 43, 13, 0.45);
-  --color-f1-red-60: rgba(216, 43, 13, 0.6);
+  --color-red-06: rgba(216, 43, 13, 0.06);
+  --color-red-10: rgba(216, 43, 13, 0.1);
+  --color-red-15: rgba(216, 43, 13, 0.15);
+  --color-red-25: rgba(216, 43, 13, 0.25);
+  --color-red-35: rgba(216, 43, 13, 0.35);
+  --color-red-45: rgba(216, 43, 13, 0.45);
+  --color-red-60: rgba(216, 43, 13, 0.6);
 
   /* ==================== Lavender Overlays ==================== */
-  --color-f1-lav-08: rgba(159, 160, 195, 0.08);
-  --color-f1-lav-20: rgba(159, 160, 195, 0.2);
-  --color-f1-lav-50: rgba(159, 160, 195, 0.5);
-  --color-f1-lav-60: rgba(159, 160, 195, 0.6);
+  --color-lav-08: rgba(159, 160, 195, 0.08);
+  --color-lav-20: rgba(159, 160, 195, 0.2);
+  --color-lav-50: rgba(159, 160, 195, 0.5);
+  --color-lav-60: rgba(159, 160, 195, 0.6);
 
   /* ==================== Egg Overlays ==================== */
-  --color-f1-egg-06: rgba(240, 235, 216, 0.06);
-  --color-f1-egg-20: rgba(240, 235, 216, 0.2);
-  --color-f1-egg-25: rgba(240, 235, 216, 0.25);
+  --color-egg-06: rgba(240, 235, 216, 0.06);
+  --color-egg-20: rgba(240, 235, 216, 0.2);
+  --color-egg-25: rgba(240, 235, 216, 0.25);
 
   /* ==================== Wash Fills ==================== */
-  --color-f1-wash-40: rgba(15, 18, 20, 0.4);
-  --color-f1-wash-45: rgba(15, 18, 20, 0.45);
-  --color-f1-wash-50: rgba(15, 18, 20, 0.5);
-  --color-f1-wash-65: rgba(15, 18, 20, 0.65);
-  --color-f1-card-80: rgba(22, 26, 29, 0.8);
-  --color-f1-card-95: rgba(22, 26, 29, 0.95);
-  --color-f1-surface-80: rgba(28, 33, 36, 0.8);
-  --color-f1-ink-25: rgba(6, 8, 9, 0.25);
-  --color-f1-ink-75: rgba(6, 8, 9, 0.75);
+  --color-wash-40: rgba(15, 18, 20, 0.4);
+  --color-wash-45: rgba(15, 18, 20, 0.45);
+  --color-wash-50: rgba(15, 18, 20, 0.5);
+  --color-wash-65: rgba(15, 18, 20, 0.65);
+  --color-card-80: rgba(22, 26, 29, 0.8);
+  --color-card-95: rgba(22, 26, 29, 0.95);
+  --color-surface-80: rgba(28, 33, 36, 0.8);
+  --color-deep-25: rgba(8, 10, 11, 0.25);
+  --color-deep-75: rgba(8, 10, 11, 0.75);
 
   /* ==================== Neutrals ==================== */
-  --color-f1-black-30: rgba(0, 0, 0, 0.3);
-  --color-f1-black-50: rgba(0, 0, 0, 0.5);
-  --color-f1-white-04: rgba(255, 255, 255, 0.04);
-  --color-f1-white-08: rgba(255, 255, 255, 0.08);
+  --color-black-30: rgba(0, 0, 0, 0.3);
+  --color-black-50: rgba(0, 0, 0, 0.5);
+  --color-white-04: rgba(255, 255, 255, 0.04);
+  --color-white-08: rgba(255, 255, 255, 0.08);
 
   --animate-lap-slide-in: lap-slide-in 0.3s ease both;
   --animate-card-rise: card-rise 0.4s ease both;
@@ -113,13 +111,13 @@
   0%,
   100% {
     box-shadow:
-      0 0 4px var(--color-f1-red),
-      0 0 8px var(--color-f1-red-35);
+      0 0 4px var(--color-red),
+      0 0 8px var(--color-red-35);
   }
   50% {
     box-shadow:
-      0 0 10px var(--color-f1-red),
-      0 0 24px var(--color-f1-red-35);
+      0 0 10px var(--color-red),
+      0 0 24px var(--color-red-35);
   }
 }
 
@@ -266,8 +264,8 @@
     -52deg,
     transparent 0px,
     transparent 8px,
-    var(--color-f1-white-04) 8px,
-    var(--color-f1-white-04) 9px
+    var(--color-white-04) 8px,
+    var(--color-white-04) 9px
   );
 }
 
@@ -276,8 +274,8 @@
     -52deg,
     transparent 0px,
     transparent 6px,
-    var(--color-f1-white-04) 6px,
-    var(--color-f1-white-04) 7px
+    var(--color-white-04) 6px,
+    var(--color-white-04) 7px
   );
 }
 
@@ -296,8 +294,8 @@
     -52deg,
     transparent 0px,
     transparent 36px,
-    var(--color-f1-red-06) 36px,
-    var(--color-f1-red-06) 40px
+    var(--color-red-06) 36px,
+    var(--color-red-06) 40px
   );
   background-size: 80px 80px;
   animation: stripe-slide 18s linear infinite;
@@ -309,7 +307,7 @@
 }
 
 @utility dot-grid {
-  background-image: radial-gradient(circle, var(--color-f1-steel-20) 1px, transparent 1px);
+  background-image: radial-gradient(circle, var(--color-steel-20) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
@@ -318,8 +316,8 @@
     0deg,
     transparent 0px,
     transparent 3px,
-    var(--color-f1-steel-05) 3px,
-    var(--color-f1-steel-05) 4px
+    var(--color-steel-05) 3px,
+    var(--color-steel-05) 4px
   );
 }
 
@@ -327,7 +325,7 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    var(--color-f1-steel-12) 50%,
+    var(--color-steel-12) 50%,
     transparent 100%
   );
   background-size: 200% 100%;
@@ -342,7 +340,7 @@
   html,
   body {
     height: 100%;
-    background: var(--color-f1-deep);
+    background: var(--color-deep);
     color: #ffffff;
     scroll-behavior: smooth;
   }
@@ -356,15 +354,15 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: var(--color-f1-black-30);
+    background: var(--color-black-30);
   }
 
   ::-webkit-scrollbar-thumb {
-    background: var(--color-f1-red-35);
+    background: var(--color-red-35);
     border-radius: 2px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-f1-red-60);
+    background: var(--color-red-60);
   }
 }

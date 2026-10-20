@@ -9,18 +9,18 @@ export function Developments() {
   return (
     <div className={PANEL}>
       <div className="flex items-center gap-3 mb-4">
-        <div className="h-[2px] w-5 bg-f1-lav" />
+        <div className="h-[2px] w-5 bg-lav" />
         <h2 className={H2}>Recent Developments</h2>
       </div>
       <div className="flex flex-col gap-3">
         {DEVELOPMENTS.map((d) => {
           const teamName = Object.keys(TEAM_DETAILS).find((k) => k.includes(d.team)) ?? "";
-          const teamClr = TEAM_DETAILS[teamName]?.color ?? "var(--color-f1-slate)";
+          const teamClr = TEAM_DETAILS[teamName]?.color ?? "var(--color-slate)";
           return (
             <div
               key={d.title}
               className="rounded-lg p-4 border-l-[3px]"
-              style={{ background: "var(--color-f1-surface-80)", borderLeftColor: teamClr }}
+              style={{ background: "var(--color-surface-80)", borderLeftColor: teamClr }}
             >
               <div className="flex justify-between items-start mb-2">
                 <div className="flex items-center gap-2">
@@ -38,8 +38,8 @@ export function Developments() {
                   {d.team}
                 </span>
               </div>
-              <p className="font-alumni-sans text-[13px] text-f1-lav mb-2">{d.body}</p>
-              <p className="font-alumni-sans text-[11px] text-f1-slate">Introduced: {d.race}</p>
+              <p className="font-alumni-sans text-[13px] text-lav mb-2">{d.body}</p>
+              <p className="font-alumni-sans text-[11px] text-slate">Introduced: {d.race}</p>
             </div>
           );
         })}

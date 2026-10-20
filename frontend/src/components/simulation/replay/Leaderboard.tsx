@@ -149,7 +149,7 @@ function TeamMark({ team, color }: { team: string; color: string }) {
   // Fallback initials — unchanged
   return (
     <div
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-[9px] font-black leading-none shadow-inner ring-1 ring-f1-steel-15"
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-[9px] font-black leading-none shadow-inner ring-1 ring-steel-15"
       style={{ backgroundColor: color, color: fg }}
       title={team}
     >
@@ -196,37 +196,37 @@ function DriverTelemetryTiles({
     <>
       <div className="grid grid-cols-2 gap-1 text-[10px] sm:grid-cols-3 sm:gap-1">
         <div className={tileClassName}>
-          <span className="block text-[11px] uppercase tracking-wide text-f1-slate">Speed</span>
+          <span className="block text-[11px] uppercase tracking-wide text-slate">Speed</span>
           <span className="font-mono text-[14px] text-white">{Math.round(data.speed)} km/h</span>
         </div>
         <div className={tileClassName}>
-          <span className="block text-[11px] uppercase tracking-wide text-f1-slate">Gear</span>
+          <span className="block text-[11px] uppercase tracking-wide text-slate">Gear</span>
           <span className={`font-mono text-[14px] font-bold ${getGearColor(data.gear)}`}>
             {data.gear === 0 ? "N" : data.gear}
           </span>
         </div>
         <div className={tileClassName}>
-          <span className="block text-[11px] uppercase tracking-wide text-f1-slate">Throttle</span>
+          <span className="block text-[11px] uppercase tracking-wide text-slate">Throttle</span>
           <span className="font-mono text-[14px] text-green-400">{Math.round(data.throttle)}%</span>
         </div>
         <div className={tileClassName}>
-          <span className="block text-[11px] uppercase tracking-wide text-f1-slate">Brake</span>
+          <span className="block text-[11px] uppercase tracking-wide text-slate">Brake</span>
           <span className="font-mono text-[14px] text-red-400">
             {Math.round(data.brake * 100.0)}%
           </span>
         </div>
         <div className={tileClassName}>
-          <span className="block text-[11px] uppercase tracking-wide text-f1-slate">DRS</span>
+          <span className="block text-[11px] uppercase tracking-wide text-slate">DRS</span>
           <span className="font-mono text-[14px]">
             {data.drs > 0 ? (
               <span className="text-purple-400">Open</span>
             ) : (
-              <span className="text-f1-slate">Closed</span>
+              <span className="text-slate">Closed</span>
             )}
           </span>
         </div>
         <div className={tileClassName}>
-          <span className="block text-[11px] uppercase tracking-wide text-f1-slate">Tyre</span>
+          <span className="block text-[11px] uppercase tracking-wide text-slate">Tyre</span>
           <div className="flex items-center gap-1.5">
             <TyreIcon compound={data.compound} tyre={data.tyre} size="sm" />
             <span className="min-w-0 flex-1 break-words font-mono text-[14px] text-white">
@@ -236,7 +236,7 @@ function DriverTelemetryTiles({
         </div>
       </div>
 
-      <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-[#0d0f10] ring-1 ring-f1-black-30">
+      <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-[#0d0f10] ring-1 ring-black-30">
         <div className="bg-green-500 transition-[width]" style={{ width: `${data.throttle}%` }} />
         <div className="bg-red-500 transition-[width]" style={{ width: `${data.brake}%` }} />
       </div>
@@ -336,11 +336,11 @@ const LeaderboardRow = memo(
         tabIndex={0}
         aria-expanded={expanded}
         aria-label={`${abbrev}, position ${data.position ?? "?"}. Press to ${expanded ? "collapse" : "expand"} session detail.`}
-        className={`cursor-pointer rounded-lg text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-f1-red/45 ${
+        className={`cursor-pointer rounded-lg text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-red/45 ${
           expanded && hasFastestLap
             ? "border border-purple-500/50 bg-purple-950/20 ring-1 ring-purple-500/30"
             : expanded
-              ? "border border-[rgba(216,43,13,0.55)] bg-red-950/20 ring-1 ring-f1-red-35"
+              ? "border border-[rgba(216,43,13,0.55)] bg-red-950/20 ring-1 ring-red-35"
               : hasFastestLap
                 ? "border border-purple-500/40 bg-purple-950/15 hover:border-purple-500/55"
                 : ""
@@ -380,7 +380,7 @@ const LeaderboardRow = memo(
                 ) : null}
               </div>
               {data.team ? (
-                <p className="truncate font-alumni-sans text-[15px] leading-tight text-f1-slate">
+                <p className="truncate font-alumni-sans text-[15px] leading-tight text-slate">
                   {data.team}
                 </p>
               ) : null}
@@ -389,7 +389,7 @@ const LeaderboardRow = memo(
 
           <div
             className={`ml-auto min-w-[2.85rem] shrink-0 text-right font-mono text-[10px] font-semibold tabular-nums leading-tight ${
-              isLeader ? "text-f1-gold" : "text-[#E8E8EF]"
+              isLeader ? "text-gold" : "text-[#E8E8EF]"
             }`}
           >
             {interval === "LEADER" ? "LEADER" : interval}
@@ -398,7 +398,7 @@ const LeaderboardRow = memo(
           <TyreIcon compound={data.compound} tyre={data.tyre} size="sm" />
 
           <span
-            className={`inline-block shrink-0 text-[9px] text-f1-lav transition-transform duration-200 ${
+            className={`inline-block shrink-0 text-[9px] text-lav transition-transform duration-200 ${
               expanded ? "rotate-180" : ""
             }`}
             aria-hidden
@@ -414,7 +414,7 @@ const LeaderboardRow = memo(
         >
           <div className="min-h-0" aria-hidden={!expanded}>
             <div
-              className={`border-t border-f1-steel-20 px-3 pb-3 pt-3 transition-opacity duration-200 ease-out motion-reduce:transition-none sm:px-4 sm:pb-4 ${
+              className={`border-t border-steel-20 px-3 pb-3 pt-3 transition-opacity duration-200 ease-out motion-reduce:transition-none sm:px-4 sm:pb-4 ${
                 expanded ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
               }`}
             >
@@ -427,24 +427,24 @@ const LeaderboardRow = memo(
                     {fastestLapSessionLine}
                   </p>
                 ) : null}
-                <p className="font-alumni-sans text-[13px] font-semibold uppercase tracking-wide text-f1-slate">
+                <p className="font-alumni-sans text-[13px] font-semibold uppercase tracking-wide text-slate">
                   Session detail
                 </p>
                 <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 sm:gap-1">
                   <div className={sessionTileClass}>
-                    <span className="block text-[11px] uppercase tracking-wide text-f1-slate">
+                    <span className="block text-[11px] uppercase tracking-wide text-slate">
                       Lap
                     </span>
                     <span className="font-mono text-[14px] text-white">{data.lap ?? "—"}</span>
                   </div>
                   <div className={sessionTileClass}>
-                    <span className="block text-[11px] uppercase tracking-wide text-f1-slate">
+                    <span className="block text-[11px] uppercase tracking-wide text-slate">
                       Pit stops so far
                     </span>
                     <span className="font-mono text-[14px] text-white">{data.pit_stops ?? 0}</span>
                   </div>
                   <div className={`${sessionTileClass} sm:col-span-1`}>
-                    <span className="block text-[11px] uppercase tracking-wide text-f1-slate">
+                    <span className="block text-[11px] uppercase tracking-wide text-slate">
                       Race distance
                     </span>
                     <span className="font-mono text-[14px] text-white">
@@ -715,24 +715,24 @@ export default function Leaderboard({
   if (!frameData) {
     return (
       <div className={`${REPLAY_CHROME} w-full min-w-0 p-3`}>
-        <div className="mb-1.5 pb-1.5 flex items-center justify-between border-b border-f1-steel-12">
-          <h2 className="font-zen-dots text-sm font-normal tracking-tight text-f1-red">
+        <div className="mb-1.5 pb-1.5 flex items-center justify-between border-b border-steel-12">
+          <h2 className="font-zen-dots text-sm font-normal tracking-tight text-red">
             Leaderboard
           </h2>
         </div>
-        <p className="font-alumni-sans text-xs text-f1-lav">No data available</p>
+        <p className="font-alumni-sans text-xs text-lav">No data available</p>
       </div>
     );
   }
 
   return (
     <div className={`${REPLAY_CHROME} h-full w-full min-w-0 p-2.5 sm:p-3`}>
-      <h2 className="mb-1.5 pb-1.5 font-zen-dots text-sm font-normal tracking-tight text-f1-red">
+      <h2 className="mb-1.5 pb-1.5 font-zen-dots text-sm font-normal tracking-tight text-red">
         Leaderboard
       </h2>
       {rowsToRender.length > 0 && (
         <div className="flex items-baseline gap-1">
-          <span className="font-alumni-sans text-[10px] uppercase tracking-[0.08em] text-f1-slate">
+          <span className="font-alumni-sans text-[10px] uppercase tracking-[0.08em] text-slate">
             Lap
           </span>
           <span className="font-zen-dots text-[13px] text-[#E8E8EF]">
@@ -784,8 +784,8 @@ export default function Leaderboard({
       </div>
 
       {(frameData.time ?? frameData.t) !== undefined && (
-        <div className="mt-2 border-t border-f1-steel-20 pt-2">
-          <div className="font-alumni-sans text-[11px] text-f1-lav">
+        <div className="mt-2 border-t border-steel-20 pt-2">
+          <div className="font-alumni-sans text-[11px] text-lav">
             Race time{" "}
             <span className="font-mono text-[#E8E8EF]">
               {formatTime(frameData.time ?? frameData.t ?? 0)}

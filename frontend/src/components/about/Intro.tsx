@@ -9,13 +9,13 @@ export function Intro() {
       className={PAGE_HEADER}
       style={{
         background:
-          "linear-gradient(105deg,var(--color-f1-base) 0%,var(--color-f1-lav-08) 50%,var(--color-f1-base) 100%)",
+          "linear-gradient(105deg,var(--color-base) 0%,var(--color-lav-08) 50%,var(--color-base) 100%)",
       }}
     >
-      <div className="absolute left-0 top-0 bottom-0 w-1 bg-f1-red" />
+      <div className="absolute left-0 top-0 bottom-0 w-1 bg-red" />
       <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-3xl">
-          <p className={`${META} text-[11px] tracking-[3px] uppercase mb-1 text-f1-steel`}>
+          <p className={`${META} text-[11px] tracking-[3px] uppercase mb-1 text-steel`}>
             Platform overview
           </p>
           <h1 className={H1}>About TrackSense</h1>
@@ -33,7 +33,7 @@ export function Intro() {
         </div>
         <div className="hidden sm:flex items-baseline gap-1 shrink-0 font-zen-dots text-[26px]">
           <span className="text-white">TRACK</span>
-          <span className="text-f1-red">SENSE</span>
+          <span className="text-red">SENSE</span>
         </div>
       </div>
     </div>

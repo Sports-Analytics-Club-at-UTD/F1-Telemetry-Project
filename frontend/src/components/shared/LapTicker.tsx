@@ -60,10 +60,10 @@ export default function LapTicker({
   }, [idx, laps, maxVisible]);
 
   return (
-    <div className="bg-black/60 rounded-[10px] overflow-hidden border border-f1-red-25">
+    <div className="bg-black/60 rounded-[10px] overflow-hidden border border-red-25">
       {/* ==================== Header ==================== */}
-      <div className="bg-[#0a0a0a] px-[14px] py-2 flex justify-between items-center border-b border-f1-red-25">
-        <span className="font-zen-dots text-xs text-f1-red">LAP TIMES</span>
+      <div className="bg-[#0a0a0a] px-[14px] py-2 flex justify-between items-center border-b border-red-25">
+        <span className="font-zen-dots text-xs text-red">LAP TIMES</span>
         <span className="font-alumni-sans text-sm text-white font-bold tracking-[2px]">
           {driverName}
         </span>
@@ -106,7 +106,7 @@ export default function LapTicker({
               className="font-alumni-sans text-[13px]"
               style={{
                 color: lap.delta.startsWith("-")
-                  ? "var(--color-f1-green)"
+                  ? "var(--color-green)"
                   : lap.delta === "—"
                     ? FLAG_COLORS.purple
                     : "#99a1af",

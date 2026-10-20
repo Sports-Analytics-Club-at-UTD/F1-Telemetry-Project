@@ -78,7 +78,7 @@ export default function TrackAmbientBar({ frame }: Props) {
       className={`${REPLAY_CHROME} mb-3 flex flex-col gap-2 px-3 py-3 text-[16px] text-[#E8E8EF] sm:flex-row sm:items-center sm:justify-between sm:gap-4`}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-        <span className="font-alumni-sans text-[12px] font-semibold uppercase tracking-[0.5px] text-f1-slate">
+        <span className="font-alumni-sans text-[12px] font-semibold uppercase tracking-[0.5px] text-slate">
           Track
         </span>
         <span
@@ -88,13 +88,13 @@ export default function TrackAmbientBar({ frame }: Props) {
           {flag.label}
         </span>
         {showRawMessage ? (
-          <span className="truncate font-alumni-sans text-[12px] text-f1-lav" title={ts.message}>
+          <span className="truncate font-alumni-sans text-[12px] text-lav" title={ts.message}>
             {ts.message}
           </span>
         ) : null}
       </div>
-      <div className="min-w-0 flex-1 font-alumni-sans text-[16px] leading-snug text-f1-lav sm:text-right">
-        <span className="font-semibold uppercase tracking-[0.5px] text-f1-slate">Weather</span>
+      <div className="min-w-0 flex-1 font-alumni-sans text-[16px] leading-snug text-lav sm:text-right">
+        <span className="font-semibold uppercase tracking-[0.5px] text-slate">Weather</span>
         <span className="ml-1.5 text-[#E8E8EF]">{parts.length > 0 ? parts.join(" · ") : "—"}</span>
       </div>
     </div>

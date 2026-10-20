@@ -94,26 +94,26 @@ function TrackCard({
       onMouseLeave={() => setHov(false)}
       className="relative rounded-xl cursor-pointer overflow-hidden transition-all duration-200"
       style={{
-        background: "var(--color-f1-card)",
+        background: "var(--color-card)",
         border: `1px solid ${
           selected
-            ? "var(--color-f1-red)"
+            ? "var(--color-red)"
             : hov
-              ? "var(--color-f1-steel-35)"
-              : "var(--color-f1-steel-12)"
+              ? "var(--color-steel-35)"
+              : "var(--color-steel-12)"
         }`,
         transform: selected ? "translateY(-4px)" : hov ? "translateY(-2px)" : "none",
         boxShadow: selected
-          ? "0 12px 32px var(--color-f1-red-35)"
+          ? "0 12px 32px var(--color-red-35)"
           : hov
-            ? "0 4px 16px var(--color-f1-steel-12)"
+            ? "0 4px 16px var(--color-steel-12)"
             : "none",
       }}
     >
       {/* ==================== Top Colour Stripe ==================== */}
       <div
         className="h-[5px] w-full"
-        style={{ background: selected ? "var(--color-f1-red)" : "var(--color-f1-red-35)" }}
+        style={{ background: selected ? "var(--color-red)" : "var(--color-red-35)" }}
       />
 
       {/* ==================== Circuit Image ==================== */}
@@ -133,7 +133,7 @@ function TrackCard({
         <div className="flex justify-between items-center mb-1.5">
           <span
             className="font-alumni-sans text-[11px] uppercase tracking-wider"
-            style={{ color: selected ? "var(--color-f1-red)" : "var(--color-f1-slate)" }}
+            style={{ color: selected ? "var(--color-red)" : "var(--color-slate)" }}
           >
             {c.country}
           </span>
@@ -144,7 +144,7 @@ function TrackCard({
         <p className="font-alumni-sans font-bold text-white text-[18px] leading-tight">{line1}</p>
         <p
           className="font-alumni-sans font-bold text-[18px] leading-tight"
-          style={{ color: selected ? "var(--color-f1-red)" : "white" }}
+          style={{ color: selected ? "var(--color-red)" : "white" }}
         >
           {line2}
         </p>
@@ -153,16 +153,16 @@ function TrackCard({
         <div
           className="mt-3 flex justify-between items-center rounded-md px-2 py-1.5"
           style={{
-            background: selected ? "var(--color-f1-red-10)" : "var(--color-f1-steel-08)",
-            border: `1px solid ${selected ? "var(--color-f1-red-35)" : "var(--color-f1-steel-15)"}`,
+            background: selected ? "var(--color-red-10)" : "var(--color-steel-08)",
+            border: `1px solid ${selected ? "var(--color-red-35)" : "var(--color-steel-15)"}`,
           }}
         >
-          <span className="font-alumni-sans text-[10px] text-f1-slate uppercase tracking-wide">
+          <span className="font-alumni-sans text-[10px] text-slate uppercase tracking-wide">
             Lap record
           </span>
           <span
             className="font-zen-dots text-[11px]"
-            style={{ color: selected ? "var(--color-f1-red)" : "var(--color-f1-lav)" }}
+            style={{ color: selected ? "var(--color-red)" : "var(--color-lav)" }}
           >
             {c.lapRecord}
           </span>
@@ -172,8 +172,8 @@ function TrackCard({
       {/* ==================== Selected Diamond Pointer Identical To Driver ==================== */}
       {selected && (
         <div
-          className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 rotate-45 bg-f1-red"
-          style={{ boxShadow: "0 0 10px var(--color-f1-red)" }}
+          className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 rotate-45 bg-red"
+          style={{ boxShadow: "0 0 10px var(--color-red)" }}
         />
       )}
     </div>

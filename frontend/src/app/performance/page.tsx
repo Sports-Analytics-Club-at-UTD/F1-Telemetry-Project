@@ -32,11 +32,11 @@ export default function PerformancePage() {
         baseSpeed={0.18}
         scrollStrength={3}
         style={{
-          borderTop: "2px solid var(--color-f1-red)",
-          borderBottom: "1px solid var(--color-f1-steel-20)",
-          background: "var(--color-f1-base)",
+          borderTop: "2px solid var(--color-red)",
+          borderBottom: "1px solid var(--color-steel-20)",
+          background: "var(--color-base)",
         }}
-        textStyle={{ color: "var(--color-f1-egg-25)" }}
+        textStyle={{ color: "var(--color-egg-25)" }}
       />
 
       <div className={INNER}>

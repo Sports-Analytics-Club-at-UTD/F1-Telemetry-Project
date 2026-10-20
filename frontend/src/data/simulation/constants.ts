@@ -11,7 +11,7 @@ export const SESSION_TYPE_OPTIONS: DropdownOption<string>[] = [
 ];
 
 // prettier-ignore
-export const SESSION_SELECT_CLS = "w-full py-[9px] px-3 rounded-lg bg-f1-card border border-[rgba(85, 65, 60, 0.4)] text-white text-[17px] font-alumni-sans outline-none";
+export const SESSION_SELECT_CLS = "w-full py-[9px] px-3 rounded-lg bg-card border border-[rgba(85, 65, 60, 0.4)] text-white text-[17px] font-alumni-sans outline-none";
 
 export const LB_POS_UP = "#86efac";
 export const LB_POS_DOWN = "#fca5a5";
