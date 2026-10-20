@@ -14,7 +14,7 @@ export function Teams() {
       <SectionDivider variant="sector" label="Constructor Standings" />
       <div>
         <div className="flex items-center gap-3 mb-4">
-          <div className="h-[2px] w-5 bg-f1-red" />
+          <div className="h-[2px] w-5 bg-red" />
           <h2 className={H2}>Teams</h2>
         </div>
         <div className="grid grid-cols-2 gap-4">

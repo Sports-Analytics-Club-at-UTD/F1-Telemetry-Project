@@ -3,7 +3,7 @@
 /* ==================== Formula Var ==================== */
 export function FormulaVar({
   children,
-  color = "var(--color-f1-lav)",
+  color = "var(--color-lav)",
 }: {
   children: React.ReactNode;
   color?: string;
@@ -33,12 +33,12 @@ export function FormulaCard({
   desc: string;
 }) {
   return (
-    <div className="rounded-[10px] border border-f1-steel-15 bg-f1-black-50 px-[18px] py-3.5">
-      <p className="font-alumni-sans text-[18px] text-f1-slate uppercase tracking-[1.5px] m-0 mb-1.5">
+    <div className="rounded-[10px] border border-steel-15 bg-black-50 px-[18px] py-3.5">
+      <p className="font-alumni-sans text-[18px] text-slate uppercase tracking-[1.5px] m-0 mb-1.5">
         {label}
       </p>
-      <div className="font-alumni-sans text-[20px] text-f1-egg mb-2">{expr}</div>
-      <p className="font-alumni-sans text-[15px] text-f1-lav m-0 leading-[1.55]">{desc}</p>
+      <div className="font-alumni-sans text-[20px] text-egg mb-2">{expr}</div>
+      <p className="font-alumni-sans text-[15px] text-lav m-0 leading-[1.55]">{desc}</p>
     </div>
   );
 }

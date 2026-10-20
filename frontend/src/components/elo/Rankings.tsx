@@ -15,15 +15,15 @@ export function Rankings() {
 
       <div className={PANEL}>
         <div className="flex items-center gap-3 mb-4">
-          <div className="h-[2px] w-5 bg-f1-red" />
+          <div className="h-[2px] w-5 bg-red" />
           <h2 className={H2}>Driver ELO Rankings</h2>
         </div>
 
-        <div className="grid grid-cols-[40px_44px_1fr_160px_100px_70px] gap-2 px-4 pb-3 border-b border-f1-steel-12">
+        <div className="grid grid-cols-[40px_44px_1fr_160px_100px_70px] gap-2 px-4 pb-3 border-b border-steel-12">
           {["Rank", "#", "Driver", "Team", "ELO", "Races"].map((h) => (
             <span
               key={h}
-              className="font-alumni-sans text-[18px] text-f1-slate uppercase tracking-[1px]"
+              className="font-alumni-sans text-[18px] text-slate uppercase tracking-[1px]"
             >
               {h}
             </span>
@@ -35,14 +35,14 @@ export function Rankings() {
             key={d.rank}
             onMouseEnter={() => setHovRow(d.rank)}
             onMouseLeave={() => setHovRow(null)}
-            className="grid grid-cols-[40px_44px_1fr_160px_100px_70px] gap-2 px-4 py-[10px] items-center border-b border-f1-steel-08 transition-colors duration-100"
+            className="grid grid-cols-[40px_44px_1fr_160px_100px_70px] gap-2 px-4 py-[10px] items-center border-b border-steel-08 transition-colors duration-100"
             style={{
-              background: hovRow === d.rank ? "var(--color-f1-steel-05)" : "transparent",
+              background: hovRow === d.rank ? "var(--color-steel-05)" : "transparent",
             }}
           >
             <span
               className="font-zen-dots text-[15px]"
-              style={{ color: d.rank <= 3 ? "var(--color-f1-red)" : "var(--color-f1-slate)" }}
+              style={{ color: d.rank <= 3 ? "var(--color-red)" : "var(--color-slate)" }}
             >
               {d.rank}
             </span>
@@ -68,13 +68,13 @@ export function Rankings() {
               </span>
             </div>
 
-            <span className="font-alumni-sans text-[22px] text-f1-lav truncate">{d.team}</span>
+            <span className="font-alumni-sans text-[22px] text-lav truncate">{d.team}</span>
 
-            <span className="font-alumni-sans-inline text-[25px] text-f1-egg">
+            <span className="font-alumni-sans-inline text-[25px] text-egg">
               {d.rating.toFixed(1)}
             </span>
 
-            <span className="font-alumni-sans text-[25px] text-f1-slate">{d.races}</span>
+            <span className="font-alumni-sans text-[25px] text-slate">{d.races}</span>
           </div>
         ))}
 

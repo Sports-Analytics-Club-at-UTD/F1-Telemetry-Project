@@ -9,14 +9,14 @@ export function Accuracy() {
   return (
     <div className={PANEL}>
       <div className="flex items-center gap-3 mb-5">
-        <div className="h-[2px] w-5 bg-f1-red" />
+        <div className="h-[2px] w-5 bg-red" />
         <h2 className={H2}>Prediction Accuracy by Category</h2>
       </div>
       {ACCURACY_OVERALL.map((a) => (
         <AccuracyBar key={a.label} {...a} />
       ))}
-      <div className="mt-3 pt-3 border-t border-f1-steel-12">
-        <p className="font-alumni-sans text-[11px] text-f1-slate">
+      <div className="mt-3 pt-3 border-t border-steel-12">
+        <p className="font-alumni-sans text-[11px] text-slate">
           Evaluated on 2023–24 holdout set (seasons not seen during training). N = 480 races.
         </p>
       </div>

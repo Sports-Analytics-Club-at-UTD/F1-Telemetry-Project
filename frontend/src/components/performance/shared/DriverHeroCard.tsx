@@ -39,7 +39,7 @@ export function DriverHeroCard({
       ref={ref}
       className="relative rounded-xl overflow-hidden"
       style={{
-        background: `linear-gradient(120deg,${d.color}18 0%,var(--color-f1-panel) 55%)`,
+        background: `linear-gradient(120deg,${d.color}18 0%,var(--color-panel) 55%)`,
         border: `1px solid ${d.color}33`,
         borderTop: `3px solid ${d.color}`,
         opacity: vis ? 1 : 0,
@@ -82,7 +82,7 @@ export function DriverHeroCard({
         </div>
         <div className="flex-1">
           <p className="font-zen-dots text-[16px] text-white font-normal">{d.name}</p>
-          <p className="font-alumni-sans text-[13px] text-f1-lav">{d.team}</p>
+          <p className="font-alumni-sans text-[13px] text-lav">{d.team}</p>
         </div>
         <div className="flex gap-5 text-right">
           {[
@@ -91,7 +91,7 @@ export function DriverHeroCard({
             { label: "Top Speed", value: p.topSpeed },
           ].map((s) => (
             <div key={s.label}>
-              <p className="font-alumni-sans text-[10px] text-f1-slate uppercase tracking-[1.5px] mb-0.5">
+              <p className="font-alumni-sans text-[10px] text-slate uppercase tracking-[1.5px] mb-0.5">
                 {s.label}
               </p>
               <p

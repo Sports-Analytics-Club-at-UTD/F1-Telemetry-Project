@@ -41,7 +41,7 @@ export default function LogoLoop({
         .ll-track { display:flex; will-change:transform; }
         .ll-track:hover { animation-play-state:paused !important; }
         .ll-item { transition: border-color 0.2s, background 0.2s, transform 0.2s; }
-        .ll-item:hover { border-color:rgba(216,43,13,0.7)!important; background:var(--color-f1-red-10)!important; transform:translateY(-2px); }
+        .ll-item:hover { border-color:rgba(216,43,13,0.7)!important; background:var(--color-red-10)!important; transform:translateY(-2px); }
       `}</style>
       <div
         className="ll-track items-center"
@@ -53,7 +53,7 @@ export default function LogoLoop({
         {tripled.map((item, i) => (
           <div
             key={i}
-            className="ll-item flex items-center gap-[10px] bg-white/[0.04] border border-f1-red-15 rounded-lg py-2 px-4 whitespace-nowrap shrink-0"
+            className="ll-item flex items-center gap-[10px] bg-white/[0.04] border border-red-15 rounded-lg py-2 px-4 whitespace-nowrap shrink-0"
           >
             <span
               className="flex items-center h-[22px] w-[22px] shrink-0"
@@ -86,8 +86,8 @@ export const LOGOS: Record<string, LogoItem> = {
   },
   fastf1: {
     label: "FastF1",
-    color: "var(--color-f1-red)",
-    svg: `<svg viewBox="0 0 24 24" width="22" height="22" xmlns="http://www.w3.org/2000/svg"><path d="M3 12h4l2-6 4 12 2-6h6" stroke="var(--color-f1-red)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`,
+    color: "var(--color-red)",
+    svg: `<svg viewBox="0 0 24 24" width="22" height="22" xmlns="http://www.w3.org/2000/svg"><path d="M3 12h4l2-6 4 12 2-6h6" stroke="var(--color-red)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`,
   },
   pandas: {
     label: "Pandas",

@@ -17,13 +17,13 @@ export function RpmGauge({ value, max = 380 }: { value: number; max?: number }) 
   const e = arcPt(start + sweep * pct);
   const bg_e = arcPt(start + sweep);
   const large = sweep * pct > 180 ? 1 : 0;
-  const stroke = pct > 0.8 ? "var(--color-f1-red)" : pct > 0.5 ? "#ff8c00" : "#fff";
+  const stroke = pct > 0.8 ? "var(--color-red)" : pct > 0.5 ? "#ff8c00" : "#fff";
   return (
     <svg width={140} height={120} viewBox="0 0 140 120">
       <path
         d={`M${s.x},${s.y} A${r},${r} 0 1 1 ${bg_e.x},${bg_e.y}`}
         fill="none"
-        stroke="var(--color-f1-white-08)"
+        stroke="var(--color-white-08)"
         strokeWidth="8"
         strokeLinecap="round"
       />
@@ -51,7 +51,7 @@ export function RpmGauge({ value, max = 380 }: { value: number; max?: number }) 
           />
         );
       })()}
-      <circle cx={cx} cy={cy} r="5" fill="var(--color-f1-red)" />
+      <circle cx={cx} cy={cy} r="5" fill="var(--color-red)" />
       {Array.from({ length: 9 }).map((_, i) => {
         const a = start + (sweep / 8) * i;
         const o = {
@@ -81,7 +81,7 @@ export function RpmGauge({ value, max = 380 }: { value: number; max?: number }) 
         style={{
           fontFamily: "'Zen Dots',sans-serif",
           fontSize: 13,
-          fill: pct > 0.8 ? "var(--color-f1-red)" : "#fff",
+          fill: pct > 0.8 ? "var(--color-red)" : "#fff",
         }}
       >
         {value > 0 ? value : "---"}
@@ -90,7 +90,7 @@ export function RpmGauge({ value, max = 380 }: { value: number; max?: number }) 
         x={cx}
         y={cy + 33}
         textAnchor="middle"
-        style={{ fontFamily: "'Alumni Sans',sans-serif", fontSize: 9, fill: "var(--color-f1-lav)" }}
+        style={{ fontFamily: "'Alumni Sans',sans-serif", fontSize: 9, fill: "var(--color-lav)" }}
       >
         km/h
       </text>

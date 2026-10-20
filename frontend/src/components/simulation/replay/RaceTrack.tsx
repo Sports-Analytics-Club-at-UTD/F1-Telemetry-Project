@@ -865,11 +865,11 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries }: R
         ref={canvasRef}
         width={1200}
         height={780}
-        className="h-auto w-full max-w-full rounded-lg border border-f1-steel-20 bg-white shadow-[0_8px_32px_var(--color-f1-black-30)]"
+        className="h-auto w-full max-w-full rounded-lg border border-steel-20 bg-white shadow-[0_8px_32px_var(--color-black-30)]"
       />
       {!frameData && (
-        <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-f1-deep/70 backdrop-blur-[1px]">
-          <p className="font-alumni-sans text-[15px] text-f1-lav">Waiting for telemetry data…</p>
+        <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-deep/70 backdrop-blur-[1px]">
+          <p className="font-alumni-sans text-[15px] text-lav">Waiting for telemetry data…</p>
         </div>
       )}
     </div>

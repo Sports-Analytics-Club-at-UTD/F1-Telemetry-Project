@@ -30,10 +30,10 @@ export function AnimatedH2({ children, delay = 0 }: { children: React.ReactNode;
         style={{
           height: 2,
           width: vis ? 24 : 0,
-          background: "var(--color-f1-red)",
+          background: "var(--color-red)",
           borderRadius: 2,
           transition: `width 0.32s cubic-bezier(0.16,1,0.3,1) ${delay}s`,
-          boxShadow: vis ? "0 0 8px var(--color-f1-red)" : "none",
+          boxShadow: vis ? "0 0 8px var(--color-red)" : "none",
           flexShrink: 0,
         }}
       />

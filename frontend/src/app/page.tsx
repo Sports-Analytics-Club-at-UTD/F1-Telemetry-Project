@@ -12,7 +12,7 @@ import { INNER } from "@/components/layout";
 /* ==================== Home Page ==================== */
 export default function HomePage() {
   return (
-    <main className="ml-[90px] bg-f1-deep">
+    <main className="ml-[90px] bg-deep">
       <DRSSweep delay={80} />
       <Hero />
       <VelocityStrip />

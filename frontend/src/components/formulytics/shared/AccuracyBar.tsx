@@ -20,7 +20,7 @@ export function AccuracyBar({
           <span
             className="font-alumni-sans text-[11px]"
             style={{
-              color: delta.startsWith("+") ? "var(--color-f1-green)" : "var(--color-f1-danger)",
+              color: delta.startsWith("+") ? "var(--color-green)" : "var(--color-danger)",
             }}
           >
             {delta}
@@ -30,7 +30,7 @@ export function AccuracyBar({
           </span>
         </div>
       </div>
-      <div className="bg-f1-steel-08 rounded-full h-2 relative overflow-hidden">
+      <div className="bg-steel-08 rounded-full h-2 relative overflow-hidden">
         <div
           className="h-2 rounded-full transition-all duration-700"
           style={{

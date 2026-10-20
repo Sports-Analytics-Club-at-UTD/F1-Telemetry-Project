@@ -3,7 +3,7 @@
 import { PANEL, BORDER } from "@/components/layout";
 import { DRIVERS, RACES } from "@/data/performance/data";
 
-const selCls = "bg-f1-surface border border-f1-steel-20 rounded-lg px-3 py-1.5 font-alumni-sans text-sm text-white outline-none cursor-pointer";
+const selCls = "bg-surface border border-steel-20 rounded-lg px-3 py-1.5 font-alumni-sans text-sm text-white outline-none cursor-pointer";
 
 /* ==================== Controls ==================== */
 export function Controls({
@@ -26,12 +26,12 @@ export function Controls({
       className={`${PANEL} py-4`}
       style={{
         background:
-          "linear-gradient(105deg,var(--color-f1-panel) 0%,var(--color-f1-steel-05) 60%,var(--color-f1-panel) 100%)",
+          "linear-gradient(105deg,var(--color-panel) 0%,var(--color-steel-05) 60%,var(--color-panel) 100%)",
       }}
     >
       <div className="relative flex items-center gap-4 flex-wrap">
         <div className="flex flex-col gap-1.5">
-          <p className="font-alumni-sans text-[10px] text-f1-slate uppercase tracking-[2px]">
+          <p className="font-alumni-sans text-[10px] text-slate uppercase tracking-[2px]">
             Driver 1
           </p>
           <div className="flex gap-1.5 flex-wrap">
@@ -46,9 +46,9 @@ export function Controls({
                   border:
                     d.code === d1Code
                       ? `1px solid ${d.color}`
-                      : "1px solid var(--color-f1-white-08)",
-                  background: d.code === d1Code ? `${d.color}22` : "var(--color-f1-black-30)",
-                  color: d.code === d1Code ? d.color : "var(--color-f1-slate)",
+                      : "1px solid var(--color-white-08)",
+                  background: d.code === d1Code ? `${d.color}22` : "var(--color-black-30)",
+                  color: d.code === d1Code ? d.color : "var(--color-slate)",
                   opacity: d.code === d2Code ? 0.25 : 1,
                   cursor: d.code === d2Code ? "not-allowed" : "pointer",
                 }}
@@ -59,13 +59,13 @@ export function Controls({
           </div>
         </div>
         <div
-          className="font-zen-dots text-[22px] px-2 text-f1-red"
-          style={{ textShadow: "0 0 20px var(--color-f1-red-45)" }}
+          className="font-zen-dots text-[22px] px-2 text-red"
+          style={{ textShadow: "0 0 20px var(--color-red-45)" }}
         >
           VS
         </div>
         <div className="flex flex-col gap-1.5">
-          <p className="font-alumni-sans text-[10px] text-f1-slate uppercase tracking-[2px]">
+          <p className="font-alumni-sans text-[10px] text-slate uppercase tracking-[2px]">
             Driver 2
           </p>
           <div className="flex gap-1.5 flex-wrap">
@@ -80,9 +80,9 @@ export function Controls({
                   border:
                     d.code === d2Code
                       ? `1px solid ${d.color}`
-                      : "1px solid var(--color-f1-white-08)",
-                  background: d.code === d2Code ? `${d.color}22` : "var(--color-f1-black-30)",
-                  color: d.code === d2Code ? d.color : "var(--color-f1-slate)",
+                      : "1px solid var(--color-white-08)",
+                  background: d.code === d2Code ? `${d.color}22` : "var(--color-black-30)",
+                  color: d.code === d2Code ? d.color : "var(--color-slate)",
                   opacity: d.code === d1Code ? 0.25 : 1,
                   cursor: d.code === d1Code ? "not-allowed" : "pointer",
                 }}
@@ -93,7 +93,7 @@ export function Controls({
           </div>
         </div>
         <div className="ml-auto flex flex-col gap-1.5">
-          <p className="font-alumni-sans text-[10px] text-f1-slate uppercase tracking-[2px]">
+          <p className="font-alumni-sans text-[10px] text-slate uppercase tracking-[2px]">
             Race
           </p>
           <select value={race} onChange={(e) => onRaceChange(e.target.value)} className={selCls}>

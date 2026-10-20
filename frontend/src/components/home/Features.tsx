@@ -30,7 +30,7 @@ function FeatureCard({ f, i }: { f: HomeFeature; i: number }) {
       ref={ref}
       className="relative rounded-xl p-6 overflow-hidden transition-all duration-150 hover:-translate-y-1 hover:brightness-110"
       style={{
-        background: `linear-gradient(135deg, ${f.bg} 0%, var(--color-f1-card-95) 100%)`,
+        background: `linear-gradient(135deg, ${f.bg} 0%, var(--color-card-95) 100%)`,
         border: `1px solid ${f.border}`,
         opacity: vis ? 1 : 0,
         transform: vis ? "translateY(0)" : "translateY(18px)",

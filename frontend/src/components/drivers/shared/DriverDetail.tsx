@@ -12,7 +12,7 @@ export function DriverDetail({ driver, onClose }: { driver: Driver; onClose: () 
     <div
       className="col-span-5 rounded-xl overflow-hidden border"
       style={{
-        background: "linear-gradient(135deg,var(--color-f1-panel) 0%,var(--color-f1-card) 100%)",
+        background: "linear-gradient(135deg,var(--color-panel) 0%,var(--color-card) 100%)",
         borderColor: `${driver.color}55`,
       }}
     >
@@ -21,7 +21,7 @@ export function DriverDetail({ driver, onClose }: { driver: Driver; onClose: () 
         className="relative flex items-center justify-between px-6 py-5 tire-texture border-b overflow-hidden"
         style={{
           background: `linear-gradient(105deg,${driver.color}22 0%,${driver.color}08 100%)`,
-          borderBottomColor: "var(--color-f1-steel-12)",
+          borderBottomColor: "var(--color-steel-12)",
         }}
       >
         <div className="absolute inset-0 diag-stripes opacity-40" />
@@ -61,19 +61,19 @@ export function DriverDetail({ driver, onClose }: { driver: Driver; onClose: () 
           <div
             className="ml-4 flex items-center gap-2 rounded-lg px-3 py-1.5"
             style={{
-              background: "var(--color-f1-black-30)",
-              border: "1px solid var(--color-f1-steel-20)",
+              background: "var(--color-black-30)",
+              border: "1px solid var(--color-steel-20)",
             }}
           >
             <span className="text-xl">{driver.flag}</span>
-            <span className="font-alumni-sans text-[13px] text-f1-lav">{driver.nationality}</span>
+            <span className="font-alumni-sans text-[13px] text-lav">{driver.nationality}</span>
           </div>
         </div>
         <button
           onClick={onClose}
-          className="relative w-8 h-8 rounded-full flex items-center justify-center text-f1-lav font-alumni-sans text-xl cursor-pointer"
+          className="relative w-8 h-8 rounded-full flex items-center justify-center text-lav font-alumni-sans text-xl cursor-pointer"
           style={{
-            border: "1px solid var(--color-f1-steel-25)",
+            border: "1px solid var(--color-steel-25)",
             background: "transparent",
           }}
         >
@@ -82,9 +82,9 @@ export function DriverDetail({ driver, onClose }: { driver: Driver; onClose: () 
       </div>
 
       {/* ==================== Body 3 Columns ==================== */}
-      <div className="grid grid-cols-3 divide-x divide-[var(--color-f1-steel-08)]">
+      <div className="grid grid-cols-3 divide-x divide-[var(--color-steel-08)]">
         {/* ==================== Bio Stats ==================== */}
-        <div className="p-5 flex flex-col gap-5 border-r border-f1-steel-12">
+        <div className="p-5 flex flex-col gap-5 border-r border-steel-12">
           <div>
             <h3
               className="font-zen-dots text-[12px] font-normal mb-2"
@@ -92,7 +92,7 @@ export function DriverDetail({ driver, onClose }: { driver: Driver; onClose: () 
             >
               ◆ Biography
             </h3>
-            <p className="font-alumni-sans text-[16px] text-f1-lav leading-relaxed">{driver.bio}</p>
+            <p className="font-alumni-sans text-[16px] text-lav leading-relaxed">{driver.bio}</p>
           </div>
           <div>
             <h3
@@ -117,7 +117,7 @@ export function DriverDetail({ driver, onClose }: { driver: Driver; onClose: () 
                   >
                     {s.value}
                   </p>
-                  <p className="font-alumni-sans text-[10px] text-f1-slate uppercase tracking-wide">
+                  <p className="font-alumni-sans text-[10px] text-slate uppercase tracking-wide">
                     {s.label}
                   </p>
                 </div>
@@ -127,8 +127,8 @@ export function DriverDetail({ driver, onClose }: { driver: Driver; onClose: () 
         </div>
 
         {/* ==================== The Moment ==================== */}
-        <div className="p-5 flex flex-col gap-4 border-r border-f1-steel-12">
-          <h3 className="font-zen-dots text-[12px] font-normal text-f1-steel">◆ The Moment</h3>
+        <div className="p-5 flex flex-col gap-4 border-r border-steel-12">
+          <h3 className="font-zen-dots text-[12px] font-normal text-steel">◆ The Moment</h3>
           <div
             className="w-full rounded-xl overflow-hidden relative"
             style={{
@@ -153,7 +153,7 @@ export function DriverDetail({ driver, onClose }: { driver: Driver; onClose: () 
                   >
                     {driver.number}
                   </span>
-                  <p className="font-alumni-sans text-[10px] text-f1-slate text-center px-4">
+                  <p className="font-alumni-sans text-[10px] text-slate text-center px-4">
                     Add image: src/assets/driverbio_moments/{driver.id}.jpg
                   </p>
                 </div>
@@ -173,7 +173,7 @@ export function DriverDetail({ driver, onClose }: { driver: Driver; onClose: () 
           <div
             className="rounded-lg p-4 border-l-[3px] overflow-y-auto"
             style={{
-              background: "var(--color-f1-surface-80)",
+              background: "var(--color-surface-80)",
               borderLeftColor: driver.color,
               maxHeight: 160,
             }}
@@ -186,7 +186,7 @@ export function DriverDetail({ driver, onClose }: { driver: Driver; onClose: () 
 
         {/* ==================== ELO Rating ==================== */}
         <div className="p-5 flex flex-col gap-4">
-          <h3 className="font-zen-dots text-[12px] font-normal text-f1-lav">◆ ELO Rating</h3>
+          <h3 className="font-zen-dots text-[12px] font-normal text-lav">◆ ELO Rating</h3>
           <div
             className="rounded-xl p-5 text-center"
             style={{
@@ -194,7 +194,7 @@ export function DriverDetail({ driver, onClose }: { driver: Driver; onClose: () 
               border: `1px solid ${driver.color}33`,
             }}
           >
-            <p className="font-alumni-sans text-[10px] text-f1-slate uppercase tracking-[2px] mb-1">
+            <p className="font-alumni-sans text-[10px] text-slate uppercase tracking-[2px] mb-1">
               Career Rating
             </p>
             <p
@@ -206,7 +206,7 @@ export function DriverDetail({ driver, onClose }: { driver: Driver; onClose: () 
             >
               {driver.eloRating.toFixed(1)}
             </p>
-            <p className="font-alumni-sans text-[12px] text-f1-slate">
+            <p className="font-alumni-sans text-[12px] text-slate">
               Based on all career races since 1994
             </p>
           </div>
@@ -214,13 +214,13 @@ export function DriverDetail({ driver, onClose }: { driver: Driver; onClose: () 
             className="rounded-lg p-4"
             style={{
               background: "rgba(28,33,36,0.7)",
-              border: "1px solid var(--color-f1-steel-12)",
+              border: "1px solid var(--color-steel-12)",
             }}
           >
-            <p className="font-alumni-sans text-[11px] text-f1-slate uppercase tracking-wide mb-2">
+            <p className="font-alumni-sans text-[11px] text-slate uppercase tracking-wide mb-2">
               How it's calculated
             </p>
-            <p className="font-alumni-sans text-[12px] text-f1-lav leading-relaxed">
+            <p className="font-alumni-sans text-[12px] text-lav leading-relaxed">
               Each race updates this driver's rating by{" "}
               <span
                 style={{

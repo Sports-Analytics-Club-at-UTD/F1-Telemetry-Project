@@ -8,7 +8,7 @@ interface SectionDividerProps {
   label?: string; // optional label shown on sector variant
 }
 
-const S_COLORS = ["var(--color-f1-red)", "var(--color-f1-steel)", "var(--color-f1-lav)"];
+const S_COLORS = ["var(--color-red)", "var(--color-steel)", "var(--color-lav)"];
 const S_WIDTHS = ["34%", "41%", "25%"];
 
 /* ==================== Sector Divider ==================== */
@@ -52,7 +52,7 @@ function SectorDivider({ label }: { label?: string }) {
       ))}
       {label && (
         <span
-          className="font-alumni-sans text-[10px] text-f1-steel-35 uppercase tracking-[2.5px] ml-3 whitespace-nowrap"
+          className="font-alumni-sans text-[10px] text-steel-35 uppercase tracking-[2.5px] ml-3 whitespace-nowrap"
           style={{
             opacity: vis ? 1 : 0,
             transition: "opacity 0.35s ease 0.4s",
@@ -82,7 +82,7 @@ function SlashDivider() {
         style={{
           position: "absolute",
           inset: 0,
-          background: "linear-gradient(105deg, var(--color-f1-red-06) 0%, transparent 55%)",
+          background: "linear-gradient(105deg, var(--color-red-06) 0%, transparent 55%)",
         }}
       />
 
@@ -95,7 +95,7 @@ function SlashDivider() {
           right: 0,
           height: 1,
           background:
-            "linear-gradient(90deg, var(--color-f1-red) 0%, var(--color-f1-red-45) 20%, var(--color-f1-steel-12) 60%, transparent 100%)",
+            "linear-gradient(90deg, var(--color-red) 0%, var(--color-red-45) 20%, var(--color-steel-12) 60%, transparent 100%)",
           transform: "translateY(-50%)",
         }}
       />
@@ -125,7 +125,7 @@ function SlashDivider() {
           right: 0,
           width: "40%",
           height: 1,
-          background: "linear-gradient(90deg, transparent, var(--color-f1-steel-08))",
+          background: "linear-gradient(90deg, transparent, var(--color-steel-08))",
           transform: "translateY(-50%)",
         }}
       />
@@ -134,18 +134,18 @@ function SlashDivider() {
 }
 
 const DATA_ITEMS = [
-  { text: "THR 98%", color: "var(--color-f1-red)" },
-  { text: "BRK 0%", color: "var(--color-f1-steel)" },
-  { text: "RPM 12,850", color: "var(--color-f1-lav)" },
-  { text: "GEAR 7", color: "var(--color-f1-red)" },
-  { text: "SPD 318 KM/H", color: "var(--color-f1-steel)" },
-  { text: "ERS 98%", color: "var(--color-f1-lav)" },
-  { text: "DRS OPEN", color: "var(--color-f1-green)" },
-  { text: "LAP 24/57", color: "var(--color-f1-red)" },
-  { text: "GAP +2.341", color: "var(--color-f1-steel)" },
-  { text: "TYRE M 18L", color: "var(--color-f1-lav)" },
-  { text: "FUEL 42.1KG", color: "var(--color-f1-red)" },
-  { text: "AIR 22°C", color: "var(--color-f1-steel)" },
+  { text: "THR 98%", color: "var(--color-red)" },
+  { text: "BRK 0%", color: "var(--color-steel)" },
+  { text: "RPM 12,850", color: "var(--color-lav)" },
+  { text: "GEAR 7", color: "var(--color-red)" },
+  { text: "SPD 318 KM/H", color: "var(--color-steel)" },
+  { text: "ERS 98%", color: "var(--color-lav)" },
+  { text: "DRS OPEN", color: "var(--color-green)" },
+  { text: "LAP 24/57", color: "var(--color-red)" },
+  { text: "GAP +2.341", color: "var(--color-steel)" },
+  { text: "TYRE M 18L", color: "var(--color-lav)" },
+  { text: "FUEL 42.1KG", color: "var(--color-red)" },
+  { text: "AIR 22°C", color: "var(--color-steel)" },
 ];
 
 /* ==================== Data Divider ==================== */
@@ -157,8 +157,8 @@ function DataDivider() {
     <div
       style={{
         overflow: "hidden",
-        borderTop: "1px solid var(--color-f1-steel-12)",
-        borderBottom: "1px solid var(--color-f1-steel-08)",
+        borderTop: "1px solid var(--color-steel-12)",
+        borderBottom: "1px solid var(--color-steel-08)",
         padding: "7px 0",
         background: "rgba(6,8,9,0.5)",
         margin: "4px 0",

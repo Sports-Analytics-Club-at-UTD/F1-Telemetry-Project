@@ -8,13 +8,13 @@ export function FeatureImportance() {
   return (
     <div className={PANEL}>
       <div className="flex items-center gap-3 mb-5">
-        <div className="h-[2px] w-5 bg-f1-steel" />
+        <div className="h-[2px] w-5 bg-steel" />
         <h2 className={H2}>Feature Importance</h2>
       </div>
       <div className="flex flex-col gap-2">
         {FEATURE_IMPORTANCE.map((f, i) => (
           <div key={f.feature} className="flex items-center gap-3">
-            <span className="font-zen-dots text-[10px] text-f1-slate w-5 text-right shrink-0">
+            <span className="font-zen-dots text-[10px] text-slate w-5 text-right shrink-0">
               {i + 1}
             </span>
             <div className="flex-1 min-w-0">
@@ -26,7 +26,7 @@ export function FeatureImportance() {
                   {f.importance}%
                 </span>
               </div>
-              <div className="bg-f1-steel-08 rounded-full h-1">
+              <div className="bg-steel-08 rounded-full h-1">
                 <div
                   className="h-1 rounded-full"
                   style={{

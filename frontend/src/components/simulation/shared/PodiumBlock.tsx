@@ -18,14 +18,14 @@ export function PodiumBlock({
       <div
         className="w-14 h-14 rounded-full flex items-center justify-center mb-2 font-zen-dots text-base text-white"
         style={{
-          background: driver ? `${driver.color}22` : "var(--color-f1-white-04)",
+          background: driver ? `${driver.color}22` : "var(--color-white-04)",
           border: `2px solid ${driver ? driver.color : "rgba(255,255,255,0.1)"}`,
           boxShadow: driver ? `0 0 16px ${driver.color}55` : "none",
         }}
       >
         {driver ? driver.code : "---"}
       </div>
-      <p className="font-alumni-sans text-xs text-f1-lav mb-1 whitespace-nowrap">
+      <p className="font-alumni-sans text-xs text-lav mb-1 whitespace-nowrap">
         {driver ? driver.team.split(" ")[0] : "—"}
       </p>
       <div className="text-lg mb-1">{medals[pos]}</div>
@@ -34,10 +34,10 @@ export function PodiumBlock({
         style={{
           background:
             pos === 1
-              ? "linear-gradient(180deg,var(--color-f1-red-35) 0%,var(--color-f1-red-15) 100%)"
-              : "linear-gradient(180deg,var(--color-f1-white-08) 0%,var(--color-f1-white-04) 100%)",
-          border: `1px solid ${pos === 1 ? "var(--color-f1-red-45)" : "var(--color-f1-white-08)"}`,
-          color: pos === 1 ? "var(--color-f1-red)" : "#fff",
+              ? "linear-gradient(180deg,var(--color-red-35) 0%,var(--color-red-15) 100%)"
+              : "linear-gradient(180deg,var(--color-white-08) 0%,var(--color-white-04) 100%)",
+          border: `1px solid ${pos === 1 ? "var(--color-red-45)" : "var(--color-white-08)"}`,
+          color: pos === 1 ? "var(--color-red)" : "#fff",
         }}
       >
         {pos}

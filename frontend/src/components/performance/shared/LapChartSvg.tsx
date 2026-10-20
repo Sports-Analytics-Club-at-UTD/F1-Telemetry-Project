@@ -72,7 +72,7 @@ export function LapChartSvg({
           y1={PT + t * iH}
           x2={W - PR}
           y2={PT + t * iH}
-          stroke="var(--color-f1-steel-08)"
+          stroke="var(--color-steel-08)"
           strokeWidth="1"
         />
       ))}
@@ -86,7 +86,7 @@ export function LapChartSvg({
               y1={PT}
               x2={x(i)}
               y2={PT + iH}
-              stroke="var(--color-f1-steel-05)"
+              stroke="var(--color-steel-05)"
               strokeWidth="1"
             />
           ),
@@ -139,7 +139,7 @@ export function LapChartSvg({
                 y1={PT}
                 x2={hx}
                 y2={PT + iH}
-                stroke="var(--color-f1-egg-20)"
+                stroke="var(--color-egg-20)"
                 strokeWidth="1"
                 strokeDasharray="3 2"
               />
@@ -148,7 +148,7 @@ export function LapChartSvg({
                 cy={y1}
                 r="4.5"
                 fill={c1}
-                stroke="var(--color-f1-ink)"
+                stroke="var(--color-deep)"
                 strokeWidth="1.5"
               />
               <circle
@@ -156,7 +156,7 @@ export function LapChartSvg({
                 cy={y2}
                 r="4.5"
                 fill={c2}
-                stroke="var(--color-f1-ink)"
+                stroke="var(--color-deep)"
                 strokeWidth="1.5"
               />
               <rect
@@ -165,8 +165,8 @@ export function LapChartSvg({
                 width={tipW}
                 height={tipH}
                 rx="5"
-                fill="var(--color-f1-base)"
-                stroke="var(--color-f1-steel-25)"
+                fill="var(--color-base)"
+                stroke="var(--color-steel-25)"
                 strokeWidth="0.75"
                 opacity="0.97"
               />
@@ -176,7 +176,7 @@ export function LapChartSvg({
                 style={{
                   fontFamily: "'Alumni Sans',sans-serif",
                   fontSize: 9,
-                  fill: "var(--color-f1-lav-60)",
+                  fill: "var(--color-lav-60)",
                   fontWeight: 700,
                   textTransform: "uppercase",
                   letterSpacing: 1,

@@ -110,10 +110,10 @@ actualLeaderboardForTimeCompare?: LeaderboardFinishRow[];
   }, []);
 
   return (
-    <div className="rounded-lg border border-f1-steel-12 overflow-visible">
+    <div className="rounded-lg border border-steel-12 overflow-visible">
       <table className="w-full min-w-[38rem] text-left border-collapse font-alumni-sans text-[15px] text-[#e5e7eb]">
-        <thead className="border-b border-f1-steel-20 bg-[#14181b]">
-          <tr className="text-[12px] uppercase tracking-[0.08em] text-f1-lav">
+        <thead className="border-b border-steel-20 bg-[#14181b]">
+          <tr className="text-[12px] uppercase tracking-[0.08em] text-lav">
             <th className="py-3 px-3 font-semibold">POS.</th>
             <th className="py-3 pl-4 pr-3 font-semibold">NO.</th>
             <th className="py-3 pl-5 pr-3 font-semibold">DRIVER</th>
@@ -146,7 +146,7 @@ const scenarioDashOnlyP1020 =
                   ? "up"
                   : "down"
                 : "same";
-            let posStyle: CSSProperties = { color: "var(--color-f1-lav)" };
+            let posStyle: CSSProperties = { color: "var(--color-lav)" };
             let posSuffix: ReactNode = null;
             let timeStyle: CSSProperties =
               variant === "scenario" ? { color: LB_SCENARIO_SLOT } : { color: "#cbd5e1" };
@@ -191,7 +191,7 @@ const scenarioDashOnlyP1020 =
                     else rowRefs.current.delete(row.code);
                   }
                 }}
-                className="border-b border-f1-steel-08 hover:bg-f1-white-04"
+                className="border-b border-steel-08 hover:bg-white-04"
               >
                 <td className="py-2.5 px-3 tabular-nums font-semibold" style={posStyle}>
                   <span>{row.pos}</span>

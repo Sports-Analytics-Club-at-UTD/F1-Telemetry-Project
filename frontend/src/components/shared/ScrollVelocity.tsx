@@ -121,7 +121,7 @@ export default function ScrollVelocity({
                 key={`${pass}-${i}`}
                 className="font-zen-dots text-[7px] tracking-[2px] uppercase"
                 style={{
-                  color: seg.color ?? textStyle?.color ?? "var(--color-f1-egg-20)",
+                  color: seg.color ?? textStyle?.color ?? "var(--color-egg-20)",
                   fontWeight: seg.bold ? 700 : undefined,
                   paddingRight: i === allSegments.length - 1 ? 40 : 0,
                   ...(!seg.color ? textStyle : {}),
