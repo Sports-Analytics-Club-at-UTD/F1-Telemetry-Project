@@ -67,13 +67,17 @@ export function SimulationChrome({ p }: { p: F1SessionFormRenderProps }) {
             />
           </div>
         </div>
-        {(p.scheduleLoading || p.selectedEventName || p.selectedEventDateDisplay) && (
+        {(p.scheduleLoading || p.scheduleError || p.selectedEventName || p.selectedEventDateDisplay) && (
           <div className="mb-4 rounded-lg border border-steel-20 bg-wash px-4 py-3">
             <div className="font-alumni-sans text-[12px] uppercase tracking-[0.55em] text-slate">
               Selected event
             </div>
             {p.scheduleLoading ? (
               <div className="mt-2 font-alumni-sans text-[15px] text-lav">Loading calendar…</div>
+            ) : p.scheduleError ? (
+              <div className="mt-2 font-alumni-sans text-sm text-danger">
+                ⚠ Couldn&apos;t load calendar: {p.scheduleError}
+              </div>
             ) : (
               <>
                 {p.selectedEventName && (
