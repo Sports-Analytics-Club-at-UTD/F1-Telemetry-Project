@@ -4,7 +4,11 @@ results are comparable. evaluate() and error_analysis() come from
 notebooks/legacy/TrackSense_Training_2.ipynb (training cell).
 """
 
+import datetime
+import os
+
 import numpy as np
+import pandas as pd
 from scipy.stats import spearmanr
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
@@ -110,3 +114,85 @@ def error_analysis(y_pred, y_test, df_test):
     print(worst_laps[columns_to_show].to_string(index=False))
 
     return mae_by_lap_type
+
+
+def race_order_metrics(table, score_column, name=""):
+    """
+    How well a model gets the finishing order right, race by race.
+
+    table:        one row per finisher with year, round, driver_id, position (real
+                  finishing position) and score_column. race_time_errors() makes this table.
+    score_column: the column to order drivers by, lowest first. For a lap-time model
+                  this is the predicted total race time; for the grid baseline it is 'grid'.
+
+    Returns a dictionary with:
+      order_spearman:  rank correlation between predicted and real order, averaged over races
+                       (1 = perfect order, 0 = no relation)
+      winner_hit_rate: share of races where the predicted winner really won
+      podium_hit_rate: share of the real top 3 that the predicted top 3 contains, averaged over races
+    """
+    spearman_per_race = []
+    winner_hits = 0
+    podium_hit_per_race = []
+
+    races = table[['year', 'round']].drop_duplicates()
+    for race_number in range(len(races)):
+        year = races.iloc[race_number]['year']
+        round_number = races.iloc[race_number]['round']
+        race = table[(table['year'] == year) & (table['round'] == round_number)]
+
+        predicted_order = list(race.sort_values(score_column)['driver_id'])
+        real_order = list(race.sort_values('position')['driver_id'])
+
+        if len(race) >= 2:
+            spearman_per_race.append(spearmanr(race[score_column], race['position']).statistic)
+
+        if predicted_order[0] == real_order[0]:
+            winner_hits = winner_hits + 1
+
+        podium_size = min(3, len(race))
+        drivers_on_both_podiums = 0
+        for driver_id in predicted_order[:podium_size]:
+            if driver_id in real_order[:podium_size]:
+                drivers_on_both_podiums = drivers_on_both_podiums + 1
+        podium_hit_per_race.append(drivers_on_both_podiums / podium_size)
+
+    metrics = {}
+    metrics["order_spearman"] = float(np.mean(spearman_per_race))
+    metrics["winner_hit_rate"] = winner_hits / len(races)
+    metrics["podium_hit_rate"] = float(np.mean(podium_hit_per_race))
+
+    print("  [" + name + "]")
+    print("    Races:            " + str(len(races)))
+    print("    Order Spearman:   " + str(round(metrics["order_spearman"], 3)))
+    print("    Winner hit rate:  " + str(round(metrics["winner_hit_rate"], 3)))
+    print("    Podium hit rate:  " + str(round(metrics["podium_hit_rate"], 3)))
+    return metrics
+
+
+def save_results(rows, path):
+    """
+    Add result rows to the shared results CSV, one row per model per season.
+    Each row is a dictionary that needs at least 'model' and 'season'.
+    The date is added. Re-running a model replaces its old row for that season
+    instead of adding a duplicate.
+    Returns the whole results table.
+    """
+    today = datetime.date.today().isoformat()
+
+    new_rows = pd.DataFrame(rows)
+    new_rows['date'] = today
+
+    if os.path.exists(path):
+        old_rows = pd.read_csv(path)
+        new_keys = new_rows['model'] + '|' + new_rows['season'].astype(str)
+        old_keys = old_rows['model'] + '|' + old_rows['season'].astype(str)
+        same_run = old_keys.isin(new_keys)
+        old_rows = old_rows[~same_run]
+        all_rows = pd.concat([old_rows, new_rows], ignore_index=True)
+    else:
+        all_rows = new_rows
+
+    all_rows.to_csv(path, index=False)
+    print("Saved " + str(len(new_rows)) + " rows to " + path + " (" + str(len(all_rows)) + " rows in total)")
+    return all_rows
