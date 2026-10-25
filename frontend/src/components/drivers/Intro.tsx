@@ -1,46 +1,69 @@
 "use client";
 
-import { PAGE_HEADER } from "@/components/layout";
+import type { Series } from "@/data/drivers/types";
+
+const SERIES_TABS: { id: Series; label: string; watermark: string }[] = [
+  { id: "f1", label: "Formula 1", watermark: "Drivers" },
+  { id: "f1academy", label: "F1 Academy", watermark: "Academy" },
+];
 
 /* ==================== Intro ==================== */
-export function Intro({
-  search,
-  onSearchChange,
-}: {
-  search: string;
-  onSearchChange: (value: string) => void;
-}) {
+export function Intro({ series, onSeriesChange }: { series: Series; onSeriesChange: (series: Series) => void }) {
+  const active = SERIES_TABS.find((tab) => tab.id === series)!;
+
   return (
-    <div
-      className={PAGE_HEADER}
+    <header
+      className="relative overflow-hidden border-b border-line pt-16 pb-10 pl-[100px] pr-[52px]"
       style={{
         background:
-          "linear-gradient(105deg,var(--color-base) 0%,var(--color-lav-08) 50%,var(--color-base) 100%)",
+          "linear-gradient(180deg,color-mix(in srgb,var(--color-red) 14%,var(--color-carbon)) 0%,var(--color-carbon) 100%)",
       }}
     >
-      <div className="absolute left-0 top-0 bottom-0 w-1 bg-red" />
-      <div className="relative flex items-end justify-between">
-        <div>
-          <p className="font-alumni-sans text-[11px] text-steel tracking-[3px] uppercase mb-1">
-            2026 Season Grid
-          </p>
-          <h1 className="font-zen-dots text-[32px] text-white font-normal">Drivers</h1>
-        </div>
-        <div className="relative">
-          <input
-            type="text"
-            placeholder="Search driver, team or nationality…"
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="font-alumni-sans text-[13px] text-white placeholder:text-slate outline-none rounded-lg py-2 pl-9 pr-4 bg-card-95"
-            style={{
-              width: 300,
-              border: "1px solid var(--color-steel-25)",
-            }}
-          />
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate text-sm">🔍</span>
+      {/* ==================== Outline Watermark ==================== */}
+      {/* Right side, vertically centred, clear of the toggle on the left */}
+      <div
+        aria-hidden="true"
+        className="absolute top-1/2 right-[52px] -translate-y-1/2 whitespace-nowrap pointer-events-none select-none"
+        style={{ opacity: 0.12 }}
+      >
+        <span
+          key={active.watermark}
+          className="block pl-[0.12em] font-chakra-petch font-bold italic uppercase leading-none animate-fade-in"
+          style={{
+            fontSize: "clamp(64px, 11vw, 170px)",
+            color: "transparent",
+            WebkitTextStroke: "2px var(--color-red)",
+          }}
+        >
+          {active.watermark}
+        </span>
+      </div>
+
+      <div className="relative">
+        <h1 className="mb-7 font-chakra-petch font-bold italic uppercase text-[64px] leading-[0.95] tracking-[-0.015em] text-paper">
+          Drivers
+        </h1>
+
+        {/* ==================== Controls ==================== */}
+        <div className="flex items-center gap-4">
+          <div className="flex border border-line">
+            {SERIES_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => onSeriesChange(tab.id)}
+                className={`px-5 py-2.5 font-plex-mono text-[12px] font-semibold uppercase tracking-[0.18em] cursor-pointer transition-colors duration-300 ${
+                  series === tab.id
+                    ? "bg-paper text-carbon"
+                    : "bg-transparent text-mute hover:text-paper"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
-    </div>
+    </header>
   );
 }
