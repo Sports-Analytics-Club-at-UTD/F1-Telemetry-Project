@@ -4,13 +4,13 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { PAGE } from "@/components/layout";
 import { Intro } from "@/components/drivers/Intro";
-import { DriverGrid } from "@/components/drivers/DriverGrid";
-import { DRIVERS } from "@/data/drivers/drivers";
+import { DRIVER_COLS, DriverGrid } from "@/components/drivers/DriverGrid";
 import { ACADEMY_DRIVERS } from "@/data/drivers/academy";
+import { useLiveDrivers } from "@/lib/useLiveDrivers";
 import type { Driver, Series } from "@/data/drivers/types";
 
 /* ==================== Series Rosters ==================== */
-const ROSTERS: Record<Series, Driver[]> = { f1: DRIVERS, f1academy: ACADEMY_DRIVERS };
+// F1 season numbers load live on every visit (useLiveDrivers); F1 Academy has no public results API, so it stays bundled
 const byStanding = (a: Driver, b: Driver) => a.standing - b.standing;
 
 function initialSeries(param: string | null, openId: string | null): Series {
@@ -25,14 +25,13 @@ function DriversPageContent() {
   const [series, setSeries] = useState<Series>(() =>
     initialSeries(searchParams.get("series"), searchParams.get("open")),
   );
-  const roster = ROSTERS[series];
+  const { drivers: f1Drivers } = useLiveDrivers();
+  const roster = series === "f1" ? f1Drivers : ACADEMY_DRIVERS;
 
   useEffect(() => {
     if (!searchParams.get("open")) return;
     const timer = setTimeout(() => {
-      document
-        .querySelector("[data-driver-drawer]")
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.querySelector("[data-row-drawer]")?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 150);
     return () => clearTimeout(timer);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -41,10 +40,8 @@ function DriversPageContent() {
 
   const selectedDriver = roster.find((d) => d.id === selectedId) ?? null;
   const rows: Driver[][] = [];
-  for (let i = 0; i < sorted.length; i += 5) rows.push(sorted.slice(i, i + 5));
-  const selectedRowIdx = selectedDriver
-    ? Math.floor(sorted.findIndex((d) => d.id === selectedId) / 5)
-    : -1;
+  for (let i = 0; i < sorted.length; i += DRIVER_COLS) rows.push(sorted.slice(i, i + DRIVER_COLS));
+  const selectedRowIdx = selectedDriver ? Math.floor(sorted.findIndex((d) => d.id === selectedId) / DRIVER_COLS) : -1;
 
   return (
     <main className={PAGE}>

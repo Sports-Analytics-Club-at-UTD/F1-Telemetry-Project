@@ -52,6 +52,111 @@ export function loadSession(year: number, round: number, sessionType = "R", refr
   });
 }
 
+export type WeekendSession = { key: string; name: string; start_utc: string };
+
+export type Weekend = {
+  year: number;
+  round_number: number;
+  event_name: string;
+  official_name: string;
+  location: string;
+  country: string;
+  format: string;
+  total_rounds: number;
+  sessions: WeekendSession[];
+};
+
+/* ==================== Fetch Weekend ==================== */
+export function fetchWeekend(year: number, round?: number) {
+  const query = new URLSearchParams({ year: String(year) });
+  if (round != null) query.set("round_number", String(round));
+  return request<Weekend>(`/api/simulation/weekend?${query}`);
+}
+
+export type LiveSession = { session_key: number; session_name: string; date_start: string; date_end: string };
+
+export type LiveTrack = {
+  complete: boolean;
+  center: { x: number[]; y: number[] };
+  inner: { x: number[]; y: number[] };
+  outer: { x: number[]; y: number[] };
+  corridor_width_m: number;
+  finish_line: { x: number[]; y: number[] };
+};
+
+export type LiveDriver = {
+  driver_number: number;
+  abbrev: string;
+  team?: string;
+  color: string;
+  position?: number | null;
+  lap: number;
+  samples: [number, number, number][];
+  speed: number;
+  gear: number;
+  drs: number;
+  throttle: number;
+  brake: number;
+  gap_to_leader_s?: number | null;
+  interval_s?: number | null;
+  compound?: string | null;
+  tyre?: number | null;
+  rpm: number;
+  last_lap_s?: number | null;
+  best_lap_s?: number | null;
+  sectors_s: (number | null)[];
+  minisectors: (number | null)[][];
+  pit_out: boolean;
+};
+
+export type LiveFrame = {
+  t: number;
+  lap: number;
+  drivers: Record<string, LiveDriver>;
+  weather?: TelemetryFrame["weather"];
+  track_status?: TelemetryFrame["track_status"];
+};
+
+/* ==================== Live (OpenF1) ==================== */
+export const fetchLiveStatus = () => request<{ configured: boolean }>("/api/live/status");
+
+export function fetchLiveSession(year: number, location: string, sessionName: string) {
+  const query = new URLSearchParams({ year: String(year), location, session_name: sessionName });
+  return request<LiveSession>(`/api/live/session?${query}`);
+}
+
+export const fetchLiveTrack = (sessionKey: number) => request<LiveTrack>(`/api/live/track?session_key=${sessionKey}`);
+
+export function fetchLiveFrame(sessionKey: number, atIso: string) {
+  const query = new URLSearchParams({ session_key: String(sessionKey), at: atIso });
+  return request<LiveFrame>(`/api/live/frame?${query}`);
+}
+
+export type LiveDriverSeason = {
+  driver_id: string;
+  number: number | null;
+  standing: number | null;
+  points: number;
+  wins: number;
+  born: string;
+  starts: number;
+  results: (number | null)[];
+  career: { wdc: number; wins: number; podiums: number; poles: number } | null;
+};
+
+export type LiveSeason = {
+  year: number;
+  round: number;
+  updated_at: string;
+  rounds: { round: number; code: string; name: string; sprint: boolean }[];
+  drivers: Record<string, LiveDriverSeason>;
+  career_ready: boolean;
+};
+
+/* ==================== Fetch Driver Standings ==================== */
+export const fetchDriverStandings = (year?: number) =>
+  request<LiveSeason>(`/api/standings/drivers${year ? `?year=${year}` : ""}`);
+
 /* ==================== Get Current Frame ==================== */
 export function getCurrentFrame() {
   return request<CurrentFrame>("/api/simulation/current-frame");

@@ -49,17 +49,7 @@ function drawTelemetryGrid(ctx: CanvasRenderingContext2D, w: number, h: number) 
 }
 
 /* ==================== Draw Sector Seams ==================== */
-function drawSectorSeams(
-  ctx: CanvasRenderingContext2D,
-  innerX: number[],
-  innerY: number[],
-  outerX: number[],
-  outerY: number[],
-  n: number,
-  iA: number,
-  iB: number,
-  project: (x: number, y: number) => { x: number; y: number },
-) {
+function drawSectorSeams(ctx: CanvasRenderingContext2D, innerX: number[], innerY: number[], outerX: number[], outerY: number[], n: number, iA: number, iB: number, project: (x: number, y: number) => { x: number; y: number }) {
   const drawOne = (idx: number) => {
     const ia = ((idx % n) + n) % n;
     const a = project(innerX[ia], innerY[ia]);
@@ -84,15 +74,7 @@ function drawSectorSeams(
 }
 
 /* ==================== Draw Corner Kerbs Outer ==================== */
-function drawCornerKerbsOuter(
-  ctx: CanvasRenderingContext2D,
-  outerX: number[],
-  outerY: number[],
-  centerX: number[],
-  centerY: number[],
-  n: number,
-  project: (x: number, y: number) => { x: number; y: number },
-) {
+function drawCornerKerbsOuter(ctx: CanvasRenderingContext2D, outerX: number[], outerY: number[], centerX: number[], centerY: number[], n: number, project: (x: number, y: number) => { x: number; y: number }) {
   const nc = Math.min(centerX.length, centerY.length);
   if (nc < 2 || n < 3) return;
 
@@ -153,12 +135,7 @@ function drawCornerKerbsOuter(
 }
 
 /* ==================== Draw Session Overlay ==================== */
-function drawSessionOverlay(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  info: SessionInfo | null,
-) {
+function drawSessionOverlay(ctx: CanvasRenderingContext2D, w: number, h: number, info: SessionInfo | null) {
   if (!info) return;
   const primary = info.location?.trim() || info.event_name?.trim();
   if (!primary) return;
@@ -265,6 +242,8 @@ function drawChequeredFinish(ctx: CanvasRenderingContext2D, screenPts: { x: numb
 
 interface RaceTrackProps {
   frameData: TelemetryFrame | null;
+  /** Driver code to ring on track (Live page standings selection) */
+  focusCode?: string | null;
   sessionInfo?: SessionInfo | null;
   trackBoundaries?: {
     inner: { x: number[]; y: number[] };
@@ -279,10 +258,7 @@ interface RaceTrackProps {
 
 // Midpoint of inner and outer
 /* ==================== Build Centerline ==================== */
-function buildCenterline(
-  inner: { x: number[]; y: number[] },
-  outer: { x: number[]; y: number[] },
-): { x: number; y: number }[] {
+function buildCenterline(inner: { x: number[]; y: number[] }, outer: { x: number[]; y: number[] }): { x: number; y: number }[] {
   const n = Math.min(inner.x.length, inner.y.length, outer.x.length, outer.y.length);
   const pts: { x: number; y: number }[] = [];
   for (let i = 0; i < n; i++) {
@@ -297,12 +273,7 @@ function buildCenterline(
 
 // Circular Laplacian smooth
 /* ==================== Smooth Closed Ring ==================== */
-function smoothClosedRing(
-  xs: number[],
-  ys: number[],
-  count: number,
-  passes = 2,
-): { x: number[]; y: number[] } {
+function smoothClosedRing(xs: number[], ys: number[], count: number, passes = 2): { x: number[]; y: number[] } {
   const n = Math.min(count, xs.length, ys.length);
   if (n < 3) return { x: xs.slice(0, n), y: ys.slice(0, n) };
   let x = xs.slice(0, n);
@@ -326,11 +297,7 @@ function smoothClosedRing(
 
 // Pull boundary toward center
 /* ==================== Blend Boundary Toward Center ==================== */
-function blendBoundaryTowardCenter(
-  boundary: { x: number[]; y: number[] },
-  center: { x: number[]; y: number[] },
-  factor: number,
-): { x: number[]; y: number[] } {
+function blendBoundaryTowardCenter(boundary: { x: number[]; y: number[] }, center: { x: number[]; y: number[] }, factor: number): { x: number[]; y: number[] } {
   const n = Math.min(boundary.x.length, boundary.y.length, center.x.length, center.y.length);
   const outX: number[] = [];
   const outY: number[] = [];
@@ -345,12 +312,7 @@ function blendBoundaryTowardCenter(
 
 // Closest point on polyline
 /* ==================== Closest Point On Polyline ==================== */
-function closestPointOnPolyline(
-  px: number,
-  py: number,
-  points: { x: number; y: number }[],
-  closed: boolean,
-): { x: number; y: number } {
+function closestPointOnPolyline(px: number, py: number, points: { x: number; y: number }[], closed: boolean): { x: number; y: number } {
   if (points.length === 0) return { x: px, y: py };
   if (points.length === 1) return { ...points[0] };
   const considerSegment = (ax: number, ay: number, bx: number, by: number) => {
@@ -389,7 +351,7 @@ function closestPointOnPolyline(
 }
 
 /* ==================== Race Track ==================== */
-export default function RaceTrack({ frameData, sessionInfo, trackBoundaries }: RaceTrackProps) {
+export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, focusCode }: RaceTrackProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -814,6 +776,13 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries }: R
       ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 2;
       ctx.stroke();
+      if (focusCode && driver === focusCode) {
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, 13, 0, Math.PI * 2);
+        ctx.strokeStyle = data.color;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
 
       // Draw driver code
       ctx.fillStyle = "#ffffff";
@@ -857,7 +826,7 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries }: R
     }
 
     drawSessionOverlay(ctx, canvas.width, canvas.height, sessionInfo ?? null);
-  }, [frameData, trackBoundaries, sessionInfo]);
+  }, [frameData, trackBoundaries, sessionInfo, focusCode]);
 
   return (
     <div className="relative w-full">
@@ -865,11 +834,11 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries }: R
         ref={canvasRef}
         width={1200}
         height={780}
-        className="h-auto w-full max-w-full rounded-lg border border-steel-20 bg-white shadow-[0_8px_32px_var(--color-black-30)]"
+        className="h-auto w-full max-w-full rounded-[6px] border border-line bg-white"
       />
       {!frameData && (
-        <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-deep/70 backdrop-blur-[1px]">
-          <p className="font-alumni-sans text-[15px] text-lav">Waiting for telemetry data…</p>
+        <div className="absolute inset-0 flex items-center justify-center rounded-[6px] bg-carbon/70 backdrop-blur-[1px]">
+          <p className="font-plex-mono text-[11px] uppercase tracking-[0.16em] text-mute">Waiting for telemetry data…</p>
         </div>
       )}
     </div>

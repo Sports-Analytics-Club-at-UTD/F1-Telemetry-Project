@@ -1,31 +1,32 @@
 "use client";
 
-import { PAGE_HEADER } from "@/components/layout";
+import { PageHero } from "@/components/shared/PageHero";
+import { StatStrip } from "@/components/shared/StatStrip";
+import { MOCK_CONSTRUCTORS } from "@/data/constructors/standings";
+
+export type ConstructorsView = "standings" | "technical" | "developments";
+
+const TABS: { id: ConstructorsView; label: string; watermark: string }[] = [
+  { id: "standings", label: "Standings", watermark: "Teams" },
+  { id: "technical", label: "Technical", watermark: "Technical" },
+  { id: "developments", label: "Developments", watermark: "Upgrades" },
+];
 
 /* ==================== Intro ==================== */
-export function Intro() {
+export function Intro({ view, onViewChange }: { view: ConstructorsView; onViewChange: (v: ConstructorsView) => void }) {
+  const [leader, second] = MOCK_CONSTRUCTORS;
+  const total = MOCK_CONSTRUCTORS.reduce((n, c) => n + c.points, 0);
+
   return (
-    <div
-      className={PAGE_HEADER}
-      style={{
-        background:
-          "linear-gradient(105deg,var(--color-base) 0%,var(--color-steel-08) 50%,var(--color-base) 100%)",
-      }}
-    >
-      <div className="absolute left-0 top-0 bottom-0 w-1 bg-red" />
-      <div className="relative flex items-end justify-between">
-        <div>
-          <p className="font-alumni-sans text-[11px] text-steel tracking-[3px] uppercase mb-1">
-            2026 Season
-          </p>
-          <h1 className="font-zen-dots text-[32px] text-white font-normal">
-            Constructor Standings
-          </h1>
-        </div>
-        <span className="font-alumni-sans text-sm text-lav border border-steel-25 rounded-lg py-1.5 px-4">
-          🏆 After Monaco GP · Round 7
-        </span>
-      </div>
-    </div>
+    <PageHero title="Constructors" tabs={TABS} active={view} onChange={onViewChange}>
+      <StatStrip
+        cells={[
+          { label: "Leader", value: `${leader.name} · ${leader.points} PTS` },
+          { label: "Gap to P2", value: `${leader.points - second.points} PTS · ${second.name}` },
+          { label: "Teams", value: `${MOCK_CONSTRUCTORS.length}` },
+          { label: "Standings", value: `After Monaco GP · Round 7 · ${total} PTS scored` },
+        ]}
+      />
+    </PageHero>
   );
 }

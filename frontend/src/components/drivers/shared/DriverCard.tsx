@@ -7,7 +7,19 @@ import type { Driver, Series } from "@/data/drivers/types";
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
 
 /* ==================== Driver Card ==================== */
-export function DriverCard({ driver, series, index, selected, onClick }: { driver: Driver; series: Series; index: number; selected: boolean; onClick: () => void }) {
+export function DriverCard({
+  driver,
+  series,
+  index,
+  selected,
+  onClick,
+}: {
+  driver: Driver;
+  series: Series;
+  index: number;
+  selected: boolean;
+  onClick: () => void;
+}) {
   const [first, ...rest] = driver.name.split(" ");
 
   return (
@@ -22,7 +34,6 @@ export function DriverCard({ driver, series, index, selected, onClick }: { drive
       }}
     >
       {/* ==================== Clipped Surface ==================== */}
-      {/* clip-path keeps the rounded corners while children scale; overflow alone drops them mid-transition */}
       <div
         className="absolute inset-0 rounded-[10px] overflow-hidden isolate"
         style={{ background: personaBackdrop(driver.color), clipPath: "inset(0 round 10px)" }}
@@ -49,8 +60,7 @@ export function DriverCard({ driver, series, index, selected, onClick }: { drive
         <div
           className="absolute inset-0 -z-10 pointer-events-none"
           style={{
-            background:
-              "linear-gradient(180deg,transparent 32%,rgba(8,8,10,0.74) 64%,rgba(8,8,10,0.97) 100%)",
+            background: "linear-gradient(180deg,transparent 32%,rgba(8,8,10,0.74) 64%,rgba(8,8,10,0.97) 100%)",
           }}
         />
         <div className="absolute inset-0 film-grain opacity-[0.07] mix-blend-overlay pointer-events-none" />
@@ -70,9 +80,7 @@ export function DriverCard({ driver, series, index, selected, onClick }: { drive
           <p className="font-plex-mono text-[15px] mb-1.5" style={{ color: driver.color }}>
             #{driver.number}
           </p>
-          <p className="font-plex-mono text-[13px] font-semibold uppercase tracking-[0.18em] text-mute">
-            {first}
-          </p>
+          <p className="font-plex-mono text-[13px] font-semibold uppercase tracking-[0.18em] text-mute">{first}</p>
           <p className="font-chakra-petch font-bold italic uppercase text-[25px] leading-[1.05] tracking-[-0.01em] text-paper truncate">
             {rest.join(" ")}
           </p>

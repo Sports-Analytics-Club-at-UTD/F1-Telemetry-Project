@@ -3,21 +3,8 @@
 import { useState } from "react";
 
 /* ==================== Lap Chart SVG ==================== */
-export function LapChartSvg({
-  laps1,
-  laps2,
-  c1,
-  c2,
-  d1Code,
-  d2Code,
-}: {
-  laps1: { ms: number; time: string }[];
-  laps2: { ms: number; time: string }[];
-  c1: string;
-  c2: string;
-  d1Code: string;
-  d2Code: string;
-}) {
+export function LapChartSvg({laps1,laps2,c1,c2,d1Code,d2Code}: { laps1: { ms: number; time: string }[]; laps2: { ms: number; time: string }[]; c1: string; c2: string; d1Code: string; d2Code: string }) {
+ 
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const all = [...laps1, ...laps2].map((l) => l.ms);
   const minMs = Math.min(...all),
@@ -35,12 +22,8 @@ export function LapChartSvg({
   const x = (i: number) => PL + (i / (n - 1 || 1)) * iW;
   const y = (ms: number) => PT + iH - ((ms - minMs) / range) * iH;
 
-  const p1d = laps1
-    .map((l, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(l.ms).toFixed(1)}`)
-    .join(" ");
-  const p2d = laps2
-    .map((l, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(l.ms).toFixed(1)}`)
-    .join(" ");
+  const p1d = laps1.map((l, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(l.ms).toFixed(1)}`).join(" ");
+  const p2d = laps2.map((l, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(l.ms).toFixed(1)}`).join(" ");
 
   function handleMouseMove(e: React.MouseEvent<SVGSVGElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -72,7 +55,7 @@ export function LapChartSvg({
           y1={PT + t * iH}
           x2={W - PR}
           y2={PT + t * iH}
-          stroke="var(--color-steel-08)"
+          stroke="var(--color-line)"
           strokeWidth="1"
         />
       ))}
@@ -86,7 +69,8 @@ export function LapChartSvg({
               y1={PT}
               x2={x(i)}
               y2={PT + iH}
-              stroke="var(--color-steel-05)"
+              stroke="var(--color-line)"
+              strokeOpacity="0.5"
               strokeWidth="1"
             />
           ),
@@ -102,15 +86,7 @@ export function LapChartSvg({
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      <path
-        d={p1d}
-        fill="none"
-        stroke={c1}
-        strokeWidth="2.4"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        style={{ filter: `drop-shadow(0 0 5px ${c1}88)` }}
-      />
+      <path d={p1d} fill="none" stroke={c1} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
       {laps1.map((l, i) => (
         <circle key={i} cx={x(i)} cy={y(l.ms)} r="2.8" fill={c1} opacity="0.85" />
       ))}
@@ -139,34 +115,21 @@ export function LapChartSvg({
                 y1={PT}
                 x2={hx}
                 y2={PT + iH}
-                stroke="var(--color-egg-20)"
+                stroke="var(--color-paper)"
+                strokeOpacity="0.3"
                 strokeWidth="1"
                 strokeDasharray="3 2"
               />
-              <circle
-                cx={hx}
-                cy={y1}
-                r="4.5"
-                fill={c1}
-                stroke="var(--color-deep)"
-                strokeWidth="1.5"
-              />
-              <circle
-                cx={hx}
-                cy={y2}
-                r="4.5"
-                fill={c2}
-                stroke="var(--color-deep)"
-                strokeWidth="1.5"
-              />
+              <circle cx={hx} cy={y1} r="4.5" fill={c1} stroke="var(--color-carbon)" strokeWidth="1.5" />
+              <circle cx={hx} cy={y2} r="4.5" fill={c2} stroke="var(--color-carbon)" strokeWidth="1.5" />
               <rect
                 x={tipX}
                 y={tipY}
                 width={tipW}
                 height={tipH}
-                rx="5"
-                fill="var(--color-base)"
-                stroke="var(--color-steel-25)"
+                rx="4"
+                fill="var(--color-carbon-2)"
+                stroke="var(--color-line-2)"
                 strokeWidth="0.75"
                 opacity="0.97"
               />
@@ -174,9 +137,9 @@ export function LapChartSvg({
                 x={tipX + 8}
                 y={tipY + 13}
                 style={{
-                  fontFamily: "'Alumni Sans',sans-serif",
+                  fontFamily: "'IBM Plex Mono',monospace",
                   fontSize: 9,
-                  fill: "var(--color-lav-60)",
+                  fill: "var(--color-mute)",
                   fontWeight: 700,
                   textTransform: "uppercase",
                   letterSpacing: 1,
@@ -188,7 +151,7 @@ export function LapChartSvg({
                 x={tipX + 8}
                 y={tipY + 26}
                 style={{
-                  fontFamily: "'Alumni Sans',sans-serif",
+                  fontFamily: "'IBM Plex Mono',monospace",
                   fontSize: 11,
                   fill: c1,
                   fontWeight: 700,
@@ -200,7 +163,7 @@ export function LapChartSvg({
                 x={tipX + 8}
                 y={tipY + 39}
                 style={{
-                  fontFamily: "'Alumni Sans',sans-serif",
+                  fontFamily: "'IBM Plex Mono',monospace",
                   fontSize: 11,
                   fill: c2,
                   fontWeight: 700,
@@ -213,7 +176,7 @@ export function LapChartSvg({
                 y={tipY + 33}
                 textAnchor="end"
                 style={{
-                  fontFamily: "'Zen Dots',sans-serif",
+                  fontFamily: "'IBM Plex Mono',monospace",
                   fontSize: 10,
                   fill: d1faster ? c1 : c2,
                   fontWeight: 700,

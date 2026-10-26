@@ -268,7 +268,7 @@ export function SvgFallback({ name, color, size }: { name: string; color: string
   return (
     <>
       {map[name] ?? (
-        <span className="font-zen-dots text-[9px]" style={{ color }}>
+        <span className="font-plex-mono text-[9px] font-semibold" style={{ color }}>
           {name.slice(0, 3).toUpperCase()}
         </span>
       )}

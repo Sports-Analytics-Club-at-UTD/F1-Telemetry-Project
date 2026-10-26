@@ -1,9 +1,12 @@
 import os 
 from pathlib import Path
+from dotenv import find_dotenv, load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 from app.api.insights import router as insights_router
+from app.api.live import router as live_router
+from app.api.standings import router as standings_router
 from app.api.qualifying import router as qualifying_router
 from app.api.replay import router as replay_router
 from app.api.session import router as session_router
@@ -12,6 +15,9 @@ import xgboost as xgb
 import joblib
 import pandas as pd
 import numpy as np
+
+# FastF1 reads F1_USERNAME / F1_PASSWORD from the environment; pick them up from the repo .env
+load_dotenv(find_dotenv(usecwd=True))
 
 app = FastAPI(title="F1 Simulation", version="1.0.0")
 app.add_middleware(
@@ -32,6 +38,8 @@ app.include_router(replay_router)
 app.include_router(qualifying_router)
 app.include_router(insights_router)
 app.include_router(ws_router)
+app.include_router(live_router)
+app.include_router(standings_router)
 
 @app.get("/")
 async def root():

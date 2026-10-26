@@ -22,6 +22,25 @@ def to_jsonable(obj: Any) -> Any:
         return None
     return obj
 
+SESSION_KEYS = {
+    "Practice 1": "FP1",
+    "Practice 2": "FP2",
+    "Practice 3": "FP3",
+    "Sprint Qualifying": "SQ",
+    "Sprint Shootout": "SQ",
+    "Sprint": "S",
+    "Qualifying": "Q",
+    "Race": "R",
+}
+
+NO_DATA_MESSAGE = (
+    "No timing data for this session yet. FastF1 publishes it shortly after the session ends, "
+    "and recent seasons need F1_USERNAME / F1_PASSWORD set for the backend."
+)
+
+class SessionDataUnavailable(RuntimeError):
+    pass
+
 class TelemetryService:
     def __init__(self) -> None:
         self.processor: Optional[F1DataProcessor] = None
@@ -31,7 +50,12 @@ class TelemetryService:
     def load_session(self, year: int, round_number: int, session_type: str = "R", refresh: bool = False) -> Dict[str, Any]:
         self.active_session_type = session_type
         if session_type in ("Q", "SQ"):
-            self.qualifying_data = self.load_qualifying(year, round_number, session_type, refresh=refresh)
+            try:
+                self.qualifying_data = self.load_qualifying(year, round_number, session_type, refresh=refresh)
+            except Exception as exc:
+                if "not been loaded" in str(exc):
+                    raise SessionDataUnavailable(NO_DATA_MESSAGE) from exc
+                raise
             self.processor = None
             return {
                 "mode": "qualifying",
@@ -48,7 +72,19 @@ class TelemetryService:
             if os.path.exists(cache_file):
                 os.remove(cache_file)
         
-        self.processor.load_session()
+        try:
+            self.processor.load_session()
+        except Exception as exc:
+            if "not been loaded" in str(exc):
+                self.processor = None
+                raise SessionDataUnavailable(NO_DATA_MESSAGE) from exc
+            raise
+        if not self.processor.frames:
+            cache_file = self.processor.get_cache_filename()
+            if os.path.exists(cache_file):
+                os.remove(cache_file)
+            self.processor = None
+            raise SessionDataUnavailable(NO_DATA_MESSAGE)
         return {
             "mode": "race",
             "session_info": self.processor.get_session_info(),
@@ -83,6 +119,43 @@ class TelemetryService:
             )
         
         return items
+
+    def get_weekend(self, year: int, round_number: Optional[int] = None) -> Dict[str, Any]:
+        self.enable_cache()
+        schedule = fastf1.get_event_schedule(year)
+        events = schedule[schedule["RoundNumber"] > 0]
+        if round_number is None:
+            now = pd.Timestamp.now(tz="UTC").tz_localize(None)
+            upcoming = [
+                e for _, e in events.iterrows()
+                if pd.notna(e["Session5DateUtc"]) and e["Session5DateUtc"] + pd.Timedelta(hours=3) >= now
+            ]
+            event = upcoming[0] if upcoming else events.iloc[-1]
+        else:
+            match = events[events["RoundNumber"] == round_number]
+            if match.empty:
+                raise ValueError(f"No round {round_number} in {year}")
+            event = match.iloc[0]
+
+        sessions = []
+        for i in range(1, 6):
+            name = event.get(f"Session{i}")
+            start = event.get(f"Session{i}DateUtc")
+            if not isinstance(name, str) or not name or pd.isna(start):
+                continue
+            sessions.append({"key": SESSION_KEYS.get(name, name), "name": name, "start_utc": f"{start.isoformat()}Z"})
+
+        return {
+            "year": year,
+            "round_number": int(event["RoundNumber"]),
+            "event_name": event["EventName"],
+            "official_name": event["OfficialEventName"],
+            "location": event["Location"],
+            "country": event["Country"],
+            "format": event["EventFormat"],
+            "total_rounds": int(events["RoundNumber"].max()),
+            "sessions": sessions,
+        }
 
     def enable_cache(self) -> None:
         cache_dir = Path(".fastf1-cache")

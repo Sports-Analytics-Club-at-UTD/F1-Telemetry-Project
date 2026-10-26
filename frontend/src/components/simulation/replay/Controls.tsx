@@ -1,5 +1,5 @@
 import { Play, Pause, RotateCcw, Rewind, FastForward } from "lucide-react";
-import { REPLAY_CHROME } from "@/components/layout";
+import { SIM_PANEL } from "@/components/simulation/shared/styles";
 
 interface ControlsProps {
   isPlaying: boolean;
@@ -40,27 +40,27 @@ export default function Controls({
   const progress = totalFrames > 0 ? (currentFrame / totalFrames) * 100 : 0;
 
   return (
-    <div className={`${REPLAY_CHROME} p-6`}>
+    <div className={`${SIM_PANEL} p-5`}>
       {playbackDisabled && (
-        <p className="mb-3 font-alumni-sans text-[13px] text-lav">
+        <p className="mb-3 font-plex-mono text-[11px] uppercase tracking-[0.14em] text-mute">
           Playback controls are disabled for this offline predictive preview.
         </p>
       )}
       {/* ==================== Progress Bar ==================== */}
       <div className="mb-4">
         <div
-          className={`h-2 rounded-full bg-[#0d0f10] ring-1 ring-steel-12 transition-colors ${playbackDisabled ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-[#121518]"}`}
+          className={`h-[3px] bg-line transition-colors ${playbackDisabled ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-line-2"}`}
           onClick={playbackDisabled ? undefined : handleProgressClick}
           role={playbackDisabled ? undefined : "slider"}
         >
           <div
-            className="h-full rounded-full transition-all duration-100"
+            className="h-full transition-all duration-100"
             style={{ width: `${progress}%`, background: "var(--color-red)" }}
           />
         </div>
-        <div className="mt-2 flex justify-between font-mono text-xs text-lav">
-          <span>Frame: {currentFrame}</span>
-          <span>Total: {totalFrames}</span>
+        <div className="mt-2 flex justify-between font-plex-mono text-[10px] uppercase tracking-[0.14em] tabular-nums text-mute">
+          <span>Frame {currentFrame}</span>
+          <span>{totalFrames} total</span>
         </div>
       </div>
 
@@ -71,7 +71,7 @@ export default function Controls({
           type="button"
           onClick={onRestart}
           disabled={playbackDisabled}
-          className="rounded-full border border-steel-15 bg-card p-3 text-[#E8E8EF] transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-full border border-line bg-carbon p-3 text-paper cursor-pointer transition-colors duration-300 hover:border-line-2 disabled:cursor-not-allowed disabled:opacity-40"
           title="Restart"
         >
           <RotateCcw size={20} />
@@ -82,7 +82,7 @@ export default function Controls({
           type="button"
           onClick={() => onSeek(Math.max(0, currentFrame - 100))}
           disabled={playbackDisabled}
-          className="rounded-full border border-steel-15 bg-card p-3 text-[#E8E8EF] transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-full border border-line bg-carbon p-3 text-paper cursor-pointer transition-colors duration-300 hover:border-line-2 disabled:cursor-not-allowed disabled:opacity-40"
           title="Rewind 100 frames"
         >
           <Rewind size={20} />
@@ -93,8 +93,7 @@ export default function Controls({
           type="button"
           onClick={isPlaying ? onPause : onPlay}
           disabled={playbackDisabled}
-          className="rounded-full p-4 text-white shadow-lg transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 bg-red"
-
+          className="rounded-full p-4 text-paper transition-opacity duration-300 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 bg-red cursor-pointer"
           title={isPlaying ? "Pause" : "Play"}
         >
           {isPlaying ? <Pause size={24} /> : <Play size={24} className="ml-1" />}
@@ -105,28 +104,25 @@ export default function Controls({
           type="button"
           onClick={() => onSeek(Math.min(Math.max(0, totalFrames - 1), currentFrame + 100))}
           disabled={playbackDisabled}
-          className="rounded-full border border-steel-15 bg-card p-3 text-[#E8E8EF] transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-full border border-line bg-carbon p-3 text-paper cursor-pointer transition-colors duration-300 hover:border-line-2 disabled:cursor-not-allowed disabled:opacity-40"
           title="Fast forward 100 frames"
         >
           <FastForward size={20} />
         </button>
 
         {/* ==================== Speed Control ==================== */}
-        <div className="ml-0 flex items-center gap-2 sm:ml-4">
-          <span className="font-alumni-sans text-sm text-lav">Speed:</span>
-          <div className="flex flex-wrap gap-1">
+        <div className="ml-0 flex items-center gap-3 sm:ml-4">
+          <span className="font-plex-mono text-[10px] uppercase tracking-[0.18em] text-mute">Speed</span>
+          <div className="flex flex-wrap border border-line">
             {speeds.map((speed) => (
               <button
                 type="button"
                 key={speed}
                 onClick={() => onSpeedChange(speed)}
                 disabled={playbackDisabled}
-                className={`rounded-lg px-3 py-1 font-mono text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                  playbackSpeed === speed
-                    ? "border border-red-45 text-white"
-                    : "border border-transparent bg-card text-lav hover:bg-surface hover:text-[#E8E8EF]"
+                className={`px-3 py-1.5 font-plex-mono text-[12px] tabular-nums cursor-pointer transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-40 ${
+                  playbackSpeed === speed ? "bg-paper text-carbon" : "bg-transparent text-mute hover:text-paper"
                 }`}
-                style={playbackSpeed === speed ? { background: "var(--color-red)" } : undefined}
               >
                 {speed}x
               </button>

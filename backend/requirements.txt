@@ -4,7 +4,7 @@ python-dotenv==1.0.1
 xgboost
 joblib
 httpx
-fastf1
+fastf1>=3.9
 pandas
 numpy
 scipy

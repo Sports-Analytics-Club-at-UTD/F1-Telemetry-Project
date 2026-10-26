@@ -5,10 +5,10 @@ import { X } from "lucide-react";
 import { getMomentAsset, personaBackdrop } from "@/components/drivers/shared/assets";
 import { DriverPortrait } from "@/components/drivers/shared/DriverPortrait";
 import { DRIVERS as ELO_ROWS } from "@/data/elo/drivers";
-import type { Driver, Series, Stat } from "@/data/drivers/types";
+import { MONO_LABEL, PANEL_COPY } from "@/components/layout";
+import { StatGrid, type Stat } from "@/components/shared/StatGrid";
+import type { Driver, Series } from "@/data/drivers/types";
 
-const LABEL = "font-plex-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-mute";
-const COPY = "font-chakra-petch text-[15px] leading-[1.65] text-[#c8c8cf]";
 const CELL = "bg-carbon-2 p-6 flex flex-col gap-4";
 
 /* ==================== Driver Detail ==================== */
@@ -59,23 +59,18 @@ export function DriverDetail({ driver, series, onClose }: { driver: Driver; seri
         {/* ==================== Bio + Season + Career ==================== */}
         <div className={`${CELL} gap-6`}>
           <div>
-            <h3 className={`${LABEL} mb-3`}>Biography</h3>
-            <p className={COPY}>{driver.bio}</p>
+            <h3 className={`${MONO_LABEL} mb-3`}>Biography</h3>
+            <p className={PANEL_COPY}>{driver.bio}</p>
           </div>
           <StatGrid title="2026 Season" stats={driver.season} />
-          <StatGrid
-            title={series === "f1" ? "Career" : "F1 Academy Career"}
-            stats={driver.career}
-          />
+          <StatGrid title={series === "f1" ? "Career" : "F1 Academy Career"} stats={driver.career} />
         </div>
 
         <ResultsPanel driver={driver} series={series} />
         <ChampionshipPanel driver={driver} series={series} />
 
         {/* ==================== F1 Second Row ==================== */}
-        {driver.eloRating !== undefined && (
-          <EloPanel driver={driver} eloRating={driver.eloRating} />
-        )}
+        {driver.eloRating !== undefined && <EloPanel driver={driver} eloRating={driver.eloRating} />}
         {driver.moment && (
           <>
             <MomentImage driver={driver} year={driver.moment.year} />
@@ -87,39 +82,11 @@ export function DriverDetail({ driver, series, onClose }: { driver: Driver; seri
   );
 }
 
-/* ==================== Stat Grid ==================== */
-function StatGrid({ title, stats }: { title: string; stats: Stat[] }) {
-  return (
-    <div>
-      <h3 className={`${LABEL} mb-3`}>{title}</h3>
-      <div className="grid grid-cols-2 gap-px bg-line border border-line">
-        {stats.map((s) => (
-          <div key={s.label} className="bg-carbon px-4 py-3">
-            <p className="font-plex-mono text-[10px] uppercase tracking-[0.18em] text-mute">
-              {s.label}
-            </p>
-            <p className="mt-1 font-chakra-petch font-bold italic text-[26px] leading-none text-paper">
-              {s.value}
-            </p>
-            {s.note && (
-              <p className="mt-1.5 font-plex-mono text-[10px] uppercase tracking-[0.12em] leading-snug text-mute">
-                {s.note}
-              </p>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /* ==================== Points Chart ==================== */
 function ResultsPanel({ driver, series }: { driver: Driver; series: Series }) {
   const results = driver.results;
   const max = Math.max(25, ...results.map((r) => r.points ?? 0));
-  const run = results.filter(
-    (r): r is (typeof results)[number] & { points: number } => r.points !== null,
-  );
+  const run = results.filter((r): r is (typeof results)[number] & { points: number } => r.points !== null);
   const best = run.reduce((a, b) => (b.points > a.points ? b : a), run[0]);
   const summary: Stat[] = [
     { label: "Best Round", value: best ? `${best.points} PTS` : "–", note: best?.name },
@@ -133,8 +100,7 @@ function ResultsPanel({ driver, series }: { driver: Driver; series: Series }) {
 
   return (
     <div className={CELL}>
-      {/* Each phrase stays whole so a wrap never splits "RG reverse grid" */}
-      <h3 className={LABEL}>
+      <h3 className={MONO_LABEL}>
         {(series === "f1"
           ? ["Points per Grand Prix weekend"]
           : ["Points per race", "RG reverse grid", "FR feature", "OR opening"]
@@ -148,13 +114,10 @@ function ResultsPanel({ driver, series }: { driver: Driver; series: Series }) {
           </Fragment>
         ))}
       </h3>
-      {/* Chart grows with the row so the column never ends in empty space */}
       <div className="flex-1 min-h-[200px] flex items-end gap-1 border-b border-line pb-px">
         {results.map((r, i) => (
           <div key={r.round} className="flex-1 h-full flex flex-col items-center gap-1.5">
-            <span className="font-plex-mono text-[10px] leading-none text-mute mt-auto">
-              {r.points ?? "–"}
-            </span>
+            <span className="font-plex-mono text-[10px] leading-none text-mute mt-auto">{r.points ?? "–"}</span>
             <div className="w-full flex-1 min-h-0 flex items-end">
               <div
                 className="w-full origin-bottom animate-[bar-rise_0.8s_cubic-bezier(0.16,1,0.3,1)_both] motion-reduce:animate-none"
@@ -193,7 +156,7 @@ function ResultsPanel({ driver, series }: { driver: Driver; series: Series }) {
 function ChampionshipPanel({ driver, series }: { driver: Driver; series: Series }) {
   return (
     <div className={CELL}>
-      <h3 className={LABEL}>Championship</h3>
+      <h3 className={MONO_LABEL}>Championship</h3>
       <div>
         <p className="font-chakra-petch font-bold italic text-[64px] leading-none tracking-[-0.02em] text-paper">
           {driver.points}
@@ -206,8 +169,8 @@ function ChampionshipPanel({ driver, series }: { driver: Driver; series: Series 
         </p>
       </div>
       <div className="mt-auto border-t border-line pt-4">
-        <p className={`${LABEL} mb-2`}>Car #{driver.number}</p>
-        <p className={`${COPY} text-[13px]`}>
+        <p className={`${MONO_LABEL} mb-2`}>Car #{driver.number}</p>
+        <p className={`${PANEL_COPY} text-[13px]`}>
           Races for <span className="text-paper">{driver.team}</span>
           {driver.backer && (
             <>
@@ -231,7 +194,7 @@ function EloPanel({ driver, eloRating }: { driver: Driver; eloRating: number }) 
 
   return (
     <div className={CELL}>
-      <h3 className={LABEL}>ELO Rating</h3>
+      <h3 className={MONO_LABEL}>ELO Rating</h3>
       <div>
         <p className="font-chakra-petch font-bold italic text-[64px] leading-none tracking-[-0.02em] text-paper">
           {eloRating.toFixed(1)}
@@ -255,7 +218,7 @@ function MomentImage({ driver, year }: { driver: Driver; year: string }) {
 
   return (
     <div className={CELL}>
-      <h3 className={LABEL}>The Moment · {year}</h3>
+      <h3 className={MONO_LABEL}>The Moment · {year}</h3>
       <div className="relative flex-1 min-h-[220px] w-full rounded-[6px] overflow-hidden border border-line bg-carbon">
         {momentUrl && (
           <img
@@ -273,8 +236,8 @@ function MomentImage({ driver, year }: { driver: Driver; year: string }) {
 function MomentStory({ driver, caption }: { driver: Driver; caption: string }) {
   return (
     <div className={CELL}>
-      <h3 className={LABEL}>The Story</h3>
-      <p className={`${COPY} pl-4 border-l-2`} style={{ borderLeftColor: driver.color }}>
+      <h3 className={MONO_LABEL}>The Story</h3>
+      <p className={`${PANEL_COPY} pl-4 border-l-2`} style={{ borderLeftColor: driver.color }}>
         {caption}
       </p>
     </div>

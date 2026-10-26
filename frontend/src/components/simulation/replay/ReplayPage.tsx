@@ -2,7 +2,7 @@ import Controls from "./Controls";
 import Leaderboard from "./Leaderboard";
 import RaceTrack from "./RaceTrack";
 import TrackAmbientBar from "./TrackAmbientBar";
-import { REPLAY_CHROME } from "@/components/layout";
+import { SIM_PANEL } from "@/components/simulation/shared/styles";
 import type { SessionInfo, TelemetryFrame, TrackBoundaries } from "@/lib/telemetry";
 
 interface Props {
@@ -28,14 +28,14 @@ export default function ReplayPage(props: Props) {
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
       <div className="min-w-0 lg:col-span-8">
         <TrackAmbientBar frame={props.currentFrame} />
-        <div className={`${REPLAY_CHROME} p-3 sm:p-4`}>
+        <div className={`${SIM_PANEL} p-3`}>
           <RaceTrack
             frameData={props.currentFrame}
             sessionInfo={props.sessionInfo}
             trackBoundaries={props.trackBoundaries}
           />
         </div>
-        <div className="mt-6">
+        <div className="mt-3">
           <Controls
             isPlaying={props.isPlaying}
             playbackSpeed={props.playbackSpeed}

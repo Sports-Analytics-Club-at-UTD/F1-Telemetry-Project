@@ -3,12 +3,15 @@
 /* ==================== Footer ==================== */
 export function Footer() {
   return (
-    <div className="border-t border-steel-20 pt-6 text-center">
-      <p className="font-alumni-sans text-[16px] text-lav">
-        TrackSense © 2026 · Advanced F1 Analytics Platform
+    <div className="flex items-center justify-between gap-6 border-t border-line pt-6">
+      <p className="font-chakra-petch text-[17px] font-bold uppercase italic text-paper">
+        Track<span className="text-red">Sense</span>
+        <span className="ml-3 font-plex-mono text-[11px] font-normal not-italic tracking-[0.16em] text-mute">
+          © 2026 · Advanced F1 analytics platform
+        </span>
       </p>
-      <p className="font-alumni-sans text-[14px] mt-1 text-slate">
-        Built for Formula 1 enthusiasts, analysts and data scientists
+      <p className="font-plex-mono text-[11px] uppercase tracking-[0.16em] text-mute">
+        Built for F1 enthusiasts, analysts and data scientists
       </p>
     </div>
   );

@@ -1,59 +1,45 @@
 "use client";
 
-import { Fragment, useState } from "react";
-import SectionDivider from "@/components/shared/SectionDivider";
-import { ALL_CIRCUITS } from "@/data/circuits/catalog";
-import type { CircuitCatalog } from "@/data/circuits/catalog";
-import { CircuitDrawer } from "@/components/circuits/shared/CircuitDrawer";
+import { INNER } from "@/components/layout";
+import { RowDrawer } from "@/components/shared/RowDrawer";
 import { TrackCard } from "@/components/circuits/shared/TrackCard";
+import { CircuitDetail } from "@/components/circuits/shared/CircuitDetail";
+import type { CircuitCatalog } from "@/data/circuits/catalog";
+
+export const CIRCUIT_COLS = 3;
 
 /* ==================== Circuit Grid ==================== */
-export function CircuitGrid() {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-
-  function handleSelect(id: string) {
-    setSelectedId((prev) => (prev === id ? null : id));
-  }
-
-  const rows: CircuitCatalog[][] = [];
-  for (let i = 0; i < ALL_CIRCUITS.length; i += 3) {
-    rows.push(ALL_CIRCUITS.slice(i, i + 3));
-  }
-
-  const selectedCircuit = selectedId
-    ? (ALL_CIRCUITS.find((c) => c.id === selectedId) ?? null)
-    : null;
-
+export function CircuitGrid({ rows,selectedId,selectedCircuit,selectedRowIdx,onSelectCircuit,onCloseDetail }: { rows: CircuitCatalog[][]; selectedId: string | null; selectedCircuit: CircuitCatalog | null; selectedRowIdx: number; onSelectCircuit: (id: string) => void; onCloseDetail: () => void }) {
   return (
-    <>
-      <SectionDivider variant="sector" label="Circuit Selection" />
-
-      <div className="grid grid-cols-3 gap-3">
-        {rows.map((row, rowIdx) => {
-          const rowContainsSelected = row.some((c) => c.id === selectedId);
-
-          return (
-            <Fragment key={rowIdx}>
-              {row.map((c) => (
-                <TrackCard
+    <div className={INNER}>
+      <div className="flex flex-col gap-3">
+        {rows.map((row, rowIdx) => (
+          <div key={rowIdx} className="flex flex-col">
+            <div className="grid grid-cols-3 gap-3">
+              {row.map((c, i) => (
+                <div
                   key={c.id}
-                  circuit={c}
-                  selected={selectedId === c.id}
-                  onClick={() => handleSelect(c.id)}
-                />
+                  style={
+                    rowIdx === rows.length - 1 && row.length < CIRCUIT_COLS && i === 0
+                      ? { gridColumnStart: Math.floor((CIRCUIT_COLS - row.length) / 2) + 1 }
+                      : undefined
+                  }
+                >
+                  <TrackCard
+                    circuit={c}
+                    index={rowIdx * CIRCUIT_COLS + i}
+                    selected={selectedId === c.id}
+                    onClick={() => onSelectCircuit(c.id)}
+                  />
+                </div>
               ))}
-
-              {rowContainsSelected && selectedCircuit && (
-                <CircuitDrawer
-                  key={`drawer-${selectedCircuit.id}`}
-                  circuit={selectedCircuit}
-                  onClose={() => setSelectedId(null)}
-                />
-              )}
-            </Fragment>
-          );
-        })}
+            </div>
+            <RowDrawer item={rowIdx === selectedRowIdx ? selectedCircuit : null}>
+              {(circuit) => <CircuitDetail circuit={circuit} onClose={onCloseDetail} />}
+            </RowDrawer>
+          </div>
+        ))}
       </div>
-    </>
+    </div>
   );
 }

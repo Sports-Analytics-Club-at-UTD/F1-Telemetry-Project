@@ -1,31 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { H2, META, PANEL, BORDER } from "@/components/layout";
+import { ArrowRight } from "lucide-react";
+import { MONO_LABEL, PANEL_COPY } from "@/components/layout";
+import { StatStrip } from "@/components/shared/StatStrip";
 import type { F1SessionFormRenderProps } from "@/components/simulation/F1ReplayRoot";
 import { computeScenarioFromFinishGrid } from "@/lib/whatIfFromSession";
-import {
-  WHAT_IF_SC_OPTIONS,
-  WHAT_IF_STRATEGY_OPTIONS,
-  WHAT_IF_TYRE_OPTIONS,
-  WHAT_IF_WEATHER_OPTIONS,
-  type LeaderboardFinishRow,
-  type WhatIfOutcome,
-  type WhatIfSafetyCar,
-  type WhatIfStrategy,
-  type WhatIfTyre,
-  type WhatIfWeather,
-} from "@/lib/whatIfHistorical";
-import { Dropdown } from "@/components/simulation/shared/Dropdown";
-import { ClassifiedLeaderboardTable } from "@/components/simulation/shared/ClassifiedLeaderboardTable";
-import {
-  SESSION_SELECT_CLS,
-  WHAT_IF_LOAD_MS,
-  WHAT_IF_SCENARIO_ANIM_MS,
-  WHAT_IF_SCENARIO_HOLD_MS,
-} from "@/data/simulation/constants";
-import { interpolateScenarioLeaderboard } from "@/components/simulation/shared/helpers";
-import { ScenarioLeaderboardSkeleton } from "@/components/simulation/shared/ScenarioLeaderboardSkeleton";
+import { WHAT_IF_SC_OPTIONS, WHAT_IF_STRATEGY_OPTIONS, WHAT_IF_TYRE_OPTIONS, WHAT_IF_WEATHER_OPTIONS, type LeaderboardFinishRow, type WhatIfOutcome, type WhatIfSafetyCar, type WhatIfStrategy, type WhatIfTyre, type WhatIfWeather } from "@/lib/whatIfHistorical";
+
+const EASE = "cubic-bezier(0.16,1,0.3,1)";
+const ROW_H = 44;
+const PREDICT_DELAY_MS = 2200;
+const RESHUFFLE_DELAY_MS = 700;
+
+type Phase = 0 | 1 | 2;
 
 /* ==================== What If ==================== */
 export function WhatIf({ p }: { p: F1SessionFormRenderProps }) {
@@ -33,362 +21,304 @@ export function WhatIf({ p }: { p: F1SessionFormRenderProps }) {
   const [strategy, setStrategy] = useState<WhatIfStrategy>("aggressive");
   const [tyre, setTyre] = useState<WhatIfTyre>("hard_one_stop");
   const [safetyCar, setSafetyCar] = useState<WhatIfSafetyCar>("single");
-  const [running, setRunning] = useState(false);
   const [outcome, setOutcome] = useState<WhatIfOutcome | null>(null);
-  const [scenarioAnimProgress, setScenarioAnimProgress] = useState(0);
-  const [scenarioLbRunId, setScenarioLbRunId] = useState(0);
+  const [phase, setPhase] = useState<Phase>(0);
+  const [runId, setRunId] = useState(0);
 
-  const outcomeActualRows = useMemo((): LeaderboardFinishRow[] | null => {
-    if (!outcome) return null;
-    return outcome.actualLeaderboard && outcome.actualLeaderboard.length > 0
-      ? outcome.actualLeaderboard
-      : outcome.actualPodium.map((r) => ({ code: r.code, pos: r.place, name: r.name }));
-  }, [outcome]);
+  const grid = p.raceFinishLeaderboard as LeaderboardFinishRow[] | null;
+  const ready = p.sessionLoaded && !p.localPredictive && !p.isPredictiveSelection && (grid?.length ?? 0) >= 3;
 
-  const scenarioAnimatedRows = useMemo((): LeaderboardFinishRow[] => {
-    if (!outcome?.scenarioLeaderboard?.length || !outcomeActualRows)
-      return outcome?.scenarioLeaderboard ?? [];
-    if (scenarioAnimProgress >= 1) return outcome.scenarioLeaderboard;
-    return interpolateScenarioLeaderboard(
-      outcomeActualRows,
-      outcome.scenarioLeaderboard,
-      scenarioAnimProgress,
-      outcome.scenarioLocked === true,
-    );
-  }, [outcome, outcomeActualRows, scenarioAnimProgress]);
+  const [inputsKey, setInputsKey] = useState("");
+  const key = `${weather}|${strategy}|${tyre}|${safetyCar}|${p.year}|${p.roundNum}`;
+  if (key !== inputsKey) {
+    setInputsKey(key);
+    if (outcome) setOutcome(null);
+  }
 
   useEffect(() => {
-    if (!outcome?.scenarioLeaderboard?.length) return;
-    let cancelled = false;
-    let raf = 0;
-    setScenarioAnimProgress(0);
-    const t0 = performance.now();
-    const totalMs = WHAT_IF_SCENARIO_HOLD_MS + WHAT_IF_SCENARIO_ANIM_MS;
-    const step = (now: number) => {
-      if (cancelled) return;
-      const elapsed = now - t0;
-      let prog = 0;
-      if (elapsed >= WHAT_IF_SCENARIO_HOLD_MS) {
-        prog = Math.min(1, (elapsed - WHAT_IF_SCENARIO_HOLD_MS) / WHAT_IF_SCENARIO_ANIM_MS);
-      }
-      setScenarioAnimProgress(prog);
-      if (elapsed < totalMs) raf = requestAnimationFrame(step);
-      else setScenarioAnimProgress(1);
-    };
-    raf = requestAnimationFrame(step);
+    if (!outcome) return;
+    const reveal = setTimeout(() => setPhase(1), PREDICT_DELAY_MS);
+    const move = setTimeout(() => setPhase(2), PREDICT_DELAY_MS + RESHUFFLE_DELAY_MS);
     return () => {
-      cancelled = true;
-      cancelAnimationFrame(raf);
+      clearTimeout(reveal);
+      clearTimeout(move);
     };
-  }, [outcome]);
+  }, [outcome, runId]);
 
-  const gridReady =
-    p.sessionLoaded &&
-    !p.localPredictive &&
-    !p.isPredictiveSelection &&
-    (p.raceFinishLeaderboard?.length ?? 0) >= 3 &&
-    !p.raceFinishLoading;
-
-  const resolveOutcome = async (
-    w: WhatIfWeather,
-    s: WhatIfStrategy,
-    t: WhatIfTyre,
-    sc: WhatIfSafetyCar,
-  ) => {
-    setRunning(true);
-    setOutcome(null);
-    setScenarioAnimProgress(0);
-    const grid = p.raceFinishLeaderboard;
-    if (!grid || grid.length < 3) {
-      await new Promise((r) => setTimeout(r, 200));
-      setRunning(false);
-      return;
-    }
-    await new Promise((r) => setTimeout(r, WHAT_IF_LOAD_MS));
-    const eventLabel = p.selectedEventName ?? `${p.year} · R${p.roundNum}`;
-    const next = computeScenarioFromFinishGrid(grid, eventLabel, p.year, w, s, t, sc, p.roundNum);
-    setScenarioAnimProgress(0);
-    setOutcome(next);
-    setScenarioLbRunId((k) => k + 1);
-    setRunning(false);
+  const run = () => {
+    if (!grid || grid.length < 3) return;
+    const event = p.selectedEventName ?? `${p.year} · R${p.roundNum}`;
+    setPhase(0);
+    setOutcome(computeScenarioFromFinishGrid(grid, event, p.year, weather, strategy, tyre, safetyCar, p.roundNum));
+    setRunId((n) => n + 1);
   };
 
-  const runScenario = () => void resolveOutcome(weather, strategy, tyre, safetyCar);
+  return (
+    <div className="flex flex-col gap-6">
+      {/* ==================== Conditions ==================== */}
+      <div className="flex flex-col gap-6">
+        <div className="flex items-end justify-between gap-6 border-b border-line pb-4">
+          <h3 className="font-chakra-petch text-[28px] font-bold uppercase italic leading-none text-paper">
+            Change the race
+          </h3>
+          <p className="max-w-[460px] text-right font-chakra-petch text-[14px] text-mute">
+            {ready
+              ? `Re-runs ${p.selectedEventName ?? "the loaded race"} from its real finishing order under the conditions you pick.`
+              : "Load a finished race in the strip above first. What If re-runs it from its real finishing order."}
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-x-10 gap-y-6">
+          <Choice label="Weather" value={weather} options={WHAT_IF_WEATHER_OPTIONS} onChange={setWeather} />
+          <Choice label="Strategy" value={strategy} options={WHAT_IF_STRATEGY_OPTIONS} onChange={setStrategy} />
+          <Choice label="Tyres" value={tyre} options={WHAT_IF_TYRE_OPTIONS} onChange={setTyre} />
+          <Choice label="Safety car" value={safetyCar} options={WHAT_IF_SC_OPTIONS} onChange={setSafetyCar} />
+        </div>
+        <div className="flex items-center justify-between gap-6">
+          <p className="font-plex-mono text-[11px] uppercase tracking-[0.12em] text-mute">
+            {p.raceFinishLoading
+              ? "Reading the finishing order…"
+              : ready
+                ? `${grid?.length} classified drivers`
+                : "No race loaded"}
+          </p>
+          <button
+            type="button"
+            onClick={run}
+            disabled={!ready}
+            className="group flex items-center gap-2 bg-red px-6 py-3 font-plex-mono text-[12px] font-semibold uppercase tracking-[0.18em] text-paper cursor-pointer transition-opacity duration-300 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {outcome ? "Run again" : "Simulate this race"}
+            <ArrowRight
+              size={15}
+              strokeWidth={2}
+              className="transition-transform duration-300 group-hover:translate-x-1"
+            />
+          </button>
+        </div>
+      </div>
+
+      {/* ==================== Result ==================== */}
+      {outcome && grid && <Result key={runId} outcome={outcome} actual={grid} phase={phase} />}
+    </div>
+  );
+}
+
+/* ==================== Choice ==================== */
+function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <div>
+      <p className={`${MONO_LABEL} mb-3`}>{label}</p>
+      <div className="grid grid-cols-3 border border-line">
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => onChange(o.value)}
+            className={`px-3 py-2.5 font-plex-mono text-[12px] font-semibold uppercase tracking-[0.1em] cursor-pointer transition-colors duration-300 ${
+              value === o.value ? "bg-paper text-carbon" : "text-mute hover:text-paper"
+            }`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ==================== Result ==================== */
+function Result({ outcome, actual, phase }: { outcome: WhatIfOutcome; actual: LeaderboardFinishRow[]; phase: Phase }) {
+  const [hovered, setHovered] = useState<string | null>(null);
+  const real = useMemo(() => [...actual].sort((a, b) => a.pos - b.pos), [actual]);
+  const actualPos = useMemo(() => Object.fromEntries(real.map((r) => [r.code, r.pos])), [real]);
+  const scenario = outcome.scenarioLeaderboard;
+  const scenarioPos = useMemo(() => Object.fromEntries(scenario.map((r, i) => [r.code, i + 1])), [scenario]);
+  const moves = scenario.map((r, i) => ({ ...r, newPos: i + 1, delta: (actualPos[r.code] ?? i + 1) - (i + 1) }));
+  const gainer = [...moves].sort((a, b) => b.delta - a.delta)[0];
+  const loser = [...moves].sort((a, b) => a.delta - b.delta)[0];
+  const realWinner = real[0];
+  const newWinner = scenario[0];
+  const settled = phase === 2;
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className={`${PANEL}`}>
-        {running && (
-          <div className="mb-3 h-[2px] w-full rounded-full bg-steel-15 overflow-hidden">
-            <div className="h-full w-1/2 rounded-full bg-slate/80 animate-pulse" />
-          </div>
-        )}
+    <div className="flex flex-col gap-4 animate-fade-up motion-reduce:animate-none">
+      <div className="flex items-end justify-between gap-6 border-b border-line pb-4">
+        <h3 className="font-chakra-petch text-[28px] font-bold uppercase italic leading-none text-paper">Result</h3>
+        <p className="max-w-[520px] text-right font-chakra-petch text-[14px] text-mute">{outcome.blurb}</p>
+      </div>
 
-        <h3 className={`${H2} mb-2`}>What If Scenarios Controls</h3>
-        <p className={`${META} text-[13px] mb-3`}>
-          Uses the same race session you load above: classified order is read from the last
-          telemetry frame, then a small rule-based model re-sorts the field for weather, tyre bias,
-          SC density, and strategy. Win shares for the modeled top three are illustrative softmax
-          weights, not calibrated odds.
-        </p>
-        {p.raceFinishLoading && (
-          <p className={`${META} text-[13px] mb-3 text-[#a5b4fc]`}>
-            <i className="fa-solid fa-circle-notch fa-spin mr-2" />
-            Capturing classified order from the last frame…
-          </p>
-        )}
-        {!p.raceFinishLoading &&
-          p.sessionLoaded &&
-          !p.localPredictive &&
-          !p.isPredictiveSelection &&
-          !p.raceFinishLeaderboard?.length && (
-            <p className={`${META} text-[13px] mb-3 text-[#fde68a]`}>
-              Finish order not available yet — try reloading the race session, or ensure the backend
-              exposes driver positions on the final frame.
-            </p>
-          )}
-        {!p.sessionLoaded && (
-          <p className={`${META} text-[13px] mb-3 text-lav`}>
-            Load a historical race session above to enable comparisons.
-          </p>
-        )}
+      <div className="grid grid-cols-2 items-start gap-3">
+        {/* ==================== Actual Order ==================== */}
+        <OrderPanel label="Actual result" note="Official classification" count={real.length}>
+          {real.map((r, i) => (
+            <OrderRow
+              key={r.code}
+              row={r}
+              pos={r.pos}
+              hovered={hovered}
+              onHover={setHovered}
+              style={{ translate: `0 ${i * ROW_H}px`, animationDelay: `${i * 25}ms` }}
+              className="animate-fade-up motion-reduce:animate-none"
+              trailing={
+                <span className="font-plex-mono text-[12px] tabular-nums text-mute">{r.timeDisplay ?? "—"}</span>
+              }
+            />
+          ))}
+        </OrderPanel>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-          <div>
-            <label className="block font-alumni-sans text-[11px] text-lav tracking-[0.6px] uppercase mb-1.5">
-              Weather
-            </label>
-            <Dropdown<WhatIfWeather>
-              value={weather}
-              onChange={setWeather}
-              options={WHAT_IF_WEATHER_OPTIONS}
-              className={SESSION_SELECT_CLS}
-            />
-          </div>
-          <div>
-            <label className="block font-alumni-sans text-[11px] text-lav tracking-[0.6px] uppercase mb-1.5">
-              Race strategy
-            </label>
-            <Dropdown<WhatIfStrategy>
-              value={strategy}
-              onChange={setStrategy}
-              options={WHAT_IF_STRATEGY_OPTIONS}
-              className={SESSION_SELECT_CLS}
-            />
-          </div>
-          <div>
-            <label className="block font-alumni-sans text-[11px] text-lav tracking-[0.6px] uppercase mb-1.5">
-              Tyre / stint shape
-            </label>
-            <Dropdown<WhatIfTyre>
-              value={tyre}
-              onChange={setTyre}
-              options={WHAT_IF_TYRE_OPTIONS}
-              className={SESSION_SELECT_CLS}
-            />
-          </div>
-          <div>
-            <label className="block font-alumni-sans text-[11px] text-lav tracking-[0.6px] uppercase mb-1.5">
-              Safety car
-            </label>
-            <Dropdown<WhatIfSafetyCar>
-              value={safetyCar}
-              onChange={setSafetyCar}
-              options={WHAT_IF_SC_OPTIONS}
-              className={SESSION_SELECT_CLS}
-            />
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => void runScenario()}
-          disabled={running || !gridReady}
-          className="font-zen-dots text-[12px] text-white px-6 py-2.5 rounded-lg transition-all duration-200 border-none"
-          style={{
-            background: running || !gridReady ? "var(--color-red-35)" : "var(--color-red)",
-            cursor: running || !gridReady ? "not-allowed" : "pointer",
-          }}
+        {/* ==================== What-If Order ==================== */}
+        <OrderPanel
+          label="What if"
+          note={phase === 0 ? "Running scenario…" : settled ? "Under your conditions" : "Applying conditions…"}
+          count={scenario.length}
+          accent
         >
-          {running ? (
-            <span className="flex items-center gap-2">
-              <i className="fa-solid fa-circle-notch fa-spin" /> Updating comparison…
-            </span>
-          ) : (
-            <span>
-              <i className="fa-solid fa-play mr-2" />
-              Run comparison
-            </span>
-          )}
-        </button>
-
-        <div className="mt-7" style={{ overflowAnchor: "none" }}>
-          {running && gridReady && (p.raceFinishLeaderboard?.length ?? 0) >= 3 && !outcome && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="rounded-xl p-5 border border-steel-20 bg-surface w-full">
-                <div className="flex items-center justify-start gap-2 mb-2 text-left">
-                  <i className="fa-solid fa-flag-checkered text-lav text-[15px]" />
-                  <span className="font-zen-dots text-[14px] text-[#d1d5dc]">
-                    Classified Leaderboard
-                  </span>
-                </div>
-                <p className={`${META} text-[13px] mb-1.5 leading-relaxed text-[#c4c8d4]`}>
-                  Finish snapshot from the last telemetry frame — unchanged while the model runs.
-                </p>
-                <p className="font-alumni-sans text-[12px] text-[#64748b] mb-3 leading-snug">
-                  PTS uses current F1 race points for positions 1–10 (0 beyond). NO. / TIME as
-                  captured from the session.
-                </p>
-                <ClassifiedLeaderboardTable
-                  rows={p.raceFinishLeaderboard as LeaderboardFinishRow[]}
-                  variant="actual"
+          {phase === 0 && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
+              <div className="h-[3px] w-48 overflow-hidden bg-line">
+                <div
+                  className="h-full origin-left bg-red animate-[bar-grow_2.2s_linear_both] motion-reduce:animate-none"
+                  style={{ width: "100%" }}
                 />
               </div>
-              <div className="rounded-xl p-5 border border-steel-20 bg-surface w-full">
-                <div className="flex items-center justify-start gap-2 mb-2 text-left">
-                  <i className="fa-solid fa-shuffle text-lav text-[15px]" />
-                  <span className="font-zen-dots text-[14px] text-[#d1d5dc]">
-                    Scenario Leaderboard
-                  </span>
-                </div>
-                <p className={`${META} text-[13px] mb-1.5 leading-relaxed text-[#c4c8d4]`}>
-                  Loading — then this table will start matching the left column and animate into the
-                  modeled order.
-                </p>
-                <p className="font-alumni-sans text-[12px] text-[#64748b] mb-3 leading-snug">
-                  Typical wait ~{Math.round(WHAT_IF_LOAD_MS / 1000)}s, then the grid matches actual
-                  for {Math.round(WHAT_IF_SCENARIO_HOLD_MS / 1000)}s before row swap animation into
-                  the scenario order (~
-                  {Math.round(WHAT_IF_SCENARIO_ANIM_MS / 1000)}s).
-                </p>
-                <ScenarioLeaderboardSkeleton rowCount={p.raceFinishLeaderboard?.length ?? 12} />
-              </div>
+              <p className={MONO_LABEL}>Re-running the race</p>
             </div>
           )}
-
-          {outcome &&
-            outcomeActualRows &&
-            (() => {
-              const actualRows = outcomeActualRows;
-              const actualPositionByCode = Object.fromEntries(
-                actualRows.map((r) => [r.code, r.pos]),
-              ) as Record<string, number>;
+          {phase > 0 &&
+            scenario.map((r) => {
+              // Starts on the driver's real place so the slide shows exactly who moved where
+              const shown = settled ? scenarioPos[r.code] : (actualPos[r.code] ?? scenarioPos[r.code]);
+              const delta = (actualPos[r.code] ?? 0) - scenarioPos[r.code];
               return (
-                <div className="space-y-5">
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div className="rounded-xl p-5 border border-steel-20 bg-surface w-full">
-                      <div className="flex items-center justify-start gap-2 mb-2 text-left">
-                        <i className="fa-solid fa-flag-checkered text-lav text-[15px]" />
-                        <span className="font-zen-dots text-[14px] text-[#d1d5dc]">
-                          Classified Leaderboard
-                        </span>
-                      </div>
-                      {!outcome.scenarioLocked && (
-                        <p className={`${META} text-[11px] text-[#64748b] mb-2`}>
-                          Last frame snapshot — TIME / LAPS from telemetry.
-                        </p>
-                      )}
-                      <ClassifiedLeaderboardTable rows={actualRows} variant="actual" />
-                    </div>
+                <OrderRow
+                  key={r.code}
+                  row={r}
+                  pos={shown}
+                  hovered={hovered}
+                  onHover={setHovered}
+                  className="animate-fade-in motion-reduce:animate-none"
+                  style={{ translate: `0 ${(shown - 1) * ROW_H}px`, transition: `translate 1.2s ${EASE}` }}
+                  trailing={
+                    <span
+                      className={`font-plex-mono text-[12px] font-semibold tabular-nums transition-opacity duration-500 ${
+                        delta > 0 ? "text-[#22c55e]" : delta < 0 ? "text-red" : "text-mute"
+                      }`}
+                      style={{ opacity: settled ? 1 : 0, transitionDelay: settled ? "0.8s" : "0s" }}
+                    >
+                      {delta > 0 ? `▲ ${delta}` : delta < 0 ? `▼ ${-delta}` : "—"}
+                    </span>
+                  }
+                />
+              );
+            })}
+        </OrderPanel>
+      </div>
 
-                    <div className="rounded-xl p-5 border border-steel-20 bg-surface w-full">
-                      <div className="flex items-center justify-start gap-2 mb-2 text-left">
-                        <i className="fa-solid fa-shuffle text-lav text-[15px]" />
-                        <span className="font-zen-dots text-[14px] text-[#d1d5dc]">
-                          Scenario Leaderboard
+      {/* ==================== Summary ==================== */}
+      {settled && (
+        <div
+          className="flex flex-col gap-3 animate-fade-up motion-reduce:animate-none"
+          style={{ animationDelay: "0.9s" }}
+        >
+          <StatStrip
+            cells={[
+              { label: "Real winner", value: realWinner ? `${realWinner.code} · ${realWinner.name}` : "—" },
+              { label: "What-if winner", value: newWinner ? `${newWinner.code} · ${newWinner.name}` : "—" },
+              {
+                label: "Biggest gain",
+                value: gainer && gainer.delta > 0 ? `${gainer.code} · ▲${gainer.delta} to P${gainer.newPos}` : "—",
+              },
+              {
+                label: "Biggest drop",
+                value: loser && loser.delta < 0 ? `${loser.code} · ▼${-loser.delta} to P${loser.newPos}` : "—",
+              },
+            ]}
+          />
+          <div className="grid grid-cols-12 items-stretch gap-3">
+            <div className="col-span-5 rounded-[10px] border border-line bg-carbon-2 p-5">
+              <p className={`${MONO_LABEL} mb-4`}>Win chance under these conditions</p>
+              <div className="flex flex-col gap-4">
+                {outcome.predictedWinPct.map((x) => (
+                  <div key={x.code}>
+                    <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate">
+                        <span className="font-chakra-petch text-[16px] font-bold uppercase italic text-paper">
+                          {x.code}
                         </span>
-                      </div>
-                      {!outcome.scenarioLocked && (
-                        <p className={`${META} text-[11px] text-[#93c5fd] mb-2`}>
-                          Modeled finish — TIME is a synthetic race clock (not the left-column
-                          telemetry). LAPS show modeled race distance where applied.
-                        </p>
-                      )}
-                      <ClassifiedLeaderboardTable
-                        key={`scenario-lb-${scenarioLbRunId}`}
-                        rows={scenarioAnimatedRows}
-                        variant="scenario"
-                        actualPositionByCode={actualPositionByCode}
-                        flipRowAnimation
-                        actualLeaderboardForTimeCompare={actualRows}
+                        <span className="ml-2 font-plex-mono text-[10px] uppercase tracking-[0.12em] text-mute">
+                          {x.name}
+                        </span>
+                      </span>
+                      <span className="font-chakra-petch text-[22px] font-bold italic tabular-nums text-paper">
+                        {x.winPct}%
+                      </span>
+                    </div>
+                    <div className="h-[4px] w-full bg-line">
+                      <div
+                        className="h-full origin-left bg-red animate-[bar-grow_0.9s_cubic-bezier(0.16,1,0.3,1)_both] motion-reduce:animate-none"
+                        style={{ width: `${x.winPct}%` }}
                       />
                     </div>
                   </div>
-
-                  {outcome.predictedWinPct && outcome.predictedWinPct.length > 0 && (
-                    <div>
-                      <p className="font-alumni-sans text-[11px] uppercase tracking-wide text-lav mb-2">
-                        Modeled top three — win share (scenario conditions)
-                      </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        {outcome.predictedWinPct.map((x, i) => (
-                          <div
-                            key={x.code}
-                            className="rounded-xl border border-steel-20 bg-card px-4 py-3 text-center"
-                          >
-                            <div className="font-alumni-sans text-[10px] uppercase text-slate mb-1">
-                              Model P{i + 1}
-                            </div>
-                            <div className="font-zen-dots text-[16px] text-white mb-1">
-                              {x.code}
-                            </div>
-                            <div className="font-alumni-sans text-[12px] text-[#cbd5e1] truncate mb-2">
-                              {x.name}
-                            </div>
-                            <div className="font-zen-dots text-[22px] text-[#a5b4fc]">
-                              {x.winPct}%
-                            </div>
-                            <div className="font-alumni-sans text-[10px] text-[#64748b] mt-1">
-                              Softmax share vs top 10
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <p className="font-alumni-sans text-[14px] text-[#c4c8d4] leading-relaxed border-l-2 border-steel-35 pl-3">
-                    <span className="text-[#d1d5dc]">{outcome.blurb}</span> {outcome.paceNote}
-                  </p>
-
-                  <div className="rounded-xl p-5 border border-steel-20 bg-surface w-full">
-                    <div className="flex items-center gap-2 mb-3">
-                      <i className="fa-solid fa-chart-simple text-lav" />
-                      <span className="font-zen-dots text-[12px] text-[#d1d5dc]">
-                        Scenario podium — normalized weights
-                      </span>
-                    </div>
-                    <p className={`${META} text-[11px] mb-3`}>
-                      Podium probabilities for the modeled P1–P3 order (sum 100%).
-                    </p>
-                    <ul className="space-y-2">
-                      {outcome.predictedPodium.map((row, i) => (
-                        <li
-                          key={`${row.code}-${i}-det`}
-                          className="flex items-baseline justify-between gap-2 font-alumni-sans text-[#e5e7eb]"
-                        >
-                          <span className="text-lav w-8 shrink-0">P{i + 1}</span>
-                          <span className="flex-1 min-w-0 text-[16px]">
-                            <span className="text-[#fb923c] font-semibold mr-2">{row.code}</span>
-                            {row.name}
-                          </span>
-                          <span className="shrink-0 text-[#a5b4fc] font-zen-dots text-[13px]">
-                            {row.probability}%
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              );
-            })()}
+                ))}
+              </div>
+            </div>
+            <div className="col-span-7 rounded-[10px] border border-line bg-carbon-2 p-5">
+              <p className={`${MONO_LABEL} mb-2`}>Why</p>
+              <p className={`${PANEL_COPY} text-[14px]`}>{outcome.paceNote}</p>
+              <p className="mt-3 font-plex-mono text-[10px] uppercase tracking-[0.12em] leading-relaxed text-mute">
+                Rule-based model on the real result · chances are illustrative, not betting odds
+              </p>
+            </div>
+          </div>
         </div>
+      )}
+    </div>
+  );
+}
 
-        <div className={BORDER} />
-        <p className={`${META} text-[11px] mt-4`}>
-          Win-share bars use a softmax over the front of the field; podium % rows renormalize to
-          100% for the modeled P1–P3 only.
-        </p>
+/* ==================== Order Panel ==================== */
+function OrderPanel({ label,note,count,accent,children }: { label: string; note: string; count: number; accent?: boolean; children: React.ReactNode }) {
+  return (
+    <div className="overflow-hidden rounded-[10px] border border-line bg-carbon-2">
+      <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
+        <span className="flex items-center gap-2.5">
+          <span className={`h-3 w-[3px] ${accent ? "bg-red" : "bg-paper/60"}`} />
+          <span className="font-chakra-petch text-[16px] font-bold uppercase italic text-paper">{label}</span>
+        </span>
+        <span className={MONO_LABEL}>{note}</span>
+      </div>
+      {/* Rows are placed by translate, so a new order animates the whole field moving */}
+      <div className="relative" style={{ height: count * ROW_H }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* ==================== Order Row ==================== */
+function OrderRow({ row, pos, hovered, onHover, trailing,className = "", style }: { row: LeaderboardFinishRow; pos: number; hovered: string | null; onHover: (code: string | null) => void; trailing: React.ReactNode; className?: string; style?: React.CSSProperties }) {  
+  const dim = hovered != null && hovered !== row.code;
+  return (
+    <div
+      onMouseEnter={() => onHover(row.code)}
+      onMouseLeave={() => onHover(null)}
+      className={`absolute inset-x-0 top-0 border-b border-line/60 transition-colors duration-300 ${
+        hovered === row.code ? "bg-white/[0.04]" : "bg-carbon-2"
+      } ${className}`}
+      style={{ height: ROW_H, ...style }}
+    >
+      <div
+        className="grid h-full grid-cols-[48px_4px_1fr_auto] items-center gap-4 px-5 transition-opacity duration-300"
+        style={{ opacity: dim ? 0.4 : 1 }}
+      >
+        <span className="font-chakra-petch text-[18px] font-bold italic tabular-nums text-paper">P{pos}</span>
+        <span className="h-6 w-[3px]" style={{ background: row.color ?? "var(--color-mute)" }} />
+        <span className="min-w-0 truncate">
+          <span className="font-chakra-petch text-[16px] font-bold uppercase italic text-paper">{row.code}</span>
+          <span className="ml-3 font-plex-mono text-[11px] uppercase tracking-[0.12em] text-mute">{row.name}</span>
+        </span>
+        <span className="text-right">{trailing}</span>
       </div>
     </div>
   );

@@ -1,6 +1,5 @@
 "use client";
 
-import DRSSweep from "@/components/shared/DRSSweep";
 import { Intro } from "@/components/about/Intro";
 import { Story } from "@/components/about/Story";
 import { Differentiators } from "@/components/about/Differentiators";
@@ -13,7 +12,6 @@ import { PAGE, INNER } from "@/components/layout";
 export default function AboutPage() {
   return (
     <main className={PAGE}>
-      <DRSSweep delay={80} />
       <Intro />
       <div className={INNER}>
         <Story />

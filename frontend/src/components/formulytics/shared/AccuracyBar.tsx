@@ -1,43 +1,33 @@
 "use client";
 
+const EASE = "cubic-bezier(0.16,1,0.3,1)";
+
 /* ==================== Accuracy Bar ==================== */
 export function AccuracyBar({
   label,
   pct,
   delta,
-  color,
+  index = 0,
 }: {
   label: string;
   pct: number;
   delta: string;
-  color: string;
+  index?: number;
 }) {
+  const up = delta.startsWith("+");
   return (
-    <div className="mb-4">
-      <div className="flex justify-between items-center mb-1.5">
-        <span className="font-alumni-sans text-[14px] text-white font-semibold">{label}</span>
-        <div className="flex items-center gap-3">
-          <span
-            className="font-alumni-sans text-[11px]"
-            style={{
-              color: delta.startsWith("+") ? "var(--color-green)" : "var(--color-danger)",
-            }}
-          >
-            {delta}
-          </span>
-          <span className="font-zen-dots text-[14px]" style={{ color }}>
-            {pct}%
-          </span>
-        </div>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-4">
+        <span className="font-chakra-petch text-[16px] font-semibold text-paper">{label}</span>
+        <span className="flex items-baseline gap-3">
+          <span className={`font-plex-mono text-[11px] ${up ? "text-[#22c55e]" : "text-red"}`}>{delta}</span>
+          <span className="font-chakra-petch text-[22px] font-bold italic tabular-nums text-paper">{pct}%</span>
+        </span>
       </div>
-      <div className="bg-steel-08 rounded-full h-2 relative overflow-hidden">
+      <div className="h-[3px] w-full bg-line">
         <div
-          className="h-2 rounded-full transition-all duration-700"
-          style={{
-            width: `${pct}%`,
-            background: `linear-gradient(90deg, ${color}cc, ${color})`,
-            boxShadow: `0 0 8px ${color}55`,
-          }}
+          className="h-full origin-left bg-red animate-[bar-grow_0.9s_cubic-bezier(0.16,1,0.3,1)_both] motion-reduce:animate-none"
+          style={{ width: `${pct}%`, animationDelay: `${150 + index * 60}ms`, transition: `width 0.7s ${EASE}` }}
         />
       </div>
     </div>

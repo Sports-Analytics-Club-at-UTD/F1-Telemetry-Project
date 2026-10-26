@@ -1,55 +1,39 @@
 "use client";
 
-import { PANEL, BORDER, H2, SUB_CARD } from "@/components/layout";
+import { Panel } from "@/components/formulytics/shared/Panel";
 import { CIRCUIT_BREAKDOWN, DIFFICULTY_COLORS } from "@/data/formulytics/page";
 
 /* ==================== Circuit Accuracy ==================== */
 export function CircuitAccuracy() {
   return (
-    <div className={PANEL}>
-      <div className="flex items-center gap-3 mb-5">
-        <i className="fa-solid fa-map text-lav text-[14px]" />
-        <h2 className={H2}>Circuit-Level Accuracy</h2>
-      </div>
-      <div className="flex flex-col gap-2">
-        {CIRCUIT_BREAKDOWN.map((c) => (
-          <div key={c.circuit} className={`${SUB_CARD} !p-3 flex items-center gap-3`}>
-            <div
-              className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-red-10"
-              style={{ border: "1px solid var(--color-red-15)" }}
-            >
-              <i className="fa-solid fa-flag-checkered text-red" style={{ fontSize: 12 }} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex justify-between mb-1">
-                <span className="font-alumni-sans text-[13px] text-white font-semibold">
-                  {c.circuit}
-                </span>
-                <span className="font-zen-dots text-[12px] text-red">{c.accuracy}%</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="bg-steel-08 rounded-full h-1 flex-1">
-                  <div className="h-1 rounded-full bg-red" style={{ width: `${c.accuracy}%` }} />
-                </div>
-                <span className="font-alumni-sans text-[10px] text-lav shrink-0">
-                  avg err {c.error}
+    <Panel title="Circuit-level accuracy" delay={80}>
+      <div className="-mx-6 -mb-6 flex flex-col gap-px border-t border-line bg-line">
+        {CIRCUIT_BREAKDOWN.map((c, i) => (
+          <div key={c.circuit} className="grid grid-cols-[1fr_120px_72px] items-center gap-4 bg-carbon-2 px-6 py-3.5">
+            <div className="min-w-0">
+              <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                <span className="font-chakra-petch text-[17px] font-bold uppercase italic text-paper">{c.circuit}</span>
+                <span className="font-chakra-petch text-[18px] font-bold italic tabular-nums text-paper">
+                  {c.accuracy}%
                 </span>
               </div>
+              <div className="h-[3px] w-full bg-line">
+                <div
+                  className="h-full origin-left bg-red animate-[bar-grow_0.9s_cubic-bezier(0.16,1,0.3,1)_both] motion-reduce:animate-none"
+                  style={{ width: `${c.accuracy}%`, animationDelay: `${200 + i * 50}ms` }}
+                />
+              </div>
             </div>
+            <span className="font-plex-mono text-[11px] tabular-nums text-mute">avg err {c.error}</span>
             <span
-              className="font-alumni-sans text-[10px] rounded px-2 py-0.5 shrink-0"
-              style={{
-                background: `${DIFFICULTY_COLORS[c.difficulty]}15`,
-                color: DIFFICULTY_COLORS[c.difficulty],
-                border: `1px solid ${DIFFICULTY_COLORS[c.difficulty]}30`,
-              }}
+              className="text-right font-plex-mono text-[10px] font-semibold uppercase tracking-[0.14em]"
+              style={{ color: DIFFICULTY_COLORS[c.difficulty] }}
             >
               {c.difficulty}
             </span>
           </div>
         ))}
       </div>
-      <div className={BORDER} />
-    </div>
+    </Panel>
   );
 }

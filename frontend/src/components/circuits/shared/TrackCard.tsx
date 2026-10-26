@@ -1,102 +1,94 @@
 "use client";
 
-import { useState } from "react";
 import type { CircuitCatalog } from "@/data/circuits/catalog";
-import { CIRCUIT_IMAGES } from "@/data/circuits/images";
+import { TrackMap } from "@/components/circuits/shared/TrackMap";
+
+const EASE = "cubic-bezier(0.16,1,0.3,1)";
+
+/* ==================== Circuit Backdrop ==================== */
+export const CIRCUIT_BACKDROP = "radial-gradient(120% 90% at 50% 38%,#17181d 0%,#0e0e12 55%,var(--color-carbon) 100%)";
 
 /* ==================== Track Card ==================== */
 export function TrackCard({
   circuit: c,
+  index,
   selected,
   onClick,
 }: {
   circuit: CircuitCatalog;
+  index: number;
   selected: boolean;
   onClick: () => void;
 }) {
-  const [hov, setHov] = useState(false);
-  const img = CIRCUIT_IMAGES[c.id];
-
-  const words = c.name.split(" ");
-  const line1 = words[0];
-  const line2 = words.slice(1).join(" ") || "Grand Prix";
+  const stats = [
+    { label: "Length", value: c.length.toUpperCase() },
+    { label: "Laps", value: `${c.laps}` },
+    { label: "Lap Record", value: c.lapRecord },
+  ];
 
   return (
-    <div
+    <button
+      type="button"
       onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      className="relative rounded-xl cursor-pointer overflow-hidden transition-all duration-200"
-      style={{
-        background: "var(--color-card)",
-        border: `1px solid ${selected ? "var(--color-red)" : hov ? "var(--color-steel-35)" : "var(--color-steel-12)"}`,
-        transform: selected ? "translateY(-4px)" : hov ? "translateY(-2px)" : "none",
-        boxShadow: selected
-          ? "0 12px 32px var(--color-red-35)"
-          : hov
-            ? "0 4px 16px var(--color-steel-12)"
-            : "none",
-      }}
+      className="group relative block w-full text-left rounded-[10px] cursor-pointer animate-fade-up motion-reduce:animate-none hover:-translate-y-[3px] hover:shadow-[0_14px_32px_rgba(0,0,0,0.5)]"
+      style={{ animationDelay: `${index * 45}ms`, transition: `translate 0.5s ${EASE}, box-shadow 0.5s ${EASE}` }}
     >
-      <div
-        className="h-[5px] w-full"
-        style={{ background: selected ? "var(--color-red)" : "var(--color-red-35)" }}
-      />
+      {/* ==================== Clipped Surface ==================== */}
+      <div className="relative rounded-[10px] overflow-hidden bg-carbon-2" style={{ clipPath: "inset(0 round 10px)" }}>
+        {/* ==================== Track Panel ==================== */}
+        <div className="relative aspect-[16/10] overflow-hidden" style={{ background: CIRCUIT_BACKDROP }}>
+          <div className="absolute inset-0 dot-grid opacity-40" />
+          <TrackMap
+            id={c.id}
+            trace={selected}
+            delay={200 + index * 45}
+            className="absolute inset-[6%] w-[88%] h-[88%] group-hover:scale-[1.03]"
+            style={{ transition: `scale 0.9s ${EASE}` }}
+          />
+          <div className="absolute inset-0 film-grain opacity-[0.06] mix-blend-overlay pointer-events-none" />
 
-      {img && (
-        <img
-          src={img}
-          alt={c.name}
-          className="w-full object-cover block"
-          style={{ aspectRatio: "16/9", background: "#2d2e30" }}
-          onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = "none")}
-        />
-      )}
-
-      <div className="p-3 pb-4">
-        <div className="flex justify-between items-center mb-1.5">
-          <span
-            className="font-alumni-sans text-[11px] uppercase tracking-wider"
-            style={{ color: selected ? "var(--color-red)" : "var(--color-slate)" }}
-          >
+          {/* ==================== Corner Labels ==================== */}
+          <span className="absolute top-4 left-[18px] font-plex-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-red">
             {c.country}
           </span>
-          <span className="text-base">{c.flag}</span>
+          <span className="absolute top-4 right-[18px] font-plex-mono text-[11px] uppercase tracking-[0.18em] text-mute">
+            Since {c.firstHeld}
+          </span>
+
+          {/* ==================== Accent Line ==================== */}
+          <div
+            className="absolute top-0 inset-x-0 h-[2px] origin-left scale-x-[0.12] group-hover:scale-x-100 bg-red"
+            style={{ scale: selected ? "1 1" : undefined, transition: `scale 0.6s ${EASE}` }}
+          />
         </div>
 
-        <p className="font-alumni-sans font-bold text-white text-[17px] leading-tight">{line1}</p>
-        <p
-          className="font-alumni-sans font-bold text-[17px] leading-tight"
-          style={{ color: selected ? "var(--color-red)" : "white" }}
-        >
-          {line2}
-        </p>
+        {/* ==================== Copy ==================== */}
+        <div className="px-[18px] pt-4 pb-4 border-t border-line">
+          <p className="font-chakra-petch font-bold italic uppercase text-[28px] leading-[1.05] tracking-[-0.01em] text-paper truncate">
+            {c.name}
+          </p>
+          <p className="mt-1 font-plex-mono text-[12px] uppercase tracking-[0.14em] text-mute truncate">{c.fullName}</p>
+        </div>
 
-        <div
-          className="mt-3 flex justify-between items-center rounded-md px-2 py-1.5"
-          style={{
-            background: selected ? "var(--color-red-10)" : "var(--color-steel-08)",
-            border: `1px solid ${selected ? "var(--color-red-35)" : "var(--color-steel-15)"}`,
-          }}
-        >
-          <span className="font-alumni-sans text-[10px] text-slate uppercase tracking-wide">
-            Lap record
-          </span>
-          <span
-            className="font-zen-dots text-[11px]"
-            style={{ color: selected ? "var(--color-red)" : "var(--color-lav)" }}
-          >
-            {c.lapRecord}
-          </span>
+        {/* ==================== Stat Strip ==================== */}
+        <div className="grid grid-cols-3 gap-px bg-line border-t border-line">
+          {stats.map((s) => (
+            <div key={s.label} className="bg-carbon-2 px-[18px] py-3">
+              <p className="font-plex-mono text-[10px] uppercase tracking-[0.18em] text-mute">{s.label}</p>
+              <p className="mt-1 font-plex-mono text-[15px] text-paper">{s.value}</p>
+            </div>
+          ))}
         </div>
       </div>
 
-      {selected && (
-        <div
-          className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 rotate-45 bg-red"
-          style={{ boxShadow: "0 0 10px var(--color-red)" }}
-        />
-      )}
-    </div>
+      {/* ==================== Border ==================== */}
+      <div
+        className="absolute inset-0 rounded-[10px] border pointer-events-none"
+        style={{
+          borderColor: selected ? "var(--color-red)" : "var(--color-line)",
+          transition: "border-color 0.4s ease",
+        }}
+      />
+    </button>
   );
 }

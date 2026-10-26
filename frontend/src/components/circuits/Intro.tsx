@@ -1,22 +1,14 @@
 "use client";
 
-import { H1 } from "@/components/layout";
+import { PageHero } from "@/components/shared/PageHero";
+import type { Series } from "@/data/drivers/types";
+
+const SERIES_TABS: { id: Series; label: string; watermark: string }[] = [
+  { id: "f1", label: "Formula 1", watermark: "Circuits" },
+  { id: "f1academy", label: "F1 Academy", watermark: "Academy" },
+];
 
 /* ==================== Intro ==================== */
-export function Intro() {
-  return (
-    <div
-      className="relative text-right rounded-xl py-6 px-6 overflow-hidden border border-steel-12"
-      style={{ background: "linear-gradient(105deg,var(--color-red-06) 0%,transparent 60%)" }}
-    >
-      <div className="absolute inset-0 diag-stripes opacity-50 rounded-xl" />
-      <div className="absolute left-0 top-0 bottom-0 w-1 bg-red rounded-l-xl" />
-      <div className="relative">
-        <h1 className={H1}>Circuit Analysis</h1>
-        <p className="font-alumni-sans text-[17px] text-lav">
-          Track mapping and optimisation — all 24 circuits
-        </p>
-      </div>
-    </div>
-  );
+export function Intro({ series, onSeriesChange }: { series: Series; onSeriesChange: (series: Series) => void }) {
+  return <PageHero title="Circuits" tabs={SERIES_TABS} active={series} onChange={onSeriesChange} />;
 }
