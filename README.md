@@ -2,7 +2,6 @@
   <img src="logo.jpg" alt="TrackSense logo" width="500" />
 </div>
 
-
 **TrackSense** is a Formula 1 race intelligence platform built for fans, analysts, and developers who want more than static race summaries. It turns raw session data into an interactive analysis workspace where users can load real events, inspect telemetry behavior, control replay flow in real time, and explore predictive outcomes for upcoming scenarios. By combining data processing, simulation controls, and visual exploration in one system, TrackSense helps users move from simply viewing race results to actively understanding how pace, consistency, and race context shape performance.
 
 ## **Why This Project Is Different**
@@ -55,6 +54,7 @@ The simulation forecasting layer supports interactive what if analysis. Users ca
 - Feature space includes qualifying form, historical circuit performance, weather context, and tire strategy
 - Model family includes XGBoost and tree based methods from Scikit learn
 - Training design uses historical race data from early Formula 1 seasons to current seasons
+
 ### **7) Scenario Simulation and Forecasting**
 
 - Interactive what if workflows for race condition changes
@@ -119,6 +119,8 @@ Activate environment:
 - **macOS or Linux:** `source .venv/bin/activate`
 
 Install dependencies and start API:
+
+cd into src before running the second uvicorn main:app command
 
 ```bash
 pip install -r requirements.txt
@@ -208,14 +210,14 @@ To browse the tables visually, use **pgAdmin 4**, which is installed with Postgr
 
 **Troubleshooting**
 
-| Error | Fix |
-|-------|-----|
-| `password authentication failed` | The password in `.env` does not match, or a special character is not URL-encoded |
-| `database "tracksense" does not exist` | Run step 2 |
-| `connection refused` | PostgreSQL is not running. On Windows, start the `postgresql-x64-18` service in `services.msc`. On macOS, run `brew services start postgresql@18` |
-| `role "postgres" does not exist` (macOS) | Run `createuser -s postgres` from the macOS steps |
-| `command not found: createdb` or `psql` (macOS) | The PATH step was skipped. Run the `export PATH` line from the macOS steps and open a new terminal |
-| `running scripts is disabled` when activating the venv | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once |
+| Error                                                  | Fix                                                                                                                                               |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `password authentication failed`                       | The password in `.env` does not match, or a special character is not URL-encoded                                                                  |
+| `database "tracksense" does not exist`                 | Run step 2                                                                                                                                        |
+| `connection refused`                                   | PostgreSQL is not running. On Windows, start the `postgresql-x64-18` service in `services.msc`. On macOS, run `brew services start postgresql@18` |
+| `role "postgres" does not exist` (macOS)               | Run `createuser -s postgres` from the macOS steps                                                                                                 |
+| `command not found: createdb` or `psql` (macOS)        | The PATH step was skipped. Run the `export PATH` line from the macOS steps and open a new terminal                                                |
+| `running scripts is disabled` when activating the venv | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once                                                                                    |
 
 The table definitions are in `backend/app/db/models.py`, and a description of each CSV is in `backend/data/README.md`.
 
@@ -242,29 +244,29 @@ Frontend URL: `http://localhost:5173`
 
 ## **API Reference**
 
-| Domain | Method | Endpoint | Purpose |
-|--------|--------|----------|---------|
-| Core | `GET` | `/` | Health check and service metadata |
-| Core | `GET` | `/api/hello` | Basic API reachability check |
-| Simulation | `POST` | `/api/simulation/load-session` | Load selected season, round, and session into replay state |
-| Simulation | `GET` | `/api/simulation/current-frame` | Retrieve current replay frame payload |
-| Simulation | `POST` | `/api/simulation/control/play` | Start playback |
-| Simulation | `POST` | `/api/simulation/control/pause` | Pause playback |
-| Simulation | `POST` | `/api/simulation/control/restart` | Restart playback from beginning |
-| Simulation | `POST` | `/api/simulation/control/seek` | Jump to a target frame index |
-| Simulation | `POST` | `/api/simulation/control/speed` | Update playback speed |
-| Simulation | `GET` | `/api/simulation/ref-lap-profile` | Return normalized reference lap profile |
-| Simulation | `GET` | `/api/simulation/sessions/{year}` | List season rounds and events |
-| Prediction | `GET` | `/api/predict/lap1` | Predict lap 1 times for all drivers with model comparison output |
-| Prediction | `GET` | `/api/predict/lap` | Predict a selected lap time for all drivers |
-| Prediction | `GET` | `/api/predict/race` | Predict full race lap progression and projected finish order |
-| Qualifying | `GET` | `/api/qualifying/summary` | Retrieve qualifying summary for loaded session |
-| Qualifying | `GET` | `/api/qualifying/driver/{driver_code}/{segment}` | Retrieve telemetry segment data for a driver |
-| Insights | `GET` | `/api/insights/driver` | Build live driver insight from current frame |
-| Insights | `GET` | `/api/insights/track` | Build live track position insight from current frame |
-| Circuit and weather | `GET` | `/api/circuits` | List available circuit references and metadata |
-| Circuit and weather | `GET` | `/api/weather/{circuit_ref}` | Fetch live weather for a circuit location |
-| Stream | `WS` | `/ws/replay` | Push replay frames over WebSocket for live clients |
+| Domain              | Method | Endpoint                                         | Purpose                                                          |
+| ------------------- | ------ | ------------------------------------------------ | ---------------------------------------------------------------- |
+| Core                | `GET`  | `/`                                              | Health check and service metadata                                |
+| Core                | `GET`  | `/api/hello`                                     | Basic API reachability check                                     |
+| Simulation          | `POST` | `/api/simulation/load-session`                   | Load selected season, round, and session into replay state       |
+| Simulation          | `GET`  | `/api/simulation/current-frame`                  | Retrieve current replay frame payload                            |
+| Simulation          | `POST` | `/api/simulation/control/play`                   | Start playback                                                   |
+| Simulation          | `POST` | `/api/simulation/control/pause`                  | Pause playback                                                   |
+| Simulation          | `POST` | `/api/simulation/control/restart`                | Restart playback from beginning                                  |
+| Simulation          | `POST` | `/api/simulation/control/seek`                   | Jump to a target frame index                                     |
+| Simulation          | `POST` | `/api/simulation/control/speed`                  | Update playback speed                                            |
+| Simulation          | `GET`  | `/api/simulation/ref-lap-profile`                | Return normalized reference lap profile                          |
+| Simulation          | `GET`  | `/api/simulation/sessions/{year}`                | List season rounds and events                                    |
+| Prediction          | `GET`  | `/api/predict/lap1`                              | Predict lap 1 times for all drivers with model comparison output |
+| Prediction          | `GET`  | `/api/predict/lap`                               | Predict a selected lap time for all drivers                      |
+| Prediction          | `GET`  | `/api/predict/race`                              | Predict full race lap progression and projected finish order     |
+| Qualifying          | `GET`  | `/api/qualifying/summary`                        | Retrieve qualifying summary for loaded session                   |
+| Qualifying          | `GET`  | `/api/qualifying/driver/{driver_code}/{segment}` | Retrieve telemetry segment data for a driver                     |
+| Insights            | `GET`  | `/api/insights/driver`                           | Build live driver insight from current frame                     |
+| Insights            | `GET`  | `/api/insights/track`                            | Build live track position insight from current frame             |
+| Circuit and weather | `GET`  | `/api/circuits`                                  | List available circuit references and metadata                   |
+| Circuit and weather | `GET`  | `/api/weather/{circuit_ref}`                     | Fetch live weather for a circuit location                        |
+| Stream              | `WS`   | `/ws/replay`                                     | Push replay frames over WebSocket for live clients               |
 
 ## **Operational Notes**
 
