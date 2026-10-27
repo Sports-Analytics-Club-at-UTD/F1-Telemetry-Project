@@ -1,8 +1,6 @@
-
 import { useState } from "react";
 import { compoundLetter, tyreIconSrc } from "@/lib/tyreIcons";
 
-// Image size classes
 const imgSize: Record<"sm" | "md" | "lg", string> = {
   sm: "h-5 w-5 max-h-5 max-w-5",
   md: "h-7 w-7 max-h-7 max-w-7",
@@ -16,7 +14,6 @@ interface TyreIconProps {
   className?: string;
 }
 
-// Tyre icon
 /* ==================== Tyre Icon ==================== */
 export default function TyreIcon({ compound, tyre, size = "md", className = "" }: TyreIconProps) {
   const [failed, setFailed] = useState(false);

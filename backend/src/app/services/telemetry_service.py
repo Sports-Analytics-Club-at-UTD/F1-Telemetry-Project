@@ -5,6 +5,8 @@ from typing import Any, Dict, Optional
 import fastf1
 import numpy as np
 import pandas as pd
+from paths import FASTF1_CACHE_DIR, RACE_CACHE_DIR
+from app.services.lap_breakdown import build_lap_breakdown, lap_breakdown_for
 from processor import F1DataProcessor
 
 def to_jsonable(obj: Any) -> Any:
@@ -93,6 +95,15 @@ class TelemetryService:
             "track_boundaries": self.processor.get_track_boundaries(),
         }
 
+    def lap_breakdown(self, code: str) -> Dict[str, Any]:
+        if self.processor is None or not self.processor.frames:
+            raise SessionDataUnavailable("Load a race in the simulation first")
+        cache = getattr(self.processor, "_lap_breakdown", None)
+        if cache is None:
+            cache = build_lap_breakdown(self.processor.frames)
+            self.processor._lap_breakdown = cache
+        return lap_breakdown_for(cache, code)
+
     def get_frame(self, frame_index: int) -> Dict[str, Any]:
         if self.processor is None:
             return {}
@@ -158,15 +169,14 @@ class TelemetryService:
         }
 
     def enable_cache(self) -> None:
-        cache_dir = Path(".fastf1-cache")
-        cache_dir.mkdir(exist_ok=True)
-        fastf1.Cache.enable_cache(str(cache_dir))
+        FASTF1_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        fastf1.Cache.enable_cache(str(FASTF1_CACHE_DIR))
 
     def load_qualifying(self, year: int, round_number: int, session_type: str, refresh: bool = False) -> Dict[str, Any]:
         self.enable_cache()
         event_key = f"{year}_R{round_number}_{session_type}"
-        cache_file = Path("computed_data") / f"{event_key}_quali_web.pkl"
-        cache_file.parent.mkdir(exist_ok=True)
+        cache_file = RACE_CACHE_DIR / f"{event_key}_quali_web.pkl"
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
 
         if cache_file.exists() and not refresh:
             with open(cache_file, "rb") as handle:

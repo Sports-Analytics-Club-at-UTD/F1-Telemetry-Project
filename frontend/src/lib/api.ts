@@ -31,6 +31,9 @@ export type LoadedSession = {
     sector_splits?: number[];
     drs_zones?: TrackBoundaries["drsZones"];
     finish_line?: { x: number[]; y: number[] };
+    pit_lane?: { x: number[]; y: number[] };
+    rotation?: number | null;
+    corners?: TrackBoundaries["corners"];
   };
   detail?: unknown;
   [key: string]: unknown;
@@ -227,4 +230,33 @@ export function buildReplayWebSocket() {
     ? configured.replace(/^http/, "ws").replace(/\/$/, "")
     : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.hostname}:8000`;
   return new WebSocket(`${base}/ws/replay`);
+}
+
+/* ==================== Replay: Live Lap Analysis ==================== */
+export type LapTrace = {
+  lap: number;
+  start_t: number;
+  end_t: number;
+  time_s: number;
+  pit: boolean;
+  minis: number[];
+  at: number[];
+  speed: number[];
+  throttle: number[];
+  brake: number[];
+  gear: number[];
+};
+
+export type LapAnalysis = {
+  code: string;
+  abbrev?: string;
+  lap_length_m?: number;
+  grid: number[];
+  edges: number[];
+  laps: LapTrace[];
+  field: Record<string, { lap: number; end_t: number; minis: number[]; pit: boolean }[]>;
+};
+
+export function fetchLapAnalysis(code: string) {
+  return request<LapAnalysis>(`/api/simulation/lap-analysis?code=${encodeURIComponent(code)}`);
 }

@@ -67,6 +67,11 @@ class OpenF1Service:
         if ttl and hit and time.time() - hit[0] < ttl:
             return hit[1]
         resp = self._request(f"/v1/{path}?{query}")
+        # OpenF1 answers an empty window (e.g. intervals before lights out) with 404 "No results found"
+        if resp.status_code == 404 and "no results" in resp.text.lower():
+            if ttl:
+                self.cache[key] = (time.time(), [])
+            return []
         if resp.status_code != 200:
             detail = resp.text[:300]
             try:

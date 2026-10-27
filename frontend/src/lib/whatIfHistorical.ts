@@ -2,6 +2,27 @@ export type WhatIfWeather = "dry" | "light_rain" | "heavy_rain";
 export type WhatIfStrategy = "aggressive" | "balanced" | "conservative";
 export type WhatIfTyre = "soft_two_stop" | "medium_two_stop" | "hard_one_stop";
 export type WhatIfSafetyCar = "none" | "single" | "multiple";
+export type WhatIfRedFlag = "none" | "mid_race" | "late";
+export type WhatIfFirstLap = "clean" | "midfield_crash" | "front_tangle";
+export type WhatIfReliability = "normal" | "fragile" | "very_fragile";
+export type WhatIfOvertaking = "hard" | "normal" | "easy";
+export type WhatIfTrackTemp = "cool" | "normal" | "hot";
+
+export type WhatIfExtras = {
+  redFlag: WhatIfRedFlag;
+  firstLap: WhatIfFirstLap;
+  reliability: WhatIfReliability;
+  overtaking: WhatIfOvertaking;
+  trackTemp: WhatIfTrackTemp;
+};
+
+export const WHAT_IF_DEFAULT_EXTRAS: WhatIfExtras = {
+  redFlag: "none",
+  firstLap: "clean",
+  reliability: "normal",
+  overtaking: "normal",
+  trackTemp: "normal",
+};
 
 export type LeaderboardFinishRow = {
   code: string;
@@ -14,6 +35,7 @@ export type LeaderboardFinishRow = {
   finish_time_seconds?: number | null;
   timeDisplay?: string | null;
   slotPct?: number;
+  dnf?: boolean;
 };
 
 export type WhatIfOutcome = {
@@ -49,6 +71,36 @@ export const WHAT_IF_SC_OPTIONS: Array<{ value: WhatIfSafetyCar; label: string }
   { value: "none", label: "No safety car" },
   { value: "single", label: "One safety car" },
   { value: "multiple", label: "Multiple safety cars" },
+];
+
+export const WHAT_IF_RED_FLAG_OPTIONS: Array<{ value: WhatIfRedFlag; label: string }> = [
+  { value: "none", label: "No red flag" },
+  { value: "mid_race", label: "Mid-race" },
+  { value: "late", label: "Late in the race" },
+];
+
+export const WHAT_IF_FIRST_LAP_OPTIONS: Array<{ value: WhatIfFirstLap; label: string }> = [
+  { value: "clean", label: "Clean start" },
+  { value: "midfield_crash", label: "Midfield crash" },
+  { value: "front_tangle", label: "Front-row tangle" },
+];
+
+export const WHAT_IF_RELIABILITY_OPTIONS: Array<{ value: WhatIfReliability; label: string }> = [
+  { value: "normal", label: "As raced" },
+  { value: "fragile", label: "Fragile" },
+  { value: "very_fragile", label: "Very fragile" },
+];
+
+export const WHAT_IF_OVERTAKING_OPTIONS: Array<{ value: WhatIfOvertaking; label: string }> = [
+  { value: "hard", label: "Hard" },
+  { value: "normal", label: "Normal" },
+  { value: "easy", label: "Easy" },
+];
+
+export const WHAT_IF_TRACK_TEMP_OPTIONS: Array<{ value: WhatIfTrackTemp; label: string }> = [
+  { value: "cool", label: "Cool" },
+  { value: "normal", label: "Normal" },
+  { value: "hot", label: "Hot" },
 ];
 
 export const DRIVER_NAME: Record<string, string> = {

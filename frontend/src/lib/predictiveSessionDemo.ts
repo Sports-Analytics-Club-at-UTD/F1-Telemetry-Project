@@ -168,6 +168,7 @@ export function trackFromLoad(payload: unknown): TrackBoundaries | null {
     sectorSplits: Array.isArray(raw.sector_splits) ? (raw.sector_splits as number[]) : [],
     drsZones: Array.isArray(raw.drs_zones) ? (raw.drs_zones as TrackBoundaries["drsZones"]) : [],
     finishLine: points(raw.finish_line),
+    pitLane: points(raw.pit_lane),
   };
 }
 

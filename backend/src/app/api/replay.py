@@ -1,13 +1,12 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Query
+from fastapi.concurrency import run_in_threadpool
 from app.core.state import replay_service, stream_manager, telemetry_service
-
-# router.py
 
 router = APIRouter(prefix="/api/simulation", tags=["replay"])
 
 @router.get("/current-frame")
 async def current_frame():
-    state = replay_service.tick(fps=30)
+    state = replay_service.tick()
     frame_index = int(state["current_frame"])
     frame_data = telemetry_service.get_frame(frame_index) if state["total_frames"] > 0 else None
     payload = {
@@ -45,3 +44,11 @@ async def seek(frame: int):
 async def set_speed(speed: float):
     state = replay_service.set_speed(speed)
     return {"status": "speed_set", "speed": float(state["playback_speed"])}
+
+
+@router.get("/lap-analysis")
+async def lap_analysis(code: str = Query(..., description="Driver key as used in the replay frames")):
+    try:
+        return await run_in_threadpool(telemetry_service.lap_breakdown, code)
+    except Exception as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc

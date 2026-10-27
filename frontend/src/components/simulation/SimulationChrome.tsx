@@ -55,13 +55,11 @@ export function SimulationChrome({ p }: { p: F1SessionFormRenderProps }) {
             ),
           },
           {
-            label: p.isPredictiveSelection ? "Event · predicted" : "Event",
+            label: p.isPredictiveSelection ? "Date · predicted" : "Date",
             grow: 1.4,
             value: (
               <span className="block truncate">
-                {p.scheduleLoading
-                  ? "Loading calendar…"
-                  : [p.selectedEventName, p.selectedEventDateDisplay].filter(Boolean).join(" · ") || "—"}
+                {p.scheduleLoading ? "Loading calendar…" : p.selectedEventDateDisplay || "—"}
               </span>
             ),
           },
