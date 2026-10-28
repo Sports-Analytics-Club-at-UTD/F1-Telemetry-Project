@@ -5,7 +5,10 @@ import { MONO_LABEL } from "@/components/layout";
 import { DRIVERS } from "@/data/drivers/drivers";
 import { fetchLapAnalysis, type LapAnalysis, type LapTrace } from "@/lib/api";
 import type { TelemetryFrame, TrackBoundaries } from "@/lib/telemetry";
+import { compoundLetter } from "@/lib/tyreIcons";
 import { TraceChart } from "./charts";
+import { intervalLabel, leaderGapLabel, type Row } from "./standings";
+import TyreIcon from "./TyreIcon";
 import { buildTrackGeometry } from "./trackGeometry";
 
 const PURPLE = "#a855f7";
@@ -31,10 +34,12 @@ const lapTime = (s: number | null | undefined) => {
   const m = Math.floor(s / 60);
   return `${m}:${(s - m * 60).toFixed(3).padStart(6, "0")}`;
 };
+const COMPOUND_NAME: Record<string, string> = { S: "Soft", M: "Medium", H: "Hard", I: "Inter", W: "Wet" };
 const signed = (s: number) => `${s >= 0 ? "+" : "−"}${Math.abs(s).toFixed(3)}`;
 
 /* ==================== Live Lap Panel ==================== */
-export function LiveLapPanel({ code, frame, trackBoundaries, sessionKey } : { code: string; frame: TelemetryFrame | null; trackBoundaries?: TrackBoundaries; sessionKey: string }) {
+export function LiveLapPanel({ code, frame, rows, predictive, trackBoundaries, sessionKey }: { code: string; frame: TelemetryFrame | null; rows: Row[]; predictive: boolean; trackBoundaries?: TrackBoundaries; sessionKey: string }) { 
+ 
   const [res, setRes] = useState<{ key: string; data?: LapAnalysis; error?: string } | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const key = `${sessionKey}|${code}`;
@@ -83,8 +88,6 @@ export function LiveLapPanel({ code, frame, trackBoundaries, sessionKey } : { co
           data.edges[m + 1] <= k ? tone(current.at[data.edges[m + 1]] - current.at[data.edges[m]], m) : PENDING,
         )
       : [];
-    const delta = current && pb && k >= 0 ? current.at[k] - pb.at[k] : null;
-    const last = done.at(-1) ?? null;
     const sessionBest = Object.values(data.field)
       .flat()
       .filter((l) => l.end_t <= now && clean(l))
@@ -96,7 +99,7 @@ export function LiveLapPanel({ code, frame, trackBoundaries, sessionKey } : { co
           ),
         Infinity,
       );
-    return { done, current, pb, k, liveMinis, delta, last, tone, sessionBest };
+    return { done, current, pb, k, liveMinis, tone, sessionBest };
   }, [data, now]);
 
   const map = useMemo(() => {
@@ -160,6 +163,16 @@ export function LiveLapPanel({ code, frame, trackBoundaries, sessionKey } : { co
 
   const abbrev = car?.abbrev ?? data?.abbrev ?? code;
   const name = DRIVERS.find((x) => x.short === abbrev)?.name ?? abbrev;
+  const index = rows.findIndex(([c]) => c === code);
+  const lap = view?.current?.lap ?? car?.lap ?? null;
+  const throttle = Math.max(0, Math.min(100, car?.throttle ?? 0));
+  const brakeRaw = car?.brake ?? 0;
+  const brake = Math.max(0, Math.min(100, brakeRaw <= 1 ? brakeRaw * 100 : brakeRaw));
+  const drsOpen = (car?.drs ?? 0) >= 10;
+  const grid = typeof car?.grid_position === "number" && car.grid_position < 99 ? car.grid_position : null;
+  const gained = grid != null && index >= 0 ? grid - (index + 1) : null;
+  const gridLabel = grid != null ? `P${grid}${gained ? ` ${gained > 0 ? "▲" : "▼"}${Math.abs(gained)}` : ""}` : "—";
+  const gridTone = gained && gained > 0 ? "text-[#22c55e]" : gained && gained < 0 ? "text-red" : undefined;
   const best = color.toLowerCase() === BEST_COLOR ? BEST_FALLBACK : BEST_COLOR;
   const corners = map?.corners ?? [];
   const cursor = hover ?? (view && view.k >= 0 ? view.k : null);
@@ -185,31 +198,41 @@ export function LiveLapPanel({ code, frame, trackBoundaries, sessionKey } : { co
 
   return (
     <section className="flex flex-col gap-3 animate-fade-up motion-reduce:animate-none">
+      {/* ==================== Driver + Race Read-out ==================== */}
       <div className="flex items-end justify-between gap-6 border-b border-line pb-4">
-        <div>
+        <div className="min-w-0">
           <h3 className="font-chakra-petch text-[28px] font-bold uppercase italic leading-none" style={{ color }}>
             {name}
-            {view?.current && <span className="ml-3 text-paper">Lap {view.current.lap}</span>}
+            {lap != null && <span className="ml-3 text-paper">Lap {lap}</span>}
           </h3>
+          <p className="mt-1.5 truncate font-plex-mono text-[11px] uppercase tracking-[0.14em] text-mute">
+            {car?.team ?? "—"}
+          </p>
         </div>
-        <div className="flex items-end gap-8">
+        <div className="flex items-end gap-6">
+          <div className="w-[120px] text-right">
+            <p className="font-plex-mono text-[9px] uppercase tracking-[0.16em] text-mute">Tyre</p>
+            <p className="flex items-center justify-end gap-2 font-chakra-petch text-[22px] font-bold italic text-paper">
+              <TyreIcon compound={car?.compound} tyre={car?.tyre} size="sm" />
+              {COMPOUND_NAME[compoundLetter(car?.compound, car?.tyre)] ?? "—"}
+            </p>
+          </div>
           {[
-            {
-              label: "To personal best",
-              value: view?.delta != null ? signed(view.delta) : "—",
-              tone: view?.delta == null ? "text-mute" : view.delta <= 0 ? "text-[#22c55e]" : "text-[#eab308]",
-            },
-            { label: "Last lap", value: lapTime(view?.last?.time_s), tone: "text-paper" },
-            { label: "Personal best", value: lapTime(view?.pb?.time_s), tone: "text-paper" },
+            { label: "Grid", value: gridLabel, tone: gridTone },
+            { label: "Gap to leader", value: index <= 0 ? "Leader" : leaderGapLabel(rows, index, predictive) },
+            { label: "Interval", value: index <= 0 ? "—" : intervalLabel(rows, index, predictive) },
+            { label: "Personal best", value: lapTime(view?.pb?.time_s) },
             {
               label: "Session best",
               value: lapTime(view && Number.isFinite(view.sessionBest) ? view.sessionBest : null),
               tone: "text-[#a855f7]",
             },
           ].map((s) => (
-            <div key={s.label} className="text-right">
+            <div key={s.label} className="w-[120px] text-right">
               <p className="font-plex-mono text-[9px] uppercase tracking-[0.16em] text-mute">{s.label}</p>
-              <p className={`font-chakra-petch text-[22px] font-bold italic tabular-nums ${s.tone}`}>{s.value}</p>
+              <p className={`font-chakra-petch text-[22px] font-bold italic tabular-nums ${s.tone ?? "text-paper"}`}>
+                {s.value}
+              </p>
             </div>
           ))}
         </div>
@@ -328,6 +351,17 @@ export function LiveLapPanel({ code, frame, trackBoundaries, sessionKey } : { co
           <TraceChart
             title="Speed"
             unit="km/h"
+            live={
+              <span className="flex items-end gap-5">
+                <Readout value={Math.round(car?.speed ?? 0)} unit="km/h" width="3ch" />
+                <Readout label="Gear" value={car?.gear ? car.gear : "N"} width="1ch" />
+                {drsOpen && (
+                  <span className="mb-1 bg-[#22c55e] px-1.5 py-0.5 font-plex-mono text-[10px] font-bold text-carbon">
+                    DRS
+                  </span>
+                )}
+              </span>
+            }
             distance={data.grid}
             series={trace((l) => l.speed)}
             corners={corners}
@@ -335,10 +369,11 @@ export function LiveLapPanel({ code, frame, trackBoundaries, sessionKey } : { co
             onCursor={setHover}
             height={220}
           />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-12">
             <TraceChart
               title="Throttle"
               unit="%"
+              live={<Readout value={Math.round(throttle)} unit="%" width="3ch" tone="text-[#22c55e]" />}
               distance={data.grid}
               series={trace((l) => l.throttle)}
               corners={corners}
@@ -350,6 +385,7 @@ export function LiveLapPanel({ code, frame, trackBoundaries, sessionKey } : { co
             <TraceChart
               title="Brake"
               unit="%"
+              live={<Readout value={Math.round(brake)} unit="%" width="3ch" tone="text-red" />}
               distance={data.grid}
               series={trace((l) => l.brake)}
               corners={corners}
@@ -363,5 +399,23 @@ export function LiveLapPanel({ code, frame, trackBoundaries, sessionKey } : { co
         </>
       )}
     </section>
+  );
+}
+
+/* ==================== Readout ==================== */
+function Readout({ label, value, unit, width, tone = "text-paper" }: { label?: string; value: string | number; unit?: string; width: string; tone?: string }) {
+  return (
+    <span className="flex items-end gap-1.5 leading-none">
+      {label && (
+        <span className="mb-[3px] font-plex-mono text-[9px] uppercase tracking-[0.16em] text-mute">{label}</span>
+      )}
+      <span
+        className={`inline-block text-right font-chakra-petch text-[26px] font-bold italic tabular-nums ${tone}`}
+        style={{ width: `calc(${width} + 0.4em)` }}
+      >
+        {value}
+      </span>
+      {unit && <span className="mb-[3px] font-plex-mono text-[10px] text-mute">{unit}</span>}
+    </span>
   );
 }

@@ -31,7 +31,7 @@ function pathOf(xs: number[], ys: number[], sx: (v: number) => number, sy: (v: n
 }
 
 /* ==================== Trace Chart ==================== */
-export function TraceChart({ title, unit, distance, series, corners, cursor, onCursor, height = 170, domain, step = false, ticks = 4 } : { title: string; unit?: string; distance: number[]; series: Series[]; corners: Corner[]; cursor: number | null; onCursor: (i: number | null) => void; height?: number; domain?: [number, number]; step?: boolean; ticks?: number }) {  
+export function TraceChart({ title, unit, live, distance, series, corners, cursor, onCursor, height = 170, domain, step = false, ticks = 4 }: { title: string; unit?: string; live?: React.ReactNode; distance: number[]; series: Series[]; corners: Corner[]; cursor: number | null; onCursor: (i: number | null) => void; height?: number; domain?: [number, number]; step?: boolean; ticks?: number; }) {
   const [ref, W] = useWidth();
   const H = height;
   const top = 18;
@@ -56,16 +56,22 @@ export function TraceChart({ title, unit, distance, series, corners, cursor, onC
 
   return (
     <div ref={ref} className="pb-3 pt-3.5">
-      <div className="mb-1 flex items-baseline justify-between gap-4">
-        <span className={MONO_LABEL}>
-          {title}
-          {unit ? <span className="ml-1.5 text-mute/70">{unit}</span> : null}
+      <div className="mb-1 flex items-end justify-between gap-4">
+        <span className="flex items-end gap-5">
+          <span className={MONO_LABEL}>
+            {title}
+            {unit ? <span className="ml-1.5 text-mute/70">{unit}</span> : null}
+          </span>
+          {live}
         </span>
         {cursor != null && (
           <span className="flex gap-4 font-plex-mono text-[11px] tabular-nums">
             {series.map((s) => (
               <span key={s.label} style={{ color: s.color }}>
-                {s.label} {s.until != null && cursor > s.until ? "—" : formatValue(s.values[cursor])}
+                {s.label} {/* Fixed width so the label doesn't shift as the number changes */}
+                <span className="inline-block w-[4ch] text-right">
+                  {s.until != null && cursor > s.until ? "—" : formatValue(s.values[cursor])}
+                </span>
               </span>
             ))}
           </span>
@@ -146,7 +152,7 @@ export function TraceChart({ title, unit, distance, series, corners, cursor, onC
 }
 
 /* ==================== Delta Chart ==================== */
-export function DeltaChart({ distance, delta, colorA, colorB, codeA, codeB, corners, cursor, onCursor } : { distance: number[]; delta: number[]; colorA: string; colorB: string; codeA: string; codeB: string; corners: Corner[]; cursor: number | null; onCursor: (i: number | null) => void }) {
+export function DeltaChart({ distance, delta, colorA, colorB, codeA, codeB, corners, cursor, onCursor }: { distance: number[]; delta: number[]; colorA: string; colorB: string; codeA: string; codeB: string; corners: Corner[]; cursor: number | null; onCursor: (i: number | null) => void; }) {
   const [ref, W] = useWidth();
   const H = 190;
   const top = 18;

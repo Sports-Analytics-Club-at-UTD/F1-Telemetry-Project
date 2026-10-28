@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import RaceTrack from "./RaceTrack";
-import { DriverPanel } from "./DriverPanel";
 import { LiveLapPanel } from "./LiveLapPanel";
 import { ReplayDock, SKIP_FRAMES } from "./ReplayDock";
 import { ReplayHud } from "./ReplayHud";
@@ -26,7 +25,6 @@ interface Props {
 }
 
 const TOWER_W = 356;
-const PANEL_W = 320;
 const GUTTER = 16;
 const HUD_H = 64;
 const DOCK_H = 68;
@@ -48,8 +46,9 @@ export default function ReplayPage(props: Props) {
   const selectedRow = selected ? rows.some(([c]) => c === selected) : false;
 
   const pick = (code: string) => {
-    setSelected((cur) => (cur === code ? null : code));
-    if (selected === code) setFollow(false);
+    const off = selected === code;
+    setSelected(off ? null : code);
+    setFollow(!off);
   };
   const close = () => {
     setSelected(null);
@@ -89,7 +88,6 @@ export default function ReplayPage(props: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Overlays sit flush with the stage, lining up with the session strip above; fullscreen gets a margin
   const edge = fullscreen ? GUTTER : 0;
 
   return (
@@ -111,7 +109,7 @@ export default function ReplayPage(props: Props) {
             follow={follow && selectedRow}
             inset={{
               left: edge + TOWER_W + GUTTER,
-              right: edge + (selectedRow ? PANEL_W + GUTTER : 0),
+              right: edge,
               top: edge + HUD_H + GUTTER,
               bottom: edge + DOCK_H + GUTTER,
             }}
@@ -130,20 +128,6 @@ export default function ReplayPage(props: Props) {
             className="pointer-events-auto absolute left-0 top-0"
             style={{ bottom: DOCK_H + GUTTER, width: TOWER_W }}
           />
-
-          {selected && selectedRow && (
-            <DriverPanel
-              key={selected}
-              code={selected}
-              rows={rows}
-              predictive={Boolean(props.currentFrame?.predictive_gap_model)}
-              follow={follow}
-              onFollow={() => setFollow((f) => !f)}
-              onClose={close}
-              className="pointer-events-auto absolute right-0"
-              style={{ top: HUD_H + GUTTER, width: PANEL_W }}
-            />
-          )}
 
           <ReplayDock
             isPlaying={props.isPlaying}
@@ -165,11 +149,12 @@ export default function ReplayPage(props: Props) {
         </div>
       </div>
 
-      {/* Where the time went for the picked driver, following the replay */}
       {selected && selectedRow && (
         <LiveLapPanel
           code={selected}
           frame={props.currentFrame}
+          rows={rows}
+          predictive={Boolean(props.currentFrame?.predictive_gap_model)}
           trackBoundaries={props.trackBoundaries}
           sessionKey={`${props.sessionInfo?.event_name ?? ""}-${props.sessionInfo?.round ?? ""}-${props.totalFrames}`}
         />
