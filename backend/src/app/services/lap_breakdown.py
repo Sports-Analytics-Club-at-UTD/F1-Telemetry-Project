@@ -1,5 +1,5 @@
-from typing import Any, Dict, List
 import numpy as np
+from typing import Any, Dict, List
 
 GRID_STEP_M = 20.0
 MINISECTORS = 25
@@ -29,7 +29,6 @@ def _laps(s: Dict[str, np.ndarray]) -> List[tuple]:
     for k, i0 in enumerate(starts):
         i1 = starts[k + 1] if k + 1 < len(starts) else None
         if i1 is None:
-            # Last lap counts only if the car took the flag on it
             finish = np.flatnonzero(done[i0:])
             if not len(finish):
                 continue

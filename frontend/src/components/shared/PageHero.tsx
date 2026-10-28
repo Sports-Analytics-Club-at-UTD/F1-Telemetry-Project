@@ -1,5 +1,7 @@
 "use client";
 
+const HERO_H = 269;
+
 /* ==================== Page Hero ==================== */
 export function PageHero<T extends string>({ title, watermark, tabs = [], active, onChange, children }: { title: string; watermark?: string; tabs?: { id: T; label: string; watermark: string }[]; active?: T; onChange?: (id: T) => void; children?: React.ReactNode }) {
   const current = { watermark: watermark ?? (tabs.find((tab) => tab.id === active) ?? tabs[0])?.watermark ?? title };
@@ -8,12 +10,11 @@ export function PageHero<T extends string>({ title, watermark, tabs = [], active
     <header
       className="relative overflow-hidden border-b border-line pt-16 pb-10 pl-[100px] pr-[52px]"
       style={{
-        background:
-          "linear-gradient(180deg,color-mix(in srgb,var(--color-red) 14%,var(--color-carbon)) 0%,var(--color-carbon) 100%)",
+        height: HERO_H,
+        background: "linear-gradient(180deg,color-mix(in srgb,var(--color-red) 14%,var(--color-carbon)) 0%,var(--color-carbon) 100%)",
       }}
     >
       {/* ==================== Outline Watermark ==================== */}
-      {/* Right side, clear of the toggle; with a strip it sits level with the title so the strip never covers it */}
       <div
         aria-hidden="true"
         className={`absolute right-[52px] whitespace-nowrap pointer-events-none select-none ${

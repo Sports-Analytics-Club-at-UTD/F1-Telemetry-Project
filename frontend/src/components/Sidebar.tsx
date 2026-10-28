@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useRef, useState } from "react";
-import { Activity, BarChart2, Cpu, Home, Info, Map, Play, Radio, TrendingUp, Trophy, User } from "lucide-react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useRef, useState } from "react";
+import { Activity, BarChart2, Car, Cpu, Home, Info, Map, Play, Radio, TrendingUp, Trophy, User, Wind } from "lucide-react";
 
 interface NavItem {
   path: string;
@@ -44,24 +44,47 @@ const SECTIONS: NavSection[] = [
       { path: "/circuits", icon: Map, label: "Circuits" },
     ],
   },
+  {
+    id: "garage",
+    label: "Garage",
+    items: [
+      { path: "/garage?view=car", icon: Car, label: "The Car" },
+      { path: "/garage?view=wind-tunnel", icon: Wind, label: "Wind Tunnel" },
+    ],
+  },
 ];
 
 const HOME: NavItem = { path: "/", icon: Home, label: "Home" };
 const ABOUT: NavItem = { path: "/about", icon: Info, label: "About" };
 
-// Collapsed width must match PAGE's left margin in layout.ts
 const W_COL = 90;
 const W_EXP = 252;
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
 
 /* ==================== Sidebar ==================== */
-// Every page has its own icon, so nothing is hidden behind a group when the rail is collapsed
 export default function Sidebar() {
+  return (
+    <Suspense fallback={<SidebarRail view={null} />}>
+      <SidebarWithView />
+    </Suspense>
+  );
+}
+
+function SidebarWithView() {
+  return <SidebarRail view={useSearchParams().get("view")} />;
+}
+
+function SidebarRail({ view }: { view: string | null }) {
   const pathname = usePathname();
   const [expanded, setExpanded] = useState(false);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const isActive = (p: string) => (p === "/" ? pathname === "/" : pathname.startsWith(p));
+  const isActive = (p: string) => {
+    if (p === "/") return pathname === "/";
+    const [path, query] = p.split("?");
+    if (!query) return pathname.startsWith(path);
+    return pathname === path && (view ?? "car") === new URLSearchParams(query).get("view");
+  };
   const reveal = (delay: number): React.CSSProperties => ({
     opacity: expanded ? 1 : 0,
     translate: expanded ? "0 0" : "-6px 0",
@@ -88,7 +111,6 @@ export default function Sidebar() {
           active ? "bg-white/[0.05] text-paper" : "text-mute hover:bg-white/[0.03] hover:text-paper"
         }`}
       >
-        {/* Edge marker sits on the rail border so it reads the same collapsed or open */}
         <span
           className="absolute -left-3 top-1/2 h-5 w-[2px] -translate-y-1/2 bg-red"
           style={{ scale: active ? "1 1" : "1 0", transition: `scale 0.4s ${EASE}` }}

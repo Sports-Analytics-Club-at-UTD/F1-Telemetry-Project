@@ -1,10 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Intro, type EloView } from "@/components/elo/Intro";
+import { PAGE, INNER } from "@/components/layout";
+import { PageHero } from "@/components/shared/PageHero";
 import { Rankings } from "@/components/elo/Rankings";
 import { HowCalculated } from "@/components/elo/HowCalculated";
-import { PAGE, INNER } from "@/components/layout";
+
+type EloView = "rankings" | "method";
+const TABS: { id: EloView; label: string; watermark: string }[] = [
+  { id: "rankings", label: "Rankings", watermark: "Ratings" },
+  { id: "method", label: "How it works", watermark: "Formula" },
+];
 
 /* ==================== ELO Page ==================== */
 export default function EloPage() {
@@ -12,8 +18,11 @@ export default function EloPage() {
 
   return (
     <main className={PAGE}>
-      <Intro view={view} onViewChange={setView} />
-      <div className={INNER}>{view === "rankings" ? <Rankings /> : <HowCalculated />}</div>
+      <PageHero title="ELO" tabs={TABS} active={view} onChange={setView} />
+      <div className={INNER}>
+        {view === "rankings" && <Rankings />}
+        {view === "method" && <HowCalculated />}
+      </div>
     </main>
   );
 }

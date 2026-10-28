@@ -2,15 +2,17 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { PAGE } from "@/components/layout";
-import { Intro } from "@/components/drivers/Intro";
+import { PAGE, INNER } from "@/components/layout";
+import { PageHero } from "@/components/shared/PageHero";
 import { DRIVER_COLS, DriverGrid } from "@/components/drivers/DriverGrid";
 import { ACADEMY_DRIVERS } from "@/data/drivers/academy";
 import { useLiveDrivers } from "@/lib/useLiveDrivers";
 import type { Driver, Series } from "@/data/drivers/types";
 
-/* ==================== Series Rosters ==================== */
-// F1 season numbers load live on every visit (useLiveDrivers); F1 Academy has no public results API, so it stays bundled
+const TABS: { id: Series; label: string; watermark: string }[] = [
+  { id: "f1", label: "Formula 1", watermark: "Drivers" },
+  { id: "f1academy", label: "F1 Academy", watermark: "Academy" },
+];
 const byStanding = (a: Driver, b: Driver) => a.standing - b.standing;
 
 function initialSeries(param: string | null, openId: string | null): Series {
@@ -18,13 +20,22 @@ function initialSeries(param: string | null, openId: string | null): Series {
   return ACADEMY_DRIVERS.some((d) => d.id === openId) ? "f1academy" : "f1";
 }
 
+/* ==================== Drivers Page ==================== */
+export default function DriversPage() {
+  return (
+    <Suspense fallback={null}>
+      <DriversPageContent />
+    </Suspense>
+  );
+}
+
 /* ==================== Drivers Page Content ==================== */
 function DriversPageContent() {
   const searchParams = useSearchParams();
-  const [selectedId, setSelectedId] = useState<string | null>(searchParams.get("open"));
   const [series, setSeries] = useState<Series>(() =>
     initialSeries(searchParams.get("series"), searchParams.get("open")),
   );
+  const [selectedId, setSelectedId] = useState<string | null>(searchParams.get("open"));
   const { drivers: f1Drivers } = useLiveDrivers();
   const roster = series === "f1" ? f1Drivers : ACADEMY_DRIVERS;
 
@@ -34,42 +45,36 @@ function DriversPageContent() {
       document.querySelector("[data-row-drawer]")?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 150);
     return () => clearTimeout(timer);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const sorted = useMemo(() => [...roster].sort(byStanding), [roster]);
-
-  const selectedDriver = roster.find((d) => d.id === selectedId) ?? null;
   const rows: Driver[][] = [];
   for (let i = 0; i < sorted.length; i += DRIVER_COLS) rows.push(sorted.slice(i, i + DRIVER_COLS));
+  const selectedDriver = roster.find((d) => d.id === selectedId) ?? null;
   const selectedRowIdx = selectedDriver ? Math.floor(sorted.findIndex((d) => d.id === selectedId) / DRIVER_COLS) : -1;
 
   return (
     <main className={PAGE}>
-      <Intro
-        series={series}
-        onSeriesChange={(value) => {
+      <PageHero
+        title="Drivers"
+        tabs={TABS}
+        active={series}
+        onChange={(value) => {
           setSeries(value);
           setSelectedId(null);
         }}
       />
-      <DriverGrid
-        series={series}
-        rows={rows}
-        selectedId={selectedId}
-        selectedDriver={selectedDriver}
-        selectedRowIdx={selectedRowIdx}
-        onSelectDriver={(id) => setSelectedId((prev) => (prev === id ? null : id))}
-        onCloseDetail={() => setSelectedId(null)}
-      />
+      <div className={INNER}>
+        <DriverGrid
+          series={series}
+          rows={rows}
+          selectedId={selectedId}
+          selectedDriver={selectedDriver}
+          selectedRowIdx={selectedRowIdx}
+          onSelectDriver={(id) => setSelectedId((prev) => (prev === id ? null : id))}
+          onCloseDetail={() => setSelectedId(null)}
+        />
+      </div>
     </main>
-  );
-}
-
-/* ==================== Drivers Page ==================== */
-export default function DriversPage() {
-  return (
-    <Suspense fallback={null}>
-      <DriversPageContent />
-    </Suspense>
   );
 }
