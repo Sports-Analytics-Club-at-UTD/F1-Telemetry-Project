@@ -51,9 +51,6 @@ export function TrackCard({
           <span className="absolute top-4 left-[18px] font-plex-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-red">
             {c.country}
           </span>
-          <span className="absolute top-4 right-[18px] font-plex-mono text-[11px] uppercase tracking-[0.18em] text-mute">
-            Since {c.firstHeld}
-          </span>
 
           {/* ==================== Accent Line ==================== */}
           <div
