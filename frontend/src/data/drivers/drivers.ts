@@ -1,11 +1,53 @@
 import type { Driver } from "@/data/drivers/types";
 
+/* ==================== Race Rounds ==================== */
+const ROUNDS = [
+  { round: "AUS", name: "Australian Grand Prix" },
+  { round: "CHN", name: "Chinese Grand Prix" },
+  { round: "JPN", name: "Japanese Grand Prix" },
+  { round: "MIA", name: "Miami Grand Prix" },
+  { round: "CAN", name: "Canadian Grand Prix" },
+  { round: "MON", name: "Monaco Grand Prix" },
+  { round: "BAR", name: "Barcelona-Catalunya Grand Prix" },
+  { round: "AUT", name: "Austrian Grand Prix" },
+  { round: "GBR", name: "British Grand Prix" },
+  { round: "BEL", name: "Belgian Grand Prix" },
+  { round: "HUN", name: "Hungarian Grand Prix" },
+  { round: "NED", name: "Dutch Grand Prix" },
+  { round: "ITA", name: "Italian Grand Prix" },
+  { round: "ESP", name: "Spanish Grand Prix" },
+  { round: "AZE", name: "Azerbaijan Grand Prix" },
+  { round: "BHR", name: "Bahrain Grand Prix" },
+  { round: "SIN", name: "Singapore Grand Prix" },
+  { round: "USA", name: "United States Grand Prix" },
+  { round: "MEX", name: "Mexico City Grand Prix" },
+  { round: "BRA", name: "São Paulo Grand Prix" },
+  { round: "LVG", name: "Las Vegas Grand Prix" },
+  { round: "QAT", name: "Qatar Grand Prix" },
+  { round: "ABU", name: "Abu Dhabi Grand Prix" },
+];
+
+/* ==================== Build Results ==================== */
+function results(points: (number | null)[]) {
+  return ROUNDS.map((r, i) => ({ ...r, points: points[i] ?? null }));
+}
+
+/* ==================== Build Season ==================== */
+function season(standing: number, points: number, starts: number, born: string) {
+  return [
+    { label: "Position", value: `P${standing}` },
+    { label: "Points", value: `${points}` },
+    { label: "Starts", value: `${starts}` },
+    { label: "Born", value: born },
+  ];
+}
+
 /* ==================== Mock Data ==================== */
 export const DRIVERS: Driver[] = [
   {
     id: "ver",
     photoId: "maxverstappen",
-    number: 1,
+    number: 3,
     name: "Max Verstappen",
     short: "VER",
     team: "Red Bull Racing",
@@ -13,11 +55,15 @@ export const DRIVERS: Driver[] = [
     flag: "🇳🇱",
     color: "#5588d8",
     bio: "The most dominant driver of the turbo-hybrid era, Max Verstappen claimed four consecutive World Championships. Known for ice-cold racecraft and supernatural car feel.",
-    stats: [
+    season: season(4, 221, 17, "1997"),
+    standing: 4,
+    points: 221,
+    results: results([8, 0, 4, 14, 17, 0, 12, 18, 3, 15, 18, 3, 15, 18, 18, 25, 33]),
+    career: [
       { label: "WDC", value: "4" },
-      { label: "Wins", value: "71" },
-      { label: "Poles", value: "48" },
-      { label: "Podiums", value: "127" },
+      { label: "Wins", value: "73" },
+      { label: "Poles", value: "50" },
+      { label: "Podiums", value: "136" },
     ],
     moment: {
       caption:
@@ -37,11 +83,15 @@ export const DRIVERS: Driver[] = [
     flag: "🇫🇷",
     color: "#1f509a",
     bio: "The French-Algerian prodigy who claimed the 2024 Formula 2 championship for Red Bull. Ice-cold under pressure, Hadjar is built in the Verstappen mould. He started his F1 career in VCARB and has since been promoted to Red Bull for the 2026 season.",
-    stats: [
+    season: season(8, 97, 14, "2004"),
+    standing: 8,
+    points: 97,
+    results: results([0, 4, 0, 0, 10, 15, 8, 8, 10, 8, 8, null, null, null, 15, 10, 1]),
+    career: [
       { label: "WDC", value: "0" },
       { label: "Wins", value: "0" },
       { label: "Poles", value: "0" },
-      { label: "Podiums", value: "1" },
+      { label: "Podiums", value: "3" },
     ],
     moment: {
       caption:
@@ -53,7 +103,7 @@ export const DRIVERS: Driver[] = [
   {
     id: "nor",
     photoId: "landonorris",
-    number: 4,
+    number: 1,
     name: "Lando Norris",
     short: "NOR",
     team: "McLaren",
@@ -61,11 +111,15 @@ export const DRIVERS: Driver[] = [
     flag: "🇬🇧",
     color: "#ffa333",
     bio: "The face of McLaren's revival. Breakthrough win at Miami 2024 announced his arrival as a genuine championship contender. Fastest lap on natural ability.",
-    stats: [
+    season: season(6, 201, 17, "1999"),
+    standing: 6,
+    points: 201,
+    results: results([10, 5, 10, 26, 7, 0, 15, 6, 18, 6, 25, 31, 12, 15, 0, 2, 13]),
+    career: [
       { label: "WDC", value: "1" },
-      { label: "Wins", value: "11" },
-      { label: "Poles", value: "16" },
-      { label: "Podiums", value: "44" },
+      { label: "Wins", value: "13" },
+      { label: "Poles", value: "19" },
+      { label: "Podiums", value: "49" },
     ],
     moment: {
       caption:
@@ -85,11 +139,15 @@ export const DRIVERS: Driver[] = [
     flag: "🇦🇺",
     color: "#cc6600",
     bio: "The most mature rookie in recent memory. Arrived in F1 knowing exactly how to win, with unshakeable composure that belies his youth.",
-    stats: [
+    season: season(7, 138, 17, "2001"),
+    standing: 7,
+    points: 138,
+    results: results([0, 3, 18, 22, 5, 12, 10, 12, 2, 10, 0, 12, 10, 4, 0, 8, 10]),
+    career: [
       { label: "WDC", value: "0" },
       { label: "Wins", value: "9" },
       { label: "Poles", value: "6" },
-      { label: "Podiums", value: "27" },
+      { label: "Podiums", value: "28" },
     ],
     moment: {
       caption:
@@ -109,11 +167,15 @@ export const DRIVERS: Driver[] = [
     flag: "🇲🇨",
     color: "#ff2848",
     bio: "Born in Monaco, carrying Ferrari expectation with grace. One of the finest qualifiers on the grid with natural street-circuit brilliance.",
-    stats: [
+    season: season(5, 215, 17, "1997"),
+    standing: 5,
+    points: 215,
+    results: results([15, 19, 15, 10, 16, 0, 0, 4, 29, 18, 12, 17, 0, 12, 12, 12, 24]),
+    career: [
       { label: "WDC", value: "0" },
-      { label: "Wins", value: "8" },
+      { label: "Wins", value: "9" },
       { label: "Poles", value: "27" },
-      { label: "Podiums", value: "52" },
+      { label: "Podiums", value: "55" },
     ],
     moment: {
       caption:
@@ -133,11 +195,15 @@ export const DRIVERS: Driver[] = [
     flag: "🇬🇧",
     color: "#b00022",
     bio: "Seven World Championships. 103 wins. The most decorated driver in Formula 1 history — now at Ferrari to chase an eighth title alongside Leclerc.",
-    stats: [
+    season: season(3, 229, 17, "1985"),
+    standing: 3,
+    points: 229,
+    results: results([12, 21, 8, 10, 21, 18, 25, 10, 22, 12, 10, 14, 8, 0, 8, 15, 15]),
+    career: [
       { label: "WDC", value: "7" },
-      { label: "Wins", value: "105" },
+      { label: "Wins", value: "106" },
       { label: "Poles", value: "104" },
-      { label: "Podiums", value: "203" },
+      { label: "Podiums", value: "208" },
     ],
     moment: {
       caption:
@@ -157,11 +223,15 @@ export const DRIVERS: Driver[] = [
     flag: "🇬🇧",
     color: "#55f7db",
     bio: "Now leading Mercedes into a new era alongside Antonelli. Precision-engineered and frighteningly consistent, Russell is the team's senior anchor.",
-    stats: [
+    season: season(2, 238, 17, "1998"),
+    standing: 2,
+    points: 238,
+    results: results([25, 26, 12, 17, 8, 0, 18, 25, 23, 0, 6, 23, 18, 10, 25, 0, 2]),
+    career: [
       { label: "WDC", value: "0" },
-      { label: "Wins", value: "6" },
-      { label: "Poles", value: "8" },
-      { label: "Podiums", value: "26" },
+      { label: "Wins", value: "8" },
+      { label: "Poles", value: "13" },
+      { label: "Podiums", value: "32" },
     ],
     moment: {
       caption:
@@ -181,11 +251,15 @@ export const DRIVERS: Driver[] = [
     flag: "🇮🇹",
     color: "#1ab89d",
     bio: "Hand-picked by Mercedes at 18, Antonelli was one of the most hyped rookies of the modern era. His start to the 2026 season has George Russell fighting hard for the top spot of the championship standings.",
-    stats: [
+    season: season(1, 340, 17, "2006"),
+    standing: 1,
+    points: 340,
+    results: results([18, 29, 25, 28, 31, 25, 0, 15, 8, 25, 15, 23, 25, 25, 10, 18, 20]),
+    career: [
       { label: "WDC", value: "0" },
-      { label: "Wins", value: "2" },
-      { label: "Poles", value: "2" },
-      { label: "Podiums", value: "6" },
+      { label: "Wins", value: "8" },
+      { label: "Poles", value: "6" },
+      { label: "Podiums", value: "17" },
     ],
     moment: {
       caption:
@@ -205,7 +279,11 @@ export const DRIVERS: Driver[] = [
     flag: "🇪🇸",
     color: "#33bb88",
     bio: "Two-time world champion, Le Mans and Indy 500 winner. His hunger for victory after 24 years at the limit is utterly undiminished.",
-    stats: [
+    season: season(17, 7, 17, "1981"),
+    standing: 17,
+    points: 7,
+    results: results([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 4, 0]),
+    career: [
       { label: "WDC", value: "2" },
       { label: "Wins", value: "32" },
       { label: "Poles", value: "22" },
@@ -229,7 +307,11 @@ export const DRIVERS: Driver[] = [
     flag: "🇨🇦",
     color: "#157050",
     bio: "Steadily matured into a reliable top-10 performer. Natural feel in wet conditions and on street circuits is consistently underrated.",
-    stats: [
+    season: season(21, 0, 17, "1998"),
+    standing: 21,
+    points: 0,
+    results: results([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    career: [
       { label: "WDC", value: "0" },
       { label: "Wins", value: "0" },
       { label: "Poles", value: "1" },
@@ -253,7 +335,11 @@ export const DRIVERS: Driver[] = [
     flag: "🇪🇸",
     color: "#3a82ea",
     bio: "Son of a World Rally champion, Sainz has forged his own identity through extraordinary adaptability. His arrival at Williams signals genuine ambition from Grove.",
-    stats: [
+    season: season(18, 7, 17, "1994"),
+    standing: 18,
+    points: 7,
+    results: results([0, 2, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]),
+    career: [
       { label: "WDC", value: "0" },
       { label: "Wins", value: "4" },
       { label: "Poles", value: "6" },
@@ -277,7 +363,11 @@ export const DRIVERS: Driver[] = [
     flag: "🇹🇭",
     color: "#0f4faa",
     bio: "Cast aside by Red Bull, Albon rebuilt methodically at Williams and is now the clear benchmark at Grove — the perfect teammate for Sainz.",
-    stats: [
+    season: season(19, 5, 17, "1996"),
+    standing: 19,
+    points: 5,
+    results: results([0, 0, 0, 1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    career: [
       { label: "WDC", value: "0" },
       { label: "Wins", value: "0" },
       { label: "Poles", value: "0" },
@@ -301,10 +391,14 @@ export const DRIVERS: Driver[] = [
     flag: "🇫🇷",
     color: "#33b8f0",
     bio: "One of the sport's great comeback stories. Demoted from Red Bull mid-2019, won a Grand Prix months later. Emotional, fast, fiercely proud.",
-    stats: [
+    season: season(10, 41, 17, "1996"),
+    standing: 10,
+    points: 41,
+    results: results([1, 8, 6, 1, 4, 6, 6, 0, 1, 0, 0, 2, 6, 0, 0, 0, 0]),
+    career: [
       { label: "WDC", value: "0" },
       { label: "Wins", value: "1" },
-      { label: "Poles", value: "0" },
+      { label: "Poles", value: "1" },
       { label: "Podiums", value: "5" },
     ],
     moment: {
@@ -325,7 +419,11 @@ export const DRIVERS: Driver[] = [
     flag: "🇦🇷",
     color: "#0079b0",
     bio: "Argentina's fastest in a generation. Colapinto turned heads with his Williams cameo in 2024 and earned his Alpine seat through sheer bravado and raw pace.",
-    stats: [
+    season: season(12, 27, 17, "2003"),
+    standing: 12,
+    points: 27,
+    results: results([0, 1, 0, 6, 8, 0, 1, 0, 2, 1, 0, 0, 2, 6, 0, 0, 0]),
+    career: [
       { label: "WDC", value: "0" },
       { label: "Wins", value: "0" },
       { label: "Poles", value: "0" },
@@ -349,7 +447,11 @@ export const DRIVERS: Driver[] = [
     flag: "🇫🇷",
     color: "#eef0f1",
     bio: "Terrier-like ability to fight for position. His 2021 Hungarian GP win — against the odds — remains one of the most unexpected results of the decade. Now leading Haas.",
-    stats: [
+    season: season(16, 7, 17, "1996"),
+    standing: 16,
+    points: 7,
+    results: results([0, 0, 1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0]),
+    career: [
       { label: "WDC", value: "0" },
       { label: "Wins", value: "1" },
       { label: "Poles", value: "0" },
@@ -373,7 +475,11 @@ export const DRIVERS: Driver[] = [
     flag: "🇬🇧",
     color: "#b0b4b6",
     bio: "The calmest teenager in the paddock. Bearman's Ferrari debut in Jeddah 2024 — scoring points immediately — was the most impressive one-off drive in years.",
-    stats: [
+    season: season(13, 23, 17, "2005"),
+    standing: 13,
+    points: 23,
+    results: results([6, 11, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 3]),
+    career: [
       { label: "WDC", value: "0" },
       { label: "Wins", value: "0" },
       { label: "Poles", value: "0" },
@@ -397,7 +503,11 @@ export const DRIVERS: Driver[] = [
     flag: "🇳🇿",
     color: "#88aaff",
     bio: "New Zealand's most exciting F1 export since Jones. Quick, combative, and completely fearless — Lawson punches above his weight wherever he races.",
-    stats: [
+    season: season(9, 75, 17, "2002"),
+    standing: 9,
+    points: 75,
+    results: results([0, 8, 2, 0, 6, 10, 4, 2, 9, 0, 4, 6, 0, 8, 0, 6, 10]),
+    career: [
       { label: "WDC", value: "0" },
       { label: "Wins", value: "0" },
       { label: "Poles", value: "0" },
@@ -413,7 +523,7 @@ export const DRIVERS: Driver[] = [
   {
     id: "lin",
     photoId: "arvidlindblad",
-    number: 45,
+    number: 41,
     name: "Arvid Lindblad",
     short: "LIN",
     team: "Racing Bulls",
@@ -421,7 +531,11 @@ export const DRIVERS: Driver[] = [
     flag: "🇬🇧",
     color: "#4470e0",
     bio: "The youngest driver on the 2026 grid. The British-Swedish sensation won multiple junior titles with remarkable consistency before earning his Racing Bulls seat.",
-    stats: [
+    season: season(11, 38, 17, "2007"),
+    standing: 11,
+    points: 38,
+    results: results([4, 0, 0, 0, 1, 8, 2, 1, 6, 2, 1, 0, 4, 2, 6, 1, 0]),
+    career: [
       { label: "WDC", value: "0" },
       { label: "Wins", value: "0" },
       { label: "Poles", value: "0" },
@@ -445,7 +559,11 @@ export const DRIVERS: Driver[] = [
     flag: "🇩🇪",
     color: "#ff5533",
     bio: "The irony of zero F1 podiums despite 200+ starts makes Hulkenberg's story unique. Now leading Audi's ambitious works project into F1's new era.",
-    stats: [
+    season: season(14, 13, 17, "1987"),
+    standing: 14,
+    points: 13,
+    results: results([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4, 0, 1, 0, 0, 6]),
+    career: [
       { label: "WDC", value: "0" },
       { label: "Wins", value: "0" },
       { label: "Poles", value: "1" },
@@ -469,7 +587,11 @@ export const DRIVERS: Driver[] = [
     flag: "🇧🇷",
     color: "#cc2200",
     bio: "The 2024 Formula 2 champion turned Audi factory driver. The Brazilian's composure and technical feedback skill are beyond his years — a future race winner.",
-    stats: [
+    season: season(15, 10, 17, "2004"),
+    standing: 15,
+    points: 10,
+    results: results([2, 0, 0, 0, 0, 0, 0, 0, 4, 4, 0, 0, 0, 0, 0, 0, 0]),
+    career: [
       { label: "WDC", value: "0" },
       { label: "Wins", value: "0" },
       { label: "Poles", value: "0" },
@@ -493,7 +615,11 @@ export const DRIVERS: Driver[] = [
     flag: "🇲🇽",
     color: "#c8c8cb",
     bio: "F1's greatest underdog story. A decade of midfield battles before Red Bull success. Now spearheading Cadillac's bold entry into Formula 1 alongside Bottas.",
-    stats: [
+    season: season(23, 0, 17, "1990"),
+    standing: 23,
+    points: 0,
+    results: results([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    career: [
       { label: "WDC", value: "0" },
       { label: "Wins", value: "6" },
       { label: "Poles", value: "3" },
@@ -517,7 +643,11 @@ export const DRIVERS: Driver[] = [
     flag: "🇫🇮",
     color: "#7a7a7d",
     bio: "Ten years at the top is not an accident. Technically precise and a genuine team player — now bringing his experience to Cadillac's maiden F1 season.",
-    stats: [
+    season: season(22, 0, 17, "1989"),
+    standing: 22,
+    points: 0,
+    results: results([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    career: [
       { label: "WDC", value: "0" },
       { label: "Wins", value: "10" },
       { label: "Poles", value: "20" },

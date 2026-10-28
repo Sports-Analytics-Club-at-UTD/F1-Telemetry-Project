@@ -1,7 +1,9 @@
 from fastapi import APIRouter, HTTPException, Query
 from app.core.state import replay_service, telemetry_service
+from app.services.telemetry_service import SessionDataUnavailable
 from app.models.schemas import SessionLoadRequest
 import numpy as np
+from typing import Optional
 
 # session.py
 
@@ -37,7 +39,9 @@ async def load_session(payload: SessionLoadRequest):
 
         replay_service.set_total_frames(data.get("total_frames", 0))
         return convert_native({"status": "loaded", **data})
-    
+
+    except SessionDataUnavailable as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
@@ -57,6 +61,19 @@ async def ref_lap_profile(
             num_samples=num_samples,
         )
         return convert_native({"status": "ok", **data})
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@router.get("/weekend")
+async def weekend(
+    year: int = Query(..., ge=2018, le=2100),
+    round_number: Optional[int] = Query(None, ge=1, le=30),
+):
+    try:
+        return telemetry_service.get_weekend(year, round_number)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 

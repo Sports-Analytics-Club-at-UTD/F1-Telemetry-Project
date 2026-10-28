@@ -1,50 +1,40 @@
 "use client";
 
-import { PANEL, BORDER, H2 } from "@/components/layout";
+import { MONO_LABEL, PANEL_COPY } from "@/components/layout";
 import { DEVELOPMENTS, TEAM_DETAILS } from "@/data/constructors/standings";
 import { TeamLogo } from "@/components/constructors/shared/TeamLogo";
 
 /* ==================== Developments ==================== */
 export function Developments() {
   return (
-    <div className={PANEL}>
-      <div className="flex items-center gap-3 mb-4">
-        <div className="h-[2px] w-5 bg-lav" />
-        <h2 className={H2}>Recent Developments</h2>
-      </div>
-      <div className="flex flex-col gap-3">
-        {DEVELOPMENTS.map((d) => {
-          const teamName = Object.keys(TEAM_DETAILS).find((k) => k.includes(d.team)) ?? "";
-          const teamClr = TEAM_DETAILS[teamName]?.color ?? "var(--color-slate)";
-          return (
-            <div
-              key={d.title}
-              className="rounded-lg p-4 border-l-[3px]"
-              style={{ background: "var(--color-surface-80)", borderLeftColor: teamClr }}
-            >
-              <div className="flex justify-between items-start mb-2">
-                <div className="flex items-center gap-2">
-                  <TeamLogo name={teamName} color={teamClr} size={16} invert={false} />
-                  <h3 className="font-zen-dots text-[13px] text-white font-normal">{d.title}</h3>
-                </div>
-                <span
-                  className="font-alumni-sans text-[11px] px-2 py-0.5 rounded ml-3 whitespace-nowrap"
-                  style={{
-                    background: `${teamClr}18`,
-                    color: teamClr,
-                    border: `1px solid ${teamClr}44`,
-                  }}
-                >
-                  {d.team}
-                </span>
-              </div>
-              <p className="font-alumni-sans text-[13px] text-lav mb-2">{d.body}</p>
-              <p className="font-alumni-sans text-[11px] text-slate">Introduced: {d.race}</p>
+    <div className="grid grid-cols-3 gap-px overflow-hidden rounded-[10px] border border-line bg-line">
+      {DEVELOPMENTS.map((d, i) => {
+        const teamName = Object.keys(TEAM_DETAILS).find((k) => k.includes(d.team)) ?? "";
+        const color = TEAM_DETAILS[teamName]?.color ?? "var(--color-mute)";
+        return (
+          <div
+            key={d.title}
+            className="relative flex flex-col gap-4 bg-carbon-2 p-6 animate-fade-up motion-reduce:animate-none"
+            style={{ animationDelay: `${i * 60}ms` }}
+          >
+            <span className="absolute inset-x-0 top-0 h-[2px]" style={{ background: color }} />
+            <div className="flex items-center justify-between gap-3">
+              <span
+                className="flex items-center gap-2 font-plex-mono text-[11px] font-semibold uppercase tracking-[0.18em]"
+                style={{ color }}
+              >
+                <TeamLogo name={teamName} color={color} size={16} />
+                {d.team}
+              </span>
+              <span className={MONO_LABEL}>{d.race}</span>
             </div>
-          );
-        })}
-      </div>
-      <div className={BORDER} />
+            <h3 className="font-chakra-petch text-[24px] font-bold uppercase italic leading-tight text-paper">
+              {d.title}
+            </h3>
+            <p className={PANEL_COPY}>{d.body}</p>
+          </div>
+        );
+      })}
     </div>
   );
 }

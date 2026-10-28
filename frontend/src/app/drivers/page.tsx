@@ -2,67 +2,22 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import DRSSweep from "@/components/shared/DRSSweep";
-import { PAGE } from "@/components/layout";
-import { Intro } from "@/components/drivers/Intro";
-import { DriverGrid } from "@/components/drivers/DriverGrid";
-import { DRIVERS } from "@/data/drivers/drivers";
-import type { Driver } from "@/data/drivers/types";
+import { PAGE, INNER } from "@/components/layout";
+import { PageHero } from "@/components/shared/PageHero";
+import { DRIVER_COLS, DriverGrid } from "@/components/drivers/DriverGrid";
+import { ACADEMY_DRIVERS } from "@/data/drivers/academy";
+import { useLiveDrivers } from "@/lib/useLiveDrivers";
+import type { Driver, Series } from "@/data/drivers/types";
 
-/* ==================== Drivers Page Content ==================== */
-function DriversPageContent() {
-  const searchParams = useSearchParams();
-  const [selectedId, setSelectedId] = useState<string | null>(searchParams.get("open"));
-  const [search, setSearch] = useState("");
+const TABS: { id: Series; label: string; watermark: string }[] = [
+  { id: "f1", label: "Formula 1", watermark: "Drivers" },
+  { id: "f1academy", label: "F1 Academy", watermark: "Academy" },
+];
+const byStanding = (a: Driver, b: Driver) => a.standing - b.standing;
 
-  useEffect(() => {
-    if (!searchParams.get("open")) return;
-    const timer = setTimeout(() => {
-      document
-        .querySelector("[data-driver-drawer]")
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 150);
-    return () => clearTimeout(timer);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const filtered = useMemo(
-    () =>
-      DRIVERS.filter(
-        (d) =>
-          d.name.toLowerCase().includes(search.toLowerCase()) ||
-          d.team.toLowerCase().includes(search.toLowerCase()) ||
-          d.nationality.toLowerCase().includes(search.toLowerCase()),
-      ).sort((a, b) => b.eloRating - a.eloRating),
-    [search],
-  );
-
-  const selectedDriver = DRIVERS.find((d) => d.id === selectedId) ?? null;
-  const rows: Driver[][] = [];
-  for (let i = 0; i < filtered.length; i += 5) rows.push(filtered.slice(i, i + 5));
-  const selectedRowIdx = selectedDriver
-    ? Math.floor(filtered.findIndex((d) => d.id === selectedId) / 5)
-    : -1;
-
-  return (
-    <main className={PAGE}>
-      <DRSSweep delay={80} />
-      <Intro
-        search={search}
-        onSearchChange={(value) => {
-          setSearch(value);
-          setSelectedId(null);
-        }}
-      />
-      <DriverGrid
-        rows={rows}
-        selectedId={selectedId}
-        selectedDriver={selectedDriver}
-        selectedRowIdx={selectedRowIdx}
-        onSelectDriver={(id) => setSelectedId((prev) => (prev === id ? null : id))}
-        onCloseDetail={() => setSelectedId(null)}
-      />
-    </main>
-  );
+function initialSeries(param: string | null, openId: string | null): Series {
+  if (param === "f1" || param === "f1academy") return param;
+  return ACADEMY_DRIVERS.some((d) => d.id === openId) ? "f1academy" : "f1";
 }
 
 /* ==================== Drivers Page ==================== */
@@ -71,5 +26,55 @@ export default function DriversPage() {
     <Suspense fallback={null}>
       <DriversPageContent />
     </Suspense>
+  );
+}
+
+/* ==================== Drivers Page Content ==================== */
+function DriversPageContent() {
+  const searchParams = useSearchParams();
+  const [series, setSeries] = useState<Series>(() =>
+    initialSeries(searchParams.get("series"), searchParams.get("open")),
+  );
+  const [selectedId, setSelectedId] = useState<string | null>(searchParams.get("open"));
+  const { drivers: f1Drivers } = useLiveDrivers();
+  const roster = series === "f1" ? f1Drivers : ACADEMY_DRIVERS;
+
+  useEffect(() => {
+    if (!searchParams.get("open")) return;
+    const timer = setTimeout(() => {
+      document.querySelector("[data-row-drawer]")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 150);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const sorted = useMemo(() => [...roster].sort(byStanding), [roster]);
+  const rows: Driver[][] = [];
+  for (let i = 0; i < sorted.length; i += DRIVER_COLS) rows.push(sorted.slice(i, i + DRIVER_COLS));
+  const selectedDriver = roster.find((d) => d.id === selectedId) ?? null;
+  const selectedRowIdx = selectedDriver ? Math.floor(sorted.findIndex((d) => d.id === selectedId) / DRIVER_COLS) : -1;
+
+  return (
+    <main className={PAGE}>
+      <PageHero
+        title="Drivers"
+        tabs={TABS}
+        active={series}
+        onChange={(value) => {
+          setSeries(value);
+          setSelectedId(null);
+        }}
+      />
+      <div className={INNER}>
+        <DriverGrid
+          series={series}
+          rows={rows}
+          selectedId={selectedId}
+          selectedDriver={selectedDriver}
+          selectedRowIdx={selectedRowIdx}
+          onSelectDriver={(id) => setSelectedId((prev) => (prev === id ? null : id))}
+          onCloseDetail={() => setSelectedId(null)}
+        />
+      </div>
+    </main>
   );
 }

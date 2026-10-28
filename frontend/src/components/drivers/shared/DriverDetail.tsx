@@ -1,243 +1,245 @@
 "use client";
 
-import { getPhotoAsset, getMomentAsset } from "@/components/drivers/shared/assets";
-import type { Driver } from "@/data/drivers/types";
+import { Fragment } from "react";
+import { X } from "lucide-react";
+import { getMomentAsset, personaBackdrop } from "@/components/drivers/shared/assets";
+import { DriverPortrait } from "@/components/drivers/shared/DriverPortrait";
+import { DRIVERS as ELO_ROWS } from "@/data/elo/drivers";
+import { MONO_LABEL, PANEL_COPY } from "@/components/layout";
+import { StatGrid, type Stat } from "@/components/shared/StatGrid";
+import type { Driver, Series } from "@/data/drivers/types";
+
+const CELL = "bg-carbon-2 p-6 flex flex-col gap-4";
 
 /* ==================== Driver Detail ==================== */
-export function DriverDetail({ driver, onClose }: { driver: Driver; onClose: () => void }) {
-  const momentUrl = getMomentAsset(driver.photoId);
-  const photoUrl = getPhotoAsset(driver.photoId);
-
+export function DriverDetail({ driver, series, onClose }: { driver: Driver; series: Series; onClose: () => void }) {
   return (
     <div
-      className="col-span-5 rounded-xl overflow-hidden border"
-      style={{
-        background: "linear-gradient(135deg,var(--color-panel) 0%,var(--color-card) 100%)",
-        borderColor: `${driver.color}55`,
-      }}
+      key={driver.id}
+      className="rounded-[10px] overflow-hidden border bg-carbon-2 animate-fade-in motion-reduce:animate-none"
+      style={{ borderColor: `color-mix(in srgb,${driver.color} 35%,var(--color-line))` }}
     >
       {/* ==================== Header ==================== */}
       <div
-        className="relative flex items-center justify-between px-6 py-5 tire-texture border-b overflow-hidden"
+        className="relative flex items-center justify-between gap-6 px-6 py-5 border-b border-line"
         style={{
-          background: `linear-gradient(105deg,${driver.color}22 0%,${driver.color}08 100%)`,
-          borderBottomColor: "var(--color-steel-12)",
+          background: `linear-gradient(90deg,color-mix(in srgb,${driver.color} 16%,var(--color-carbon-2)) 0%,var(--color-carbon-2) 62%)`,
         }}
       >
-        <div className="absolute inset-0 diag-stripes opacity-40" />
-        <div className="relative flex items-center gap-5">
-          {/* ==================== Driver Photo In Header ==================== */}
+        <div className="absolute inset-0 film-grain opacity-[0.05] mix-blend-overlay pointer-events-none" />
+        <div className="relative flex items-center gap-5 min-w-0">
           <div
-            className="w-16 h-16 rounded-xl overflow-hidden shrink-0"
-            style={{
-              background: `${driver.color}22`,
-              border: `2px solid ${driver.color}`,
-              boxShadow: `0 0 24px ${driver.color}44`,
-            }}
+            className="w-[72px] h-[96px] rounded-[6px] overflow-hidden shrink-0 border border-line"
+            style={{ background: personaBackdrop(driver.color) }}
           >
-            {photoUrl ? (
-              <img
-                src={photoUrl}
-                alt={driver.name}
-                className="w-full h-full object-cover object-top"
-              />
-            ) : (
-              <div
-                className="w-full h-full flex items-center justify-center font-zen-dots text-2xl"
-                style={{ color: driver.color }}
-              >
-                {driver.number}
-              </div>
-            )}
+            <DriverPortrait driver={driver} series={series} className="w-full h-full" />
           </div>
-          <div>
-            <h2 className="font-zen-dots text-2xl text-white font-normal leading-none">
+          <div className="min-w-0">
+            <h2 className="font-chakra-petch font-bold italic uppercase text-[40px] leading-[0.95] tracking-[-0.015em] text-paper truncate">
               {driver.name}
             </h2>
-            <p className="font-alumni-sans text-[15px] mt-1" style={{ color: driver.color }}>
-              {driver.team}
+            <p className="mt-2 font-plex-mono text-[11px] uppercase tracking-[0.16em] text-mute">
+              {driver.nationality}
+              {driver.backer && <> · Supported by {driver.backer}</>}
             </p>
-          </div>
-          <div
-            className="ml-4 flex items-center gap-2 rounded-lg px-3 py-1.5"
-            style={{
-              background: "var(--color-black-30)",
-              border: "1px solid var(--color-steel-20)",
-            }}
-          >
-            <span className="text-xl">{driver.flag}</span>
-            <span className="font-alumni-sans text-[13px] text-lav">{driver.nationality}</span>
           </div>
         </div>
         <button
+          type="button"
           onClick={onClose}
-          className="relative w-8 h-8 rounded-full flex items-center justify-center text-lav font-alumni-sans text-xl cursor-pointer"
-          style={{
-            border: "1px solid var(--color-steel-25)",
-            background: "transparent",
-          }}
+          aria-label="Close"
+          className="relative w-9 h-9 shrink-0 flex items-center justify-center border border-line text-mute cursor-pointer transition-colors duration-300 hover:text-paper hover:border-line-2"
         >
-          ×
+          <X size={16} strokeWidth={1.75} />
         </button>
       </div>
 
-      {/* ==================== Body 3 Columns ==================== */}
-      <div className="grid grid-cols-3 divide-x divide-[var(--color-steel-08)]">
-        {/* ==================== Bio Stats ==================== */}
-        <div className="p-5 flex flex-col gap-5 border-r border-steel-12">
+      {/* ==================== Body ==================== */}
+      <div className="grid grid-cols-3 gap-px bg-line">
+        {/* ==================== Bio + Season + Career ==================== */}
+        <div className={`${CELL} gap-6`}>
           <div>
-            <h3
-              className="font-zen-dots text-[12px] font-normal mb-2"
-              style={{ color: driver.color }}
-            >
-              ◆ Biography
-            </h3>
-            <p className="font-alumni-sans text-[16px] text-lav leading-relaxed">{driver.bio}</p>
+            <h3 className={`${MONO_LABEL} mb-3`}>Biography</h3>
+            <p className={PANEL_COPY}>{driver.bio}</p>
           </div>
-          <div>
-            <h3
-              className="font-zen-dots text-[12px] font-normal mb-3"
-              style={{ color: driver.color }}
-            >
-              ◆ Career Stats
-            </h3>
-            <div className="grid grid-cols-2 gap-2">
-              {driver.stats.map((s) => (
-                <div
-                  key={s.label}
-                  className="rounded-lg p-3 text-center"
-                  style={{
-                    background: `${driver.color}0f`,
-                    border: `1px solid ${driver.color}22`,
-                  }}
-                >
-                  <p
-                    className="font-alumni-sans-inline text-[22px] leading-none mb-0.5"
-                    style={{ color: driver.color }}
-                  >
-                    {s.value}
-                  </p>
-                  <p className="font-alumni-sans text-[10px] text-slate uppercase tracking-wide">
-                    {s.label}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
+          <StatGrid title="2026 Season" stats={driver.season} />
+          <StatGrid title={series === "f1" ? "Career" : "F1 Academy Career"} stats={driver.career} />
         </div>
 
-        {/* ==================== The Moment ==================== */}
-        <div className="p-5 flex flex-col gap-4 border-r border-steel-12">
-          <h3 className="font-zen-dots text-[12px] font-normal text-steel">◆ The Moment</h3>
-          <div
-            className="w-full rounded-xl overflow-hidden relative"
-            style={{
-              aspectRatio: "16/9",
-              background: `linear-gradient(135deg,${driver.color}18 0%,rgba(8,10,11,0.8) 100%)`,
-              border: `1px solid ${driver.color}33`,
-            }}
-          >
-            {momentUrl ? (
-              <img
-                src={momentUrl}
-                alt="key moment"
-                className="absolute inset-0 w-full h-full object-cover"
+        <ResultsPanel driver={driver} series={series} />
+        <ChampionshipPanel driver={driver} series={series} />
+
+        {/* ==================== F1 Second Row ==================== */}
+        {driver.eloRating !== undefined && <EloPanel driver={driver} eloRating={driver.eloRating} />}
+        {driver.moment && (
+          <>
+            <MomentImage driver={driver} year={driver.moment.year} />
+            <MomentStory driver={driver} caption={driver.moment.caption} />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ==================== Points Chart ==================== */
+function ResultsPanel({ driver, series }: { driver: Driver; series: Series }) {
+  const results = driver.results;
+  const max = Math.max(25, ...results.map((r) => r.points ?? 0));
+  const run = results.filter((r): r is (typeof results)[number] & { points: number } => r.points !== null);
+  const best = run.reduce((a, b) => (b.points > a.points ? b : a), run[0]);
+  const summary: Stat[] = [
+    { label: "Best Round", value: best ? `${best.points} PTS` : "–", note: best?.name },
+    {
+      label: "Average",
+      value: run.length ? (run.reduce((n, r) => n + r.points, 0) / run.length).toFixed(1) : "–",
+    },
+    { label: "Scoring", value: `${run.filter((r) => r.points > 0).length} / ${run.length}` },
+    { label: series === "f1" ? "Rounds" : "Races", value: `${run.length} / ${results.length}` },
+  ];
+
+  return (
+    <div className={CELL}>
+      <h3 className={MONO_LABEL}>
+        {(series === "f1"
+          ? ["Points per Grand Prix weekend"]
+          : ["Points per race", "RG reverse grid", "FR feature", "OR opening"]
+        ).map((part, i) => (
+          <Fragment key={part}>
+            {i > 0 && " "}
+            <span className="whitespace-nowrap">
+              {i > 0 && "· "}
+              {part}
+            </span>
+          </Fragment>
+        ))}
+      </h3>
+      <div className="flex-1 min-h-[200px] flex items-end gap-1 border-b border-line pb-px">
+        {results.map((r, i) => (
+          <div key={r.round} className="flex-1 h-full flex flex-col items-center gap-1.5">
+            <span className="font-plex-mono text-[10px] leading-none text-mute mt-auto">{r.points ?? "–"}</span>
+            <div className="w-full flex-1 min-h-0 flex items-end">
+              <div
+                className="w-full origin-bottom animate-[bar-rise_0.8s_cubic-bezier(0.16,1,0.3,1)_both] motion-reduce:animate-none"
+                style={{
+                  height: r.points === null ? 1 : `${Math.max(1.5, (r.points / max) * 100)}%`,
+                  background: r.points === null ? "var(--color-line-2)" : driver.color,
+                  animationDelay: `${i * 25}ms`,
+                }}
               />
-            ) : (
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-1 -mt-2">
+        {results.map((r) => (
+          <span
+            key={r.round}
+            className="flex-1 font-plex-mono text-[8px] uppercase leading-tight text-mute text-center"
+          >
+            {r.round.split(" ")[0]}
+            {r.round.includes(" ") && (
               <>
-                <div className="absolute inset-0 carbon-hex" />
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5">
-                  <span
-                    className="font-zen-dots text-[56px] leading-none"
-                    style={{ color: `${driver.color}30` }}
-                  >
-                    {driver.number}
-                  </span>
-                  <p className="font-alumni-sans text-[10px] text-slate text-center px-4">
-                    Add image: src/assets/driverbio_moments/{driver.id}.jpg
-                  </p>
-                </div>
+                <br />
+                {r.round.split(" ")[1]}
               </>
             )}
-            <div
-              className="absolute top-3 right-3 font-zen-dots text-xs px-2 py-0.5 rounded"
-              style={{
-                background: `${driver.color}55`,
-                border: `1px solid ${driver.color}77`,
-                color: "#fff",
-              }}
-            >
-              {driver.moment.year}
-            </div>
-          </div>
-          <div
-            className="rounded-lg p-4 border-l-[3px] overflow-y-auto"
-            style={{
-              background: "var(--color-surface-80)",
-              borderLeftColor: driver.color,
-              maxHeight: 160,
-            }}
-          >
-            <p className="font-alumni-sans text-[13px] text-[#d1d5dc] leading-relaxed italic">
-              "{driver.moment.caption}"
-            </p>
-          </div>
-        </div>
-
-        {/* ==================== ELO Rating ==================== */}
-        <div className="p-5 flex flex-col gap-4">
-          <h3 className="font-zen-dots text-[12px] font-normal text-lav">◆ ELO Rating</h3>
-          <div
-            className="rounded-xl p-5 text-center"
-            style={{
-              background: `${driver.color}0f`,
-              border: `1px solid ${driver.color}33`,
-            }}
-          >
-            <p className="font-alumni-sans text-[10px] text-slate uppercase tracking-[2px] mb-1">
-              Career Rating
-            </p>
-            <p
-              className="font-alumni-sans-inline text-[48px] leading-none mb-1.5"
-              style={{
-                color: driver.color,
-                textShadow: `0 0 30px ${driver.color}55`,
-              }}
-            >
-              {driver.eloRating.toFixed(1)}
-            </p>
-            <p className="font-alumni-sans text-[12px] text-slate">
-              Based on all career races since 1994
-            </p>
-          </div>
-          <div
-            className="rounded-lg p-4"
-            style={{
-              background: "rgba(28,33,36,0.7)",
-              border: "1px solid var(--color-steel-12)",
-            }}
-          >
-            <p className="font-alumni-sans text-[11px] text-slate uppercase tracking-wide mb-2">
-              How it's calculated
-            </p>
-            <p className="font-alumni-sans text-[12px] text-lav leading-relaxed">
-              Each race updates this driver's rating by{" "}
-              <span
-                style={{
-                  color: driver.color,
-                  fontFamily: "'Zen Dots', sans-serif",
-                  fontSize: 11,
-                }}
-              >
-                K × (S − E)
-              </span>
-              , where K weights the importance of the race by championship standings pressure, S is
-              the fraction of the field beaten, and E is the expected score based on relative
-              ratings entering the race.
-            </p>
-          </div>
-        </div>
+          </span>
+        ))}
       </div>
+      <StatGrid title="Season Form" stats={summary} />
+    </div>
+  );
+}
+
+/* ==================== Championship ==================== */
+function ChampionshipPanel({ driver, series }: { driver: Driver; series: Series }) {
+  return (
+    <div className={CELL}>
+      <h3 className={MONO_LABEL}>Championship</h3>
+      <div>
+        <p className="font-chakra-petch font-bold italic text-[64px] leading-none tracking-[-0.02em] text-paper">
+          {driver.points}
+          <span className="ml-2 font-plex-mono not-italic font-normal text-[14px] tracking-[0.16em] text-mute">
+            PTS
+          </span>
+        </p>
+        <p className="mt-2 font-plex-mono text-[11px] uppercase tracking-[0.16em] text-mute">
+          P{driver.standing} in the drivers&apos; standings
+        </p>
+      </div>
+      <div className="mt-auto border-t border-line pt-4">
+        <p className={`${MONO_LABEL} mb-2`}>Car #{driver.number}</p>
+        <p className={`${PANEL_COPY} text-[13px]`}>
+          Races for <span className="text-paper">{driver.team}</span>
+          {driver.backer && (
+            <>
+              {" "}
+              in a livery supported by <span className="text-paper">{driver.backer}</span>
+            </>
+          )}
+          .{" "}
+          {series === "f1"
+            ? "The 2026 title is decided over 23 Grands Prix and 6 Sprints."
+            : "F1 Academy fields 18 identical cars across six teams, with the title decided over 14 races."}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* ==================== ELO Rating ==================== */
+function EloPanel({ driver, eloRating }: { driver: Driver; eloRating: number }) {
+  const row = ELO_ROWS.find((r) => r.short === driver.short);
+
+  return (
+    <div className={CELL}>
+      <h3 className={MONO_LABEL}>ELO Rating</h3>
+      <div>
+        <p className="font-chakra-petch font-bold italic text-[64px] leading-none tracking-[-0.02em] text-paper">
+          {eloRating.toFixed(1)}
+        </p>
+        {row && (
+          <p className="mt-2 font-plex-mono text-[11px] uppercase tracking-[0.16em] text-mute">
+            P{row.rank} of {ELO_ROWS.length} on the grid
+          </p>
+        )}
+      </div>
+      <p className="mt-auto font-plex-mono text-[10px] uppercase tracking-[0.12em] leading-relaxed text-mute">
+        Career rating · all races since 1994
+      </p>
+    </div>
+  );
+}
+
+/* ==================== The Moment ==================== */
+function MomentImage({ driver, year }: { driver: Driver; year: string }) {
+  const momentUrl = getMomentAsset(driver.photoId);
+
+  return (
+    <div className={CELL}>
+      <h3 className={MONO_LABEL}>The Moment · {year}</h3>
+      <div className="relative flex-1 min-h-[220px] w-full rounded-[6px] overflow-hidden border border-line bg-carbon">
+        {momentUrl && (
+          <img
+            src={momentUrl}
+            alt="key moment"
+            className="absolute inset-0 w-full h-full object-cover"
+            onError={(e) => (e.currentTarget.style.display = "none")}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function MomentStory({ driver, caption }: { driver: Driver; caption: string }) {
+  return (
+    <div className={CELL}>
+      <h3 className={MONO_LABEL}>The Story</h3>
+      <p className={`${PANEL_COPY} pl-4 border-l-2`} style={{ borderLeftColor: driver.color }}>
+        {caption}
+      </p>
     </div>
   );
 }

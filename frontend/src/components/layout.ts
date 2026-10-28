@@ -107,3 +107,7 @@ export const FINE = "font-alumni-sans text-[11px] text-lav";
 export const NUM_LG = "font-alumni-sans-inline text-[52px] leading-none";
 export const NUM_MD = "font-alumni-sans-inline text-[36px] leading-none";
 export const EGG = "font-alumni-sans text-egg";
+
+/* ==================== Detail Panels ==================== */
+export const MONO_LABEL = "font-plex-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-mute";
+export const PANEL_COPY = "font-chakra-petch text-[15px] leading-[1.65] text-[#c8c8cf]";

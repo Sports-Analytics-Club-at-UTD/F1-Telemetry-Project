@@ -1,66 +1,51 @@
 "use client";
 
-import { PANEL, BORDER, H2, SLATE } from "@/components/layout";
-import { FEATURE_IMPORTANCE, CATEGORY_COLORS } from "@/data/formulytics/page";
+import { Panel } from "@/components/formulytics/shared/Panel";
+import { SLATE } from "@/components/layout";
+import { CATEGORY_COLORS, FEATURE_IMPORTANCE } from "@/data/formulytics/page";
 
 /* ==================== Feature Importance ==================== */
 export function FeatureImportance() {
   return (
-    <div className={PANEL}>
-      <div className="flex items-center gap-3 mb-5">
-        <div className="h-[2px] w-5 bg-steel" />
-        <h2 className={H2}>Feature Importance</h2>
-      </div>
-      <div className="flex flex-col gap-2">
-        {FEATURE_IMPORTANCE.map((f, i) => (
-          <div key={f.feature} className="flex items-center gap-3">
-            <span className="font-zen-dots text-[10px] text-slate w-5 text-right shrink-0">
-              {i + 1}
-            </span>
-            <div className="flex-1 min-w-0">
-              <div className="flex justify-between mb-1">
-                <span className="font-alumni-sans text-[12px] text-[#d1d5dc] truncate">
-                  {f.feature}
-                </span>
-                <span className="font-alumni-sans text-[12px] text-white ml-2 shrink-0">
-                  {f.importance}%
-                </span>
+    <Panel title="Feature importance" delay={140}>
+      <div className="flex flex-col gap-4">
+        {FEATURE_IMPORTANCE.map((f, i) => {
+          const color = CATEGORY_COLORS[f.category] ?? SLATE;
+          return (
+            <div key={f.feature} className="grid grid-cols-[24px_1fr_auto] items-center gap-3">
+              <span className="font-plex-mono text-[11px] tabular-nums text-mute">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <div className="min-w-0">
+                <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                  <span className="truncate font-chakra-petch text-[15px] font-semibold text-paper">{f.feature}</span>
+                  <span className="shrink-0 font-plex-mono text-[12px] tabular-nums text-paper">{f.importance}%</span>
+                </div>
+                <div className="h-[3px] w-full bg-line">
+                  <div
+                    className="h-full origin-left animate-[bar-grow_0.9s_cubic-bezier(0.16,1,0.3,1)_both] motion-reduce:animate-none"
+                    style={{ width: `${f.importance}%`, background: color, animationDelay: `${200 + i * 45}ms` }}
+                  />
+                </div>
               </div>
-              <div className="bg-steel-08 rounded-full h-1">
-                <div
-                  className="h-1 rounded-full"
-                  style={{
-                    width: `${f.importance}%`,
-                    background: CATEGORY_COLORS[f.category] ?? SLATE,
-                  }}
-                />
-              </div>
+              <span className="font-plex-mono text-[10px] uppercase tracking-[0.14em]" style={{ color }}>
+                {f.category}
+              </span>
             </div>
-            <span
-              className="font-alumni-sans text-[10px] rounded px-1.5 py-0.5 shrink-0 capitalize"
-              style={{
-                background: `${CATEGORY_COLORS[f.category] ?? SLATE}18`,
-                color: CATEGORY_COLORS[f.category] ?? SLATE,
-                border: `1px solid ${CATEGORY_COLORS[f.category] ?? SLATE}33`,
-              }}
-            >
-              {f.category}
-            </span>
-          </div>
-        ))}
+          );
+        })}
       </div>
-      <div className="mt-3 flex gap-2 flex-wrap">
+      <div className="mt-6 flex flex-wrap gap-4 border-t border-line pt-4">
         {Object.entries(CATEGORY_COLORS).map(([cat, clr]) => (
           <span
             key={cat}
-            className="font-alumni-sans text-[10px] rounded-full px-2 py-0.5 capitalize"
-            style={{ background: `${clr}15`, color: clr, border: `1px solid ${clr}30` }}
+            className="flex items-center gap-2 font-plex-mono text-[10px] uppercase tracking-[0.14em] text-mute"
           >
+            <span className="h-2 w-3" style={{ background: clr }} />
             {cat}
           </span>
         ))}
       </div>
-      <div className={BORDER} />
-    </div>
+    </Panel>
   );
 }

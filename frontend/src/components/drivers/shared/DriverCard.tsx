@@ -1,125 +1,120 @@
 "use client";
 
-import { useState } from "react";
-import { getPhotoAsset } from "@/components/drivers/shared/assets";
-import type { Driver } from "@/data/drivers/types";
+import { personaBackdrop, personaHoverLight } from "@/components/drivers/shared/assets";
+import { DriverPortrait } from "@/components/drivers/shared/DriverPortrait";
+import type { Driver, Series } from "@/data/drivers/types";
+
+const EASE = "cubic-bezier(0.16,1,0.3,1)";
 
 /* ==================== Driver Card ==================== */
 export function DriverCard({
   driver,
+  series,
+  index,
   selected,
   onClick,
 }: {
   driver: Driver;
+  series: Series;
+  index: number;
   selected: boolean;
   onClick: () => void;
 }) {
-  const [hov, setHov] = useState(false);
-  const photoUrl = getPhotoAsset(driver.photoId);
+  const [first, ...rest] = driver.name.split(" ");
 
   return (
-    <div
+    <button
+      type="button"
       onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      className="relative rounded-xl cursor-pointer overflow-hidden transition-all duration-200"
+      className="group relative block w-full text-left rounded-[10px] cursor-pointer animate-fade-up motion-reduce:animate-none hover:-translate-y-[3px] hover:shadow-[0_14px_32px_rgba(0,0,0,0.5)]"
       style={{
-        background: "var(--color-card)",
-        border: `1px solid ${selected ? driver.color : hov ? "var(--color-steel-35)" : "var(--color-steel-12)"}`,
-        transform: selected ? "translateY(-4px)" : hov ? "translateY(-2px)" : "none",
-        boxShadow: selected
-          ? `0 10px 30px ${driver.color}44`
-          : hov
-            ? `0 4px 16px var(--color-steel-12)`
-            : "none",
+        aspectRatio: "3/4.3",
+        animationDelay: `${index * 35}ms`,
+        transition: `translate 0.5s ${EASE}, box-shadow 0.5s ${EASE}`,
       }}
     >
-      {/* ==================== Team Colour Stripe ==================== */}
+      {/* ==================== Clipped Surface ==================== */}
       <div
-        className="h-[5px] w-full tire-texture"
-        style={{ background: selected ? driver.color : `${driver.color}88` }}
-      />
-
-      <div className="p-4">
-        <div className="flex justify-between items-start mb-3">
-          <span
-            className="font-zen-dots text-[32px] leading-none"
-            style={{ color: selected ? driver.color : `${driver.color}55` }}
-          >
-            {driver.number}
-          </span>
-          <span className="text-xl">{driver.flag}</span>
-        </div>
-
-        {/* ==================== Driver Photo ==================== */}
+        className="absolute inset-0 rounded-[10px] overflow-hidden isolate"
+        style={{ background: personaBackdrop(driver.color), clipPath: "inset(0 round 10px)" }}
+      >
+        {/* ==================== Hover Light ==================== */}
         <div
-          className="w-full rounded-lg mb-2 overflow-hidden"
+          className="absolute inset-0 -z-10 opacity-0 group-hover:opacity-60 pointer-events-none"
           style={{
-            aspectRatio: "3/4",
-            background: `${driver.color}10`,
-            border: `1px solid ${driver.color}20`,
+            background: personaHoverLight(driver.color),
+            opacity: selected ? 0.6 : undefined,
+            transition: `opacity 0.7s ${EASE}`,
           }}
-        >
-          {photoUrl ? (
-            <img
-              src={photoUrl}
-              alt={driver.name}
-              className="w-full h-full object-cover"
-              style={{ objectPosition: "center 10%" }}
-              onError={(e) => (e.currentTarget.style.display = "none")}
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <span className="font-zen-dots text-[36px]" style={{ color: `${driver.color}40` }}>
-                {driver.short}
+        />
+
+        {/* ==================== Persona Portrait ==================== */}
+        <DriverPortrait
+          driver={driver}
+          series={series}
+          className="absolute inset-0 w-full h-full -z-10 group-hover:scale-[1.035]"
+          style={{ transition: `scale 0.9s ${EASE}` }}
+        />
+
+        {/* ==================== Shade + Grain ==================== */}
+        <div
+          className="absolute inset-0 -z-10 pointer-events-none"
+          style={{
+            background: "linear-gradient(180deg,transparent 32%,rgba(8,8,10,0.74) 64%,rgba(8,8,10,0.97) 100%)",
+          }}
+        />
+        <div className="absolute inset-0 film-grain opacity-[0.07] mix-blend-overlay pointer-events-none" />
+
+        {/* ==================== Team Line ==================== */}
+        <div
+          className="absolute top-0 inset-x-0 h-[2px] origin-left scale-x-[0.18] group-hover:scale-x-100"
+          style={{
+            background: driver.color,
+            scale: selected ? "1 1" : undefined,
+            transition: `scale 0.6s ${EASE}`,
+          }}
+        />
+
+        {/* ==================== Copy ==================== */}
+        <div className="absolute inset-x-0 bottom-0 px-[18px] pb-4">
+          <p className="font-plex-mono text-[15px] mb-1.5" style={{ color: driver.color }}>
+            #{driver.number}
+          </p>
+          <p className="font-plex-mono text-[13px] font-semibold uppercase tracking-[0.18em] text-mute">{first}</p>
+          <p className="font-chakra-petch font-bold italic uppercase text-[25px] leading-[1.05] tracking-[-0.01em] text-paper truncate">
+            {rest.join(" ")}
+          </p>
+          <p className="mt-1 font-plex-mono text-[12px] uppercase tracking-[0.14em] text-mute truncate">
+            {driver.team}
+          </p>
+
+          <div className="mt-3 pt-2.5 flex justify-between items-baseline gap-2 border-t border-white/10">
+            {driver.eloRating !== undefined ? (
+              <span className="font-plex-mono text-[14px] text-paper shrink-0">
+                <span className="text-mute text-[12px] tracking-[0.14em] mr-1.5">ELO</span>
+                {driver.eloRating.toFixed(1)}
               </span>
-            </div>
-          )}
-        </div>
-
-        <div className="mb-2.5">
-          <p className="font-alumni-sans font-bold text-white text-[15px] leading-tight">
-            {driver.name.split(" ")[0]}
-          </p>
-          <p
-            className="font-alumni-sans font-bold text-[15px] leading-tight"
-            style={{ color: selected ? driver.color : "white" }}
-          >
-            {driver.name.split(" ").slice(1).join(" ")}
-          </p>
-        </div>
-
-        <div className="h-px mb-2.5" style={{ background: `${driver.color}33` }} />
-        <p className="font-alumni-sans text-[11px] text-lav truncate mb-0.5">{driver.team}</p>
-        <p className="font-alumni-sans text-[11px]" style={{ color: `${driver.color}99` }}>
-          {driver.nationality}
-        </p>
-
-        <div
-          className="mt-3 flex justify-between items-center rounded-md px-2 py-1.5"
-          style={{
-            background: selected ? `${driver.color}18` : "var(--color-steel-08)",
-            border: `1px solid ${selected ? `${driver.color}44` : "var(--color-steel-15)"}`,
-          }}
-        >
-          <span className="font-alumni-sans text-[10px] text-slate uppercase tracking-wide">
-            ELO
-          </span>
-          <span className="font-zen-dots text-[12px]" style={{ color: driver.color }}>
-            {driver.eloRating.toFixed(1)}
-          </span>
+            ) : (
+              <span className="font-plex-mono text-[12px] uppercase tracking-[0.14em] text-mute truncate">
+                {driver.backer}
+              </span>
+            )}
+            <span className="font-plex-mono text-[14px] text-paper shrink-0">
+              <span className="text-mute text-[12px] tracking-[0.14em] mr-1.5">PTS</span>
+              {driver.points}
+            </span>
+          </div>
         </div>
       </div>
 
-      {selected && (
-        <div
-          className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 rotate-45"
-          style={{
-            background: driver.color,
-            boxShadow: `0 0 10px ${driver.color}`,
-          }}
-        />
-      )}
-    </div>
+      {/* ==================== Border ==================== */}
+      <div
+        className="absolute inset-0 rounded-[10px] border pointer-events-none"
+        style={{
+          borderColor: selected ? driver.color : "var(--color-line)",
+          transition: "border-color 0.4s ease",
+        }}
+      />
+    </button>
   );
 }

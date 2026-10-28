@@ -1,875 +1,626 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { TelemetryFrame, SessionInfo } from "@/lib/telemetry";
-import {
-  SECTOR_FILL_COLORS,
-  ASPHALT_BASE_FILL,
-  SECTOR_TINT_ALPHA,
-  TRACK_EDGE_HALO,
-  TRACK_EDGE_LINE,
-  KERB_TURN_THRESHOLD,
-} from "@/data/simulation/track";
+import { ASPHALT, CAR_EASE_S, CAR_LENGTH_DM, CAR_MAX_PX, CAR_MIN_PX, CAR_SNAP_DM, FOLLOW_ZOOM, KERB_RED, KERB_WHITE, PIT_ASPHALT, ROAD_MAX_PX, ROAD_MIN_PX, ROAD_WIDTH_DM, SECTOR_LINE_COLORS, SLAB_DEPTH_PX, TILT, TRACK_EDGE, TRACK_WALL } from "@/data/simulation/track";
+import { alongDiff, buildTrackGeometry, locate, makeLine, pathOf, pointAt, snapToLine, type Pt, type TrackInput } from "./trackGeometry";
 
-/* ==================== Draw Race Backdrop ==================== */
-function drawRaceBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  const cx = w / 2;
-  const cy = h / 2;
-  const r0 = Math.min(w, h) * 0.1;
-  const r1 = Math.max(w, h) * 0.68;
-  const g = ctx.createRadialGradient(cx, cy, r0, cx, cy, r1);
-  g.addColorStop(0, "#161b34");
-  g.addColorStop(0.4, "#0c0f1e");
-  g.addColorStop(1, "#020308");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
-  const vignette = ctx.createRadialGradient(cx, cy, r0 * 0.6, cx, cy, r1 * 1.05);
-  vignette.addColorStop(0, "rgba(0,0,0,0)");
-  vignette.addColorStop(0.72, "rgba(0,0,0,0.12)");
-  vignette.addColorStop(1, "rgba(0, 0, 0, 0.5)");
-  ctx.fillStyle = vignette;
-  ctx.fillRect(0, 0, w, h);
-}
+const CHAKRA = '"Chakra Petch", system-ui, sans-serif';
+const PAGE_BG = "#080a0b";
+const MONO = '"IBM Plex Mono", ui-monospace, monospace';
 
-/* ==================== Draw Telemetry Grid ==================== */
-function drawTelemetryGrid(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  const step = 48;
-  ctx.save();
-  ctx.strokeStyle = "rgba(124, 152, 158, 0.05)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = 0; x <= w; x += step) {
-    ctx.moveTo(x + 0.5, 0);
-    ctx.lineTo(x + 0.5, h);
-  }
-  for (let y = 0; y <= h; y += step) {
-    ctx.moveTo(0, y + 0.5);
-    ctx.lineTo(w, y + 0.5);
-  }
-  ctx.stroke();
-  ctx.restore();
-}
-
-/* ==================== Draw Sector Seams ==================== */
-function drawSectorSeams(
-  ctx: CanvasRenderingContext2D,
-  innerX: number[],
-  innerY: number[],
-  outerX: number[],
-  outerY: number[],
-  n: number,
-  iA: number,
-  iB: number,
-  project: (x: number, y: number) => { x: number; y: number },
-) {
-  const drawOne = (idx: number) => {
-    const ia = ((idx % n) + n) % n;
-    const a = project(innerX[ia], innerY[ia]);
-    const b = project(outerX[ia], outerY[ia]);
-    const g = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
-    g.addColorStop(0, "rgba(255, 255, 255, 0.04)");
-    g.addColorStop(0.48, "rgba(255,255,255,0.38)");
-    g.addColorStop(0.52, "rgba(255,255,255,0.38)");
-    g.addColorStop(1, "rgba(255, 255, 255, 0.04)");
-    ctx.save();
-    ctx.strokeStyle = g;
-    ctx.lineWidth = 2.25;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.stroke();
-    ctx.restore();
-  };
-  drawOne(iA);
-  drawOne(iB);
-}
-
-/* ==================== Draw Corner Kerbs Outer ==================== */
-function drawCornerKerbsOuter(
-  ctx: CanvasRenderingContext2D,
-  outerX: number[],
-  outerY: number[],
-  centerX: number[],
-  centerY: number[],
-  n: number,
-  project: (x: number, y: number) => { x: number; y: number },
-) {
-  const nc = Math.min(centerX.length, centerY.length);
-  if (nc < 2 || n < 3) return;
-
-  for (let i = 0; i < n; i += 1) {
-    const im = (i - 1 + n) % n;
-    const ip = (i + 1) % n;
-    const ox = outerX[i];
-    const oy = outerY[i];
-    const t0x = ox - outerX[im];
-    const t0y = oy - outerY[im];
-    const t1x = outerX[ip] - ox;
-    const t1y = outerY[ip] - oy;
-    const len0 = Math.hypot(t0x, t0y) || 1;
-    const len1 = Math.hypot(t1x, t1y) || 1;
-    const a0 = Math.atan2(t0y, t0x);
-    const a1 = Math.atan2(t1y, t1x);
-    let bend = Math.abs(a1 - a0);
-    if (bend > Math.PI) bend = Math.PI * 2 - bend;
-    if (bend < KERB_TURN_THRESHOLD) continue;
-
-    const ci = i % nc;
-    const cx = centerX[ci];
-    const cy = centerY[ci];
-    const po = project(ox, oy);
-    const pc = project(cx, cy);
-    let outx = po.x - pc.x;
-    let outy = po.y - pc.y;
-    const ol = Math.hypot(outx, outy) || 1;
-    outx /= ol;
-    outy /= ol;
-
-    const pPrev = project(outerX[im], outerY[im]);
-    const pNext = project(outerX[ip], outerY[ip]);
-    const tx = pNext.x - pPrev.x;
-    const ty = pNext.y - pPrev.y;
-    const tl = Math.hypot(tx, ty) || 1;
-    const tnx = tx / tl;
-    const tny = ty / tl;
-    let nx = -tny;
-    let ny = tnx;
-    if (nx * outx + ny * outy < 0) {
-      nx = -nx;
-      ny = -ny;
-    }
-
-    for (let k = -2; k <= 2; k++) {
-      const along = k * 3.4;
-      const bx = po.x + nx * 3.2 + tnx * along;
-      const by = po.y + ny * 3.2 + tny * along;
-      ctx.save();
-      ctx.translate(bx, by);
-      ctx.rotate(Math.atan2(tny, tnx));
-      ctx.fillStyle = k % 2 === 0 ? "#b91c1c" : "#f4f4f5";
-      ctx.fillRect(-1.8, -1.35, 3.6, 2.7);
-      ctx.restore();
-    }
-  }
-}
-
-/* ==================== Draw Session Overlay ==================== */
-function drawSessionOverlay(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  info: SessionInfo | null,
-) {
-  if (!info) return;
-  const primary = info.location?.trim() || info.event_name?.trim();
-  if (!primary) return;
-  ctx.save();
-  const pad = 28;
-  ctx.textAlign = "right";
-  ctx.textBaseline = "bottom";
-  ctx.font = '600 22px "Alumni Sans", system-ui, sans-serif';
-  ctx.fillStyle = "rgba(255,255,255,0.14)";
-  ctx.fillText(primary.toUpperCase(), w - pad, h - pad - 6);
-  ctx.font = "500 13px ui-monospace, monospace";
-  ctx.fillStyle = "rgba(148,163,184,0.35)";
-  const sub = [info.country, info.event_name !== primary ? info.event_name : "", `R${info.round}`]
-    .filter(Boolean)
-    .join(" · ");
-  if (sub) ctx.fillText(sub, w - pad, h - pad + 14);
-  ctx.restore();
-}
-
-/* ==================== Draw Chequered Finish ==================== */
-function drawChequeredFinish(ctx: CanvasRenderingContext2D, screenPts: { x: number; y: number }[]) {
-  if (screenPts.length < 2) return;
-  const n = screenPts.length;
-  const cum: number[] = [0];
-  for (let i = 1; i < n; i++) {
-    const ax = screenPts[i - 1].x;
-    const ay = screenPts[i - 1].y;
-    const bx = screenPts[i].x;
-    const by = screenPts[i].y;
-    cum.push(cum[i - 1] + Math.hypot(bx - ax, by - ay));
-  }
-  const total = cum[n - 1];
-  if (total < 4) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(screenPts[0].x, screenPts[0].y);
-    for (let i = 1; i < n; i++) ctx.lineTo(screenPts[i].x, screenPts[i].y);
-    ctx.strokeStyle = "rgba(255,255,255,0.9)";
-    ctx.lineWidth = 2;
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
-    ctx.stroke();
-    ctx.restore();
-    return;
-  }
-
-  const sample = (u: number) => {
-    const s = Math.min(Math.max(u, 0), total - 1e-6);
-    let i = 0;
-    while (i < n - 2 && cum[i + 1] < s) i++;
-    const i0 = Math.min(i, n - 2);
-    const seg = cum[i0 + 1] - cum[i0] || 1;
-    const t = (s - cum[i0]) / seg;
-    const ax = screenPts[i0].x;
-    const ay = screenPts[i0].y;
-    const bx = screenPts[i0 + 1].x;
-    const by = screenPts[i0 + 1].y;
-    const x = ax + t * (bx - ax);
-    const y = ay + t * (by - ay);
-    const ang = Math.atan2(by - ay, bx - ax);
-    return { x, y, ang };
-  };
-
-  const cell = 5;
-  const halfW = 10;
-  const iuMax = Math.ceil(total / cell);
-  const ivMax = Math.ceil((2 * halfW) / cell);
-
-  ctx.save();
-  for (let iu = 0; iu < iuMax; iu++) {
-    for (let iv = -Math.floor(ivMax / 2); iv < Math.ceil(ivMax / 2); iv++) {
-      const u = (iu + 0.5) * cell;
-      const v = (iv + 0.5) * cell;
-      if (u > total || Math.abs(v) > halfW) continue;
-      const { x: cx, y: cy, ang } = sample(u);
-      const tx = Math.cos(ang);
-      const ty = Math.sin(ang);
-      const nx = -ty;
-      const ny = tx;
-      const wx = cx + nx * v;
-      const wy = cy + ny * v;
-      const dark = (iu + iv) % 2 === 0;
-      ctx.fillStyle = dark ? "#f1f5f9" : "#0c0e14";
-      ctx.save();
-      ctx.translate(wx, wy);
-      ctx.rotate(ang);
-      ctx.fillRect(-cell * 0.52, -cell * 0.52, cell * 1.04, cell * 1.04);
-      ctx.restore();
-    }
-  }
-  ctx.restore();
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(screenPts[0].x, screenPts[0].y);
-  for (let i = 1; i < n; i++) ctx.lineTo(screenPts[i].x, screenPts[i].y);
-  ctx.strokeStyle = "rgba(255,255,255,0.92)";
-  ctx.lineWidth = 1.75;
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
-  ctx.stroke();
-  ctx.restore();
-}
+type Inset = { left?: number; right?: number; top?: number; bottom?: number };
 
 interface RaceTrackProps {
   frameData: TelemetryFrame | null;
   sessionInfo?: SessionInfo | null;
-  trackBoundaries?: {
-    inner: { x: number[]; y: number[] };
-    outer: { x: number[]; y: number[] };
-    center?: { x: number[]; y: number[] };
-    corridorWidthM?: number;
-    sectorSplits?: number[];
-    drsZones?: Array<{ start: number; end: number }>;
-    finishLine?: { x: number[]; y: number[] };
-  };
+  trackBoundaries?: TrackInput & { corridorWidthM?: number };
+  focusCode?: string | null;
+  selectedCode?: string | null;
+  onSelectDriver?: (code: string) => void;
+  view?: "tilt" | "top";
+  follow?: boolean;
+  fill?: boolean;
+  inset?: Inset;
 }
 
-// Midpoint of inner and outer
-/* ==================== Build Centerline ==================== */
-function buildCenterline(
-  inner: { x: number[]; y: number[] },
-  outer: { x: number[]; y: number[] },
-): { x: number; y: number }[] {
-  const n = Math.min(inner.x.length, inner.y.length, outer.x.length, outer.y.length);
-  const pts: { x: number; y: number }[] = [];
-  for (let i = 0; i < n; i++) {
-    pts.push({
-      x: (inner.x[i] + outer.x[i]) / 2,
-      y: (inner.y[i] + outer.y[i]) / 2,
-    });
-  }
+type Car = {
+  code: string;
+  x: number;
+  y: number;
+  hx: number;
+  hy: number;
+  color: string;
+  abbrev: string;
+  position: number;
+  pitting: boolean;
+  out: boolean;
+  finished: boolean;
+};
 
-  return pts;
-}
+const shade = (hex: string, f: number) => {
+  const m = hex.replace("#", "");
+  if (m.length < 6) return hex;
+  const ch = (i: number) => Math.min(255, Math.round(parseInt(m.slice(i, i + 2), 16) * f));
+  return `rgb(${ch(0)}, ${ch(2)}, ${ch(4)})`;
+};
 
-// Circular Laplacian smooth
-/* ==================== Smooth Closed Ring ==================== */
-function smoothClosedRing(
-  xs: number[],
-  ys: number[],
-  count: number,
-  passes = 2,
-): { x: number[]; y: number[] } {
-  const n = Math.min(count, xs.length, ys.length);
-  if (n < 3) return { x: xs.slice(0, n), y: ys.slice(0, n) };
-  let x = xs.slice(0, n);
-  let y = ys.slice(0, n);
-  for (let p = 0; p < passes; p++) {
-    const nx = new Array(n);
-    const ny = new Array(n);
-    for (let i = 0; i < n; i++) {
-      const im = (i - 1 + n) % n;
-      const ip = (i + 1) % n;
-      nx[i] = 0.25 * x[im] + 0.5 * x[i] + 0.25 * x[ip];
-      ny[i] = 0.25 * y[im] + 0.5 * y[i] + 0.25 * y[ip];
-    }
-
-    x = nx;
-    y = ny;
-  }
-
-  return { x, y };
-}
-
-// Pull boundary toward center
-/* ==================== Blend Boundary Toward Center ==================== */
-function blendBoundaryTowardCenter(
-  boundary: { x: number[]; y: number[] },
-  center: { x: number[]; y: number[] },
-  factor: number,
-): { x: number[]; y: number[] } {
-  const n = Math.min(boundary.x.length, boundary.y.length, center.x.length, center.y.length);
-  const outX: number[] = [];
-  const outY: number[] = [];
-  const k = Math.max(0, Math.min(1, factor));
-  for (let i = 0; i < n; i++) {
-    outX.push(boundary.x[i] * (1 - k) + center.x[i] * k);
-    outY.push(boundary.y[i] * (1 - k) + center.y[i] * k);
-  }
-
-  return { x: outX, y: outY };
-}
-
-// Closest point on polyline
-/* ==================== Closest Point On Polyline ==================== */
-function closestPointOnPolyline(
-  px: number,
-  py: number,
-  points: { x: number; y: number }[],
-  closed: boolean,
-): { x: number; y: number } {
-  if (points.length === 0) return { x: px, y: py };
-  if (points.length === 1) return { ...points[0] };
-  const considerSegment = (ax: number, ay: number, bx: number, by: number) => {
-    const abx = bx - ax;
-    const aby = by - ay;
-    const apx = px - ax;
-    const apy = py - ay;
-    const ab2 = abx * abx + aby * aby;
-    let t = ab2 > 0 ? (apx * abx + apy * aby) / ab2 : 0;
-    t = Math.max(0, Math.min(1, t));
-    const qx = ax + t * abx;
-    const qy = ay + t * aby;
-    const d = (px - qx) ** 2 + (py - qy) ** 2;
-    if (d < bestD) {
-      bestD = d;
-      bestX = qx;
-      bestY = qy;
-    }
-  };
-
-  let bestX = points[0].x;
-  let bestY = points[0].y;
-  let bestD = (px - bestX) ** 2 + (py - bestY) ** 2;
-
-  for (let i = 0; i < points.length - 1; i++) {
-    considerSegment(points[i].x, points[i].y, points[i + 1].x, points[i + 1].y);
-  }
-
-  if (closed && points.length >= 3) {
-    const last = points[points.length - 1];
-    const first = points[0];
-    considerSegment(last.x, last.y, first.x, first.y);
-  }
-
-  return { x: bestX, y: bestY };
+/* ==================== Draw Car ==================== */
+function drawCar(ctx: CanvasRenderingContext2D, color: string) {
+  const dark = shade(color, 0.55);
+  ctx.fillStyle = "#0d0d10";
+  // Tyres
+  ctx.fillRect(-8.2, -5.6, 3.6, 2.4);
+  ctx.fillRect(-8.2, 3.2, 3.6, 2.4);
+  ctx.fillRect(3.4, -5.2, 3.0, 2.1);
+  ctx.fillRect(3.4, 3.1, 3.0, 2.1);
+  // Rear wing
+  ctx.fillStyle = dark;
+  ctx.fillRect(-10, -4.4, 1.8, 8.8);
+  // Body: engine cover, sidepods, nose
+  ctx.beginPath();
+  ctx.moveTo(-8.6, -1.6);
+  ctx.lineTo(-3.5, -3.4);
+  ctx.lineTo(1.2, -3.0);
+  ctx.lineTo(3.4, -1.2);
+  ctx.lineTo(9.0, -0.6);
+  ctx.lineTo(9.0, 0.6);
+  ctx.lineTo(3.4, 1.2);
+  ctx.lineTo(1.2, 3.0);
+  ctx.lineTo(-3.5, 3.4);
+  ctx.lineTo(-8.6, 1.6);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.lineWidth = 0.7;
+  ctx.strokeStyle = "rgba(8, 8, 10, 0.9)";
+  ctx.stroke();
+  // Front wing
+  ctx.fillStyle = dark;
+  ctx.fillRect(8.6, -4.6, 1.6, 9.2);
+  // Cockpit + helmet
+  ctx.beginPath();
+  ctx.ellipse(-0.6, 0, 1.9, 1.15, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "#0b0b0e";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(-0.9, 0, 0.6, 0, Math.PI * 2);
+  ctx.fillStyle = "#f5f5f3";
+  ctx.fill();
 }
 
 /* ==================== Race Track ==================== */
-export default function RaceTrack({ frameData, sessionInfo, trackBoundaries }: RaceTrackProps) {
+export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, focusCode, selectedCode, onSelectDriver, view = "tilt", follow = false, fill = false, inset } : { frameData: TelemetryFrame | null; sessionInfo?: SessionInfo | null; trackBoundaries?: TrackInput & { corridorWidthM?: number }; focusCode?: string | null; selectedCode?: string | null; onSelectDriver?: (code: string) => void; view?: "tilt" | "top"; follow?: boolean; fill?: boolean; inset?: Inset }) {
+  const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const geom = useMemo(() => buildTrackGeometry(trackBoundaries), [trackBoundaries]);
+  const paths = useMemo(() => {
+    if (!geom) return null;
+    const kerbs = new Path2D();
+    for (const [a, b] of geom.kerbs) kerbs.addPath(pathOf(geom.centre, a, b));
+    return {
+      centre: pathOf(geom.centre, 0, geom.centre.length - 1, true),
+      pit: geom.pit.length > 2 ? pathOf(geom.pit) : null,
+      sectors: geom.sectors.map(([a, b], i) => {
+        const p = pathOf(geom.centre, a, b);
+        if (i === 2) p.lineTo(geom.centre[0].x, geom.centre[0].y);
+        return p;
+      }),
+      kerbs,
+    };
+  }, [geom]);
+
+  const lines = useMemo(() => {
+    if (!geom) return null;
+    return { track: makeLine(geom.centre, true), pit: geom.pit.length > 2 ? makeLine(geom.pit, false) : null };
+  }, [geom]);
+
+  const safetyCar = useMemo(() => {
+    const sc = frameData?.safety_car;
+    if (!sc || !geom || !Number.isFinite(sc.x) || !Number.isFinite(sc.y)) return null;
+    return snapToLine(geom.toMap(sc.x, sc.y), geom.centre, true);
+  }, [frameData, geom]);
+
+  const snapshot = {
+    geom,
+    paths,
+    lines,
+    frame: frameData,
+    safetyCar,
+    selected: selectedCode ?? focusCode ?? null,
+    view,
+    follow,
+    fill,
+    inset: inset ?? {},
+    location: String(sessionInfo?.location || sessionInfo?.event_name || ""),
+  };
+  const live = useRef(snapshot);
+  useEffect(() => {
+    live.current = snapshot;
+  });
+  const hits = useRef<{ code: string; x: number; y: number }[]>([]);
 
   useEffect(() => {
-    if (!frameData || !canvasRef.current) {
-      return;
-    }
-
     const canvas = canvasRef.current;
+    const wrap = wrapRef.current;
+    if (!canvas || !wrap) return;
     const ctx = canvas.getContext("2d", { alpha: false });
-    if (!ctx) {
-      return;
-    }
+    const layer = document.createElement("canvas");
+    const lctx = layer.getContext("2d");
+    if (!ctx || !lctx) return;
 
-    ctx.imageSmoothingEnabled = true;
-    if ("imageSmoothingQuality" in ctx) {
-      (ctx as CanvasRenderingContext2D & { imageSmoothingQuality: string }).imageSmoothingQuality =
-        "high";
-    }
+    let raf = 0;
+    let last = performance.now();
+    let layerKey = "";
+    const disp = new Map<string, Car>();
+    const motion = new Map<string, { pit: boolean; s: number; target: number; v: number; at: number; i: number }>();
+    let lastFrame: TelemetryFrame | null = null;
+    const cam = { z: 1, fx: NaN, fy: NaN, t: TILT };
 
-    // Clear canvas
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const L = live.current;
+      const W = Math.max(1, wrap.clientWidth);
+      const H = Math.max(1, wrap.clientHeight);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        layer.width = canvas.width;
+        layer.height = canvas.height;
+        layerKey = "";
+      }
 
-    drawRaceBackdrop(ctx, canvas.width, canvas.height);
-    drawTelemetryGrid(ctx, canvas.width, canvas.height);
+      const g = L.geom;
+      const P = L.paths;
+      if (!g || !P) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = PAGE_BG;
+        ctx.fillRect(0, 0, W, H);
+        return;
+      }
 
-    // Compute bounds
-    let minX: number, maxX: number, minY: number, maxY: number;
-    let useTrackBounds = false;
+      const lines = L.lines;
+      if (L.frame && lines && L.frame !== lastFrame) {
+        lastFrame = L.frame;
+        const seen = new Set<string>();
+        for (const [code, d] of Object.entries(L.frame.drivers)) {
+          seen.add(code);
+          const onPit = Boolean(d.pitting) && lines.pit != null;
+          const line = onPit ? lines.pit! : lines.track;
+          const m = motion.get(code);
+          const hint = m && m.pit === onPit ? m.i : undefined;
+          const hit = locate(line, g.toMap(d.x, d.y), hint);
+          if (!m || m.pit !== onPit || Math.abs(alongDiff(line, m.target, hit.s)) > CAR_SNAP_DM) {
+            motion.set(code, { pit: onPit, s: hit.s, target: hit.s, v: 0, at: now, i: hit.i });
+          } else {
+            const gap = (now - m.at) / 1000;
+            if (gap > 0.004) {
+              const measured = alongDiff(line, m.target, hit.s) / gap;
+              m.v = m.v * 0.5 + measured * 0.5;
+              m.target = hit.s;
+              m.at = now;
+              m.i = hit.i;
+            }
+          }
+          const prev = disp.get(code);
+          disp.set(code, {
+            code,
+            x: prev?.x ?? 0,
+            y: prev?.y ?? 0,
+            hx: prev?.hx ?? 1,
+            hy: prev?.hy ?? 0,
+            color: d.color || "#9b9ba4",
+            abbrev: d.abbrev ?? code,
+            position: d.position ?? 99,
+            pitting: Boolean(d.pitting),
+            out: Boolean(d.out),
+            finished: Boolean(d.finished),
+          });
+        }
+        for (const code of [...motion.keys()]) if (!seen.has(code)) motion.delete(code);
+        for (const code of [...disp.keys()]) if (!seen.has(code)) disp.delete(code);
+      }
+      if (lines) {
+        const pull = 1 - Math.exp(-dt / CAR_EASE_S);
+        for (const [code, m] of motion) {
+          const line = m.pit && lines.pit ? lines.pit : lines.track;
+          const since = (now - m.at) / 1000;
+          if (since > 0.15) m.v *= Math.exp(-dt / 0.08);
+          const aim = m.target + m.v * Math.min(since, 0.15);
+          m.s += m.v * dt;
+          m.s += alongDiff(line, m.s, aim) * pull;
+          const p = pointAt(line, m.s);
+          const car = disp.get(code);
+          if (car) Object.assign(car, { x: p.x, y: p.y, hx: p.hx, hy: p.hy });
+        }
+      }
 
-    const corridorHalfM = (trackBoundaries?.corridorWidthM ?? 220) / 2;
+      // ==================== Camera ====================
+      const ins = L.inset;
+      const rx = ins.left ?? 0;
+      const ry = ins.top ?? 0;
+      const rw = Math.max(80, W - rx - (ins.right ?? 0));
+      const rh = Math.max(80, H - ry - (ins.bottom ?? 0));
+      const bw = g.bounds.maxX - g.bounds.minX || 1;
+      const bh = g.bounds.maxY - g.bounds.minY || 1;
+      const followed = L.follow && L.selected ? disp.get(L.selected) : undefined;
+      const zTarget = followed ? FOLLOW_ZOOM : 1;
+      const fxT = followed ? followed.x : (g.bounds.minX + g.bounds.maxX) / 2;
+      const fyT = followed ? followed.y : (g.bounds.minY + g.bounds.maxY) / 2;
+      const tT = L.view === "tilt" ? TILT : 1;
+      const ck = Number.isNaN(cam.fx) ? 1 : 1 - Math.exp(-dt / 0.35);
+      const settle = (v: number, target: number, eps: number) =>
+        Math.abs(target - v) < eps ? target : v + (target - v) * ck;
+      cam.z = settle(cam.z, zTarget, 0.0005);
+      cam.t = settle(cam.t, tT, 0.0005);
+      cam.fx = Number.isNaN(cam.fx) ? fxT : settle(cam.fx, fxT, 0.05);
+      cam.fy = Number.isNaN(cam.fy) ? fyT : settle(cam.fy, fyT, 0.05);
+      const tilt = cam.t;
+      const fit = 0.9 * Math.min(rw / bw, rh / (bh * tilt));
+      const sc = fit * cam.z;
+      const cx = rx + rw / 2;
+      const cy = ry + rh / 2;
+      const project = (p: Pt) => ({ x: cx + (p.x - cam.fx) * sc, y: cy + (p.y - cam.fy) * sc * tilt });
+      const roadPx = Math.max(ROAD_MIN_PX, Math.min(ROAD_MAX_PX, ROAD_WIDTH_DM * fit)) * cam.z;
+      const px = (n: number) => n / sc;
+      const depth = SLAB_DEPTH_PX * Math.sqrt(cam.z) * ((1 - tilt) / (1 - TILT));
 
-    if (trackBoundaries?.center?.x && trackBoundaries.center.x.length > 1) {
-      const cx = trackBoundaries.center.x;
-      const cy = trackBoundaries.center.y;
-      minX = Math.min(...cx) - corridorHalfM;
-      maxX = Math.max(...cx) + corridorHalfM;
-      minY = Math.min(...cy) - corridorHalfM;
-      maxY = Math.max(...cy) + corridorHalfM;
-      useTrackBounds = true;
-    } else if (
-      trackBoundaries &&
-      trackBoundaries.inner.x.length > 0 &&
-      trackBoundaries.outer.x.length > 0
-    ) {
-      const { inner, outer } = trackBoundaries;
-      const allX = [...inner.x, ...outer.x];
-      const allY = [...inner.y, ...outer.y];
-      minX = Math.min(...allX);
-      maxX = Math.max(...allX);
-      minY = Math.min(...allY);
-      maxY = Math.max(...allY);
-      useTrackBounds = true;
-    } else {
-      const drivers = Object.entries(frameData.drivers);
-      if (drivers.length === 0) return;
-      const allX = drivers.map(([_, d]) => d.x);
-      const allY = drivers.map(([_, d]) => d.y);
-      minX = Math.min(...allX);
-      maxX = Math.max(...allX);
-      minY = Math.min(...allY);
-      maxY = Math.max(...allY);
-    }
+      // ==================== Static Layer ====================
+      const key = `${W}x${H}@${dpr}|${sc.toFixed(5)}|${tilt.toFixed(4)}|${cam.fx.toFixed(1)}|${cam.fy.toFixed(1)}|${L.fill}|${L.location}`;
+      if (key !== layerKey) {
+        const moving = layerKey !== "" && (cam.z !== zTarget || cam.t !== tT || Boolean(followed));
+        layerKey = key;
+        const M = (dy = 0) =>
+          lctx.setTransform(
+            dpr * sc,
+            0,
+            0,
+            dpr * sc * tilt,
+            dpr * (cx - cam.fx * sc),
+            dpr * (cy - cam.fy * sc * tilt + dy),
+          );
 
-    // Add padding and center track
-    const paddingRatio = 0.08;
-    const worldWidth = Math.max(1, maxX - minX);
-    const worldHeight = Math.max(1, maxY - minY);
-    const rotateLeft90 = true;
-    const usableWidth = canvas.width * (1 - 2 * paddingRatio);
-    const usableHeight = canvas.height * (1 - 2 * paddingRatio);
+        lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        lctx.fillStyle = PAGE_BG;
+        lctx.fillRect(0, 0, W, H);
 
-    // Rotation swaps width and height
-    const rotatedWorldWidth = rotateLeft90 ? worldHeight : worldWidth;
-    const rotatedWorldHeight = rotateLeft90 ? worldWidth : worldHeight;
-    const scaleX = usableWidth / rotatedWorldWidth;
-    const scaleY = usableHeight / rotatedWorldHeight;
-    const scale = Math.min(scaleX, scaleY);
+        lctx.lineJoin = "round";
+        lctx.lineCap = "round";
+        const pitW = roadPx * 0.6;
 
-    // Flip Y for track orientation
-    const worldCenterX = (minX + maxX) / 2;
-    const worldCenterY = (minY + maxY) / 2;
-    const screenCenterX = canvas.width / 2;
-    const screenCenterY = canvas.height / 2;
+        if (!moving) {
+          M(depth + 6);
+          lctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+          lctx.shadowBlur = 22 * dpr;
+          lctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
+          lctx.lineWidth = px(roadPx + 10);
+          lctx.stroke(P.centre);
+          if (P.pit) {
+            lctx.lineWidth = px(pitW + 8);
+            lctx.stroke(P.pit);
+          }
+          lctx.shadowBlur = 0;
+        }
 
-    const transform = (x: number, y: number) => {
-      // Normalize around center
-      const nx = x - worldCenterX;
-      const ny = y - worldCenterY;
+        for (let d = Math.round(depth); d >= 1; d--) {
+          M(d);
+          lctx.strokeStyle = shade(TRACK_WALL, 1 + (1 - d / Math.max(1, depth)) * 0.9);
+          lctx.lineWidth = px(roadPx + 3);
+          lctx.stroke(P.centre);
+          if (P.pit) {
+            lctx.lineWidth = px(pitW + 2);
+            lctx.stroke(P.pit);
+          }
+        }
 
-      // Rotate left 90
-      const rx = rotateLeft90 ? -ny : nx;
-      const ry = rotateLeft90 ? nx : ny;
+        M(0);
+        // ==================== Pit Lane ====================
+        const pitLabels: { at: Pt; normal: Pt; text: string }[] = [];
+        if (P.pit && g.pit.length > 6) {
+          const pts = g.pit;
+          const nrm = g.pitNormals;
+          const n = pts.length;
+          const lo = Math.floor(n * 0.14);
+          const hi = Math.ceil(n * 0.86);
+          const offset = (offPx: number, from: number, to: number) => {
+            const path = new Path2D();
+            for (let i = from; i <= to; i++) {
+              const x = pts[i].x + nrm[i].x * px(offPx);
+              const y = pts[i].y + nrm[i].y * px(offPx);
+              if (i === from) path.moveTo(x, y);
+              else path.lineTo(x, y);
+            }
+            return path;
+          };
+          const garage = pitW / 2 + 5;
+          lctx.lineCap = "butt";
+          lctx.strokeStyle = "#17181e";
+          lctx.lineWidth = px(6);
+          lctx.stroke(offset(garage, lo, hi));
+          lctx.strokeStyle = "rgba(245, 245, 243, 0.25)";
+          lctx.lineWidth = px(1);
+          lctx.stroke(offset(garage + 3, lo, hi));
 
-      // Convert to screen
-      return {
-        x: screenCenterX + rx * scale,
-        y: canvas.height - (screenCenterY + ry * scale),
+          lctx.lineCap = "round";
+          lctx.strokeStyle = "rgba(245, 245, 243, 0.6)";
+          lctx.lineWidth = px(pitW + 2);
+          lctx.stroke(P.pit);
+          lctx.strokeStyle = PIT_ASPHALT;
+          lctx.lineWidth = px(pitW);
+          lctx.stroke(P.pit);
+
+          // Fast lane | working lane
+          lctx.lineCap = "butt";
+          lctx.setLineDash([px(3), px(3)]);
+          lctx.strokeStyle = "rgba(245, 245, 243, 0.4)";
+          lctx.lineWidth = px(0.8);
+          lctx.stroke(offset(pitW * 0.1, lo, hi));
+          lctx.setLineDash([]);
+
+          const boxes = new Path2D();
+          let run = 0;
+          for (let i = lo + 1; i < hi; i++) {
+            run += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+            if (run < 140) continue;
+            run = 0;
+            boxes.moveTo(pts[i].x + nrm[i].x * px(pitW * 0.1), pts[i].y + nrm[i].y * px(pitW * 0.1));
+            boxes.lineTo(pts[i].x + nrm[i].x * px(garage + 3), pts[i].y + nrm[i].y * px(garage + 3));
+          }
+          lctx.strokeStyle = "rgba(245, 245, 243, 0.3)";
+          lctx.lineWidth = px(0.8);
+          lctx.stroke(boxes);
+
+          lctx.strokeStyle = KERB_WHITE;
+          lctx.lineWidth = px(1.6);
+          for (const i of [lo, hi]) {
+            lctx.beginPath();
+            lctx.moveTo(pts[i].x - nrm[i].x * px(pitW / 2 + 1), pts[i].y - nrm[i].y * px(pitW / 2 + 1));
+            lctx.lineTo(pts[i].x + nrm[i].x * px(pitW / 2 + 1), pts[i].y + nrm[i].y * px(pitW / 2 + 1));
+            lctx.stroke();
+          }
+          lctx.lineCap = "round";
+          pitLabels.push(
+            { at: pts[Math.floor(n * 0.07)], normal: nrm[Math.floor(n * 0.07)], text: "PIT IN" },
+            { at: pts[Math.ceil(n * 0.93)], normal: nrm[Math.ceil(n * 0.93)], text: "PIT OUT" },
+          );
+        }
+        lctx.lineCap = "butt";
+        lctx.strokeStyle = KERB_WHITE;
+        lctx.lineWidth = px(roadPx + 7);
+        lctx.stroke(P.kerbs);
+        lctx.strokeStyle = KERB_RED;
+        lctx.setLineDash([px(5), px(5)]);
+        lctx.stroke(P.kerbs);
+        lctx.setLineDash([]);
+        lctx.lineCap = "round";
+        lctx.strokeStyle = TRACK_EDGE;
+        lctx.lineWidth = px(roadPx + 3);
+        lctx.stroke(P.centre);
+        lctx.strokeStyle = ASPHALT;
+        lctx.lineWidth = px(roadPx);
+        lctx.stroke(P.centre);
+        P.sectors.forEach((path, i) => {
+          lctx.globalAlpha = 0.13;
+          lctx.strokeStyle = SECTOR_LINE_COLORS[i];
+          lctx.lineWidth = px(roadPx * 0.9);
+          lctx.stroke(path);
+          lctx.globalAlpha = 0.6;
+          lctx.lineWidth = px(1.4);
+          lctx.stroke(path);
+        });
+        lctx.globalAlpha = 1;
+
+        const a = g.centre[0];
+        const b = g.centre[Math.min(3, g.centre.length - 1)];
+        const cells = 6;
+        const cell = px(roadPx) / cells;
+        lctx.save();
+        lctx.translate(a.x, a.y);
+        lctx.rotate(Math.atan2(b.y - a.y, b.x - a.x));
+        for (let r = 0; r < 2; r++) {
+          for (let c2 = 0; c2 < cells; c2++) {
+            lctx.fillStyle = (r + c2) % 2 ? "#0c0c10" : KERB_WHITE;
+            lctx.fillRect(-cell + r * cell, -px(roadPx) / 2 + c2 * cell, cell, cell);
+          }
+        }
+        lctx.restore();
+
+        lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        lctx.font = `600 9px ${MONO}`;
+        lctx.textAlign = "center";
+        lctx.textBaseline = "middle";
+        for (const l of pitLabels) {
+          const p = project(l.at);
+          const dx = l.normal.x;
+          const dy = l.normal.y * tilt;
+          const len = Math.hypot(dx, dy) || 1;
+          const lx = p.x + (dx / len) * (pitW / 2 + 16);
+          const ly = p.y + (dy / len) * (pitW / 2 + 16);
+          const w = lctx.measureText(l.text).width + 10;
+          lctx.fillStyle = "rgba(8, 8, 10, 0.85)";
+          lctx.fillRect(lx - w / 2, ly - 7, w, 14);
+          lctx.fillStyle = "rgba(200, 200, 207, 0.95)";
+          lctx.fillText(l.text, lx, ly + 0.5);
+        }
+
+        lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        lctx.font = `600 10px ${MONO}`;
+        lctx.textAlign = "center";
+        lctx.textBaseline = "middle";
+        for (const corner of g.corners) {
+          const p = project(corner.at);
+          const dx = corner.dir.x;
+          const dy = corner.dir.y * tilt;
+          const len = Math.hypot(dx, dy) || 1;
+          const off = roadPx / 2 + 14;
+          const lx = p.x + (dx / len) * off;
+          const ly = p.y + (dy / len) * off;
+          if (lx < -20 || ly < -20 || lx > W + 20 || ly > H + 20) continue;
+          lctx.beginPath();
+          lctx.arc(lx, ly, corner.label.length > 2 ? 10 : 8.5, 0, Math.PI * 2);
+          lctx.fillStyle = "rgba(8, 8, 10, 0.85)";
+          lctx.fill();
+          lctx.lineWidth = 1;
+          lctx.strokeStyle = "rgba(245, 245, 243, 0.3)";
+          lctx.stroke();
+          lctx.fillStyle = "rgba(245, 245, 243, 0.85)";
+          lctx.fillText(corner.label, lx, ly + 0.5);
+        }
+
+        if (!L.fill && L.location) {
+          lctx.textAlign = "right";
+          lctx.textBaseline = "bottom";
+          lctx.font = `italic 700 26px ${CHAKRA}`;
+          lctx.fillStyle = "rgba(245, 245, 243, 0.14)";
+          lctx.fillText(L.location.toUpperCase(), W - 28, H - 24);
+        }
+      }
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(layer, 0, 0);
+
+      // ==================== Cars ====================
+      const carPx = Math.max(CAR_MIN_PX, Math.min(CAR_MAX_PX, CAR_LENGTH_DM * sc * 1.6));
+      const sel = L.selected;
+      const order = [...disp.values()].sort((a, b) => b.position - a.position);
+      const si = order.findIndex((c) => c.code === sel);
+      if (si >= 0) order.push(order.splice(si, 1)[0]);
+      const screen: { car: Car; x: number; y: number }[] = [];
+      const pulse = (Math.sin(now / 260) + 1) / 2;
+
+      const placeOnGround = (x: number, y: number, hx: number, hy: number, size: number) => {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.translate(x, y);
+        ctx.scale(1, tilt);
+        ctx.rotate(Math.atan2(hy, hx));
+        ctx.scale(size / 20, size / 20);
       };
+
+      for (const car of order) {
+        const p = project(car);
+        if (p.x < -60 || p.y < -60 || p.x > W + 60 || p.y > H + 60) continue;
+        screen.push({ car, x: p.x, y: p.y });
+        ctx.save();
+        ctx.globalAlpha = car.out || car.finished ? 0.45 : 1;
+        placeOnGround(p.x, p.y, car.hx, car.hy, carPx);
+        ctx.beginPath();
+        ctx.ellipse(0.4, 1.2, 11, 6, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+        ctx.fill();
+        if (car.code === sel) {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 15 + pulse * 3, 11 + pulse * 2, 0, 0, Math.PI * 2);
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = car.color;
+          ctx.globalAlpha = 0.5 + pulse * 0.5;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        if (car.position === 1) {
+          ctx.shadowColor = car.color;
+          ctx.shadowBlur = 14 * dpr;
+        }
+        drawCar(ctx, car.color);
+        ctx.restore();
+      }
+
+      if (L.safetyCar) {
+        const p = project(L.safetyCar);
+        ctx.save();
+        placeOnGround(p.x, p.y, L.safetyCar.hx, L.safetyCar.hy, carPx * 0.9);
+        drawCar(ctx, "#f59e0b");
+        ctx.restore();
+      }
+
+      // ==================== Tags ====================
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.font = `600 10.5px ${MONO}`;
+      ctx.textBaseline = "middle";
+      const placed: { x: number; y: number; w: number; h: number }[] = [];
+      const clash = (r: { x: number; y: number; w: number; h: number }) =>
+        placed.some((q) => r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y);
+      const tagged = [...screen].sort((a, b) =>
+        a.car.code === sel ? -1 : b.car.code === sel ? 1 : a.car.position - b.car.position,
+      );
+      for (const { car, x, y } of tagged) {
+        const isSel = car.code === sel;
+        const status = car.pitting ? "PIT" : car.out ? "OUT" : car.finished ? "FIN" : "";
+        const label = isSel ? `P${car.position}  ${car.abbrev}` : car.abbrev;
+        const lw = ctx.measureText(label).width;
+        const w = lw + (status ? ctx.measureText(` ${status}`).width : 0) + 14;
+        const h = 17;
+        const lift = carPx * 0.45 + 5;
+        const options = [
+          { x: x - w / 2, y: y - lift - h },
+          { x: x - w / 2, y: y + lift * 0.7 },
+          { x: x + lift + 2, y: y - h / 2 },
+          { x: x - lift - 2 - w, y: y - h / 2 },
+        ];
+        const spot = options.find(
+          (r) => !clash({ ...r, w, h }) && r.x > 2 && r.y > 2 && r.x + w < W - 2 && r.y + h < H - 2,
+        );
+        if (!spot) continue;
+        placed.push({ ...spot, w, h });
+        ctx.beginPath();
+        ctx.roundRect(spot.x, spot.y, w, h, 3);
+        ctx.fillStyle = isSel ? "rgba(245, 245, 243, 0.96)" : "rgba(8, 8, 10, 0.86)";
+        ctx.fill();
+        ctx.fillStyle = car.color;
+        ctx.fillRect(spot.x, spot.y + 3, 2.5, h - 6);
+        ctx.textAlign = "left";
+        ctx.fillStyle = isSel ? "#08080a" : car.out ? "#9b9ba4" : "#f5f5f3";
+        ctx.fillText(label, spot.x + 8, spot.y + h / 2 + 0.5);
+        if (status) {
+          ctx.fillStyle = car.pitting ? "#D82B0D" : car.finished ? "#16a34a" : "#9b9ba4";
+          ctx.fillText(` ${status}`, spot.x + 8 + lw, spot.y + h / 2 + 0.5);
+        }
+      }
+      hits.current = screen.map((s) => ({ code: s.car.code, x: s.x, y: s.y }));
     };
 
-    const toScreen = (x: number, y: number) => transform(x, y);
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, []);
 
-    // Centerline for snapping
-    let centerlineWorld: { x: number; y: number }[] | null = null;
-    if (useTrackBounds && trackBoundaries) {
-      if (trackBoundaries.center?.x && trackBoundaries.center.x.length > 1) {
-        const c = trackBoundaries.center;
-        const nc = Math.min(c.x.length, c.y.length);
-        centerlineWorld = [];
-        for (let i = 0; i < nc; i++) centerlineWorld.push({ x: c.x[i], y: c.y[i] });
-      } else {
-        centerlineWorld = buildCenterline(trackBoundaries.inner, trackBoundaries.outer);
+  const nearest = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    let best: string | null = null;
+    let bestD = 16;
+    for (const h of hits.current) {
+      const d = Math.hypot(h.x - x, h.y - y);
+      if (d < bestD) {
+        bestD = d;
+        best = h.code;
       }
     }
-
-    // Draw track
-    if (useTrackBounds && trackBoundaries) {
-      const drsPath =
-        trackBoundaries.center?.x && trackBoundaries.center.x.length > 1
-          ? trackBoundaries.center
-          : trackBoundaries.outer;
-      const drsN = Math.min(drsPath.x.length, drsPath.y.length);
-      const strokeClosedPolyline = (
-        xs: number[],
-        ys: number[],
-        count: number,
-        color = "#000000",
-        width = 2,
-      ) => {
-        if (count < 2) return;
-        ctx.lineJoin = "round";
-        ctx.lineCap = "round";
-        ctx.miterLimit = 1.4;
-        const buildPath = () => {
-          const pts: { x: number; y: number }[] = [];
-          for (let i = 0; i < count; i++) {
-            pts.push(toScreen(xs[i], ys[i]));
-          }
-
-          ctx.beginPath();
-          if (pts.length < 3) {
-            ctx.moveTo(pts[0].x, pts[0].y);
-            for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-            ctx.closePath();
-            return;
-          }
-
-          const mid0 = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
-          ctx.moveTo(mid0.x, mid0.y);
-          for (let i = 1; i <= pts.length; i++) {
-            const p1 = pts[i % pts.length];
-            const p2 = pts[(i + 1) % pts.length];
-            const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
-            ctx.quadraticCurveTo(p1.x, p1.y, mid.x, mid.y);
-          }
-
-          ctx.closePath();
-        };
-
-        ctx.save();
-        buildPath();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.stroke();
-        ctx.restore();
-      };
-
-      if (trackBoundaries.center?.x && trackBoundaries.center.x.length > 1) {
-        const cx = trackBoundaries.center.x;
-        const cy = trackBoundaries.center.y;
-        const nc = Math.min(cx.length, cy.length);
-        const sectorColors = SECTOR_FILL_COLORS;
-        const splitFracs = (trackBoundaries.sectorSplits ?? [])
-          .filter((f) => f > 0 && f < 1)
-          .sort((a, b) => a - b);
-        const cutA = splitFracs[0] ?? 1 / 3;
-        const cutB = splitFracs[1] ?? 2 / 3;
-        const iA = Math.max(1, Math.min(nc - 2, Math.round(cutA * (nc - 1))));
-        const iB = Math.max(iA + 1, Math.min(nc - 1, Math.round(cutB * (nc - 1))));
-        const inner = trackBoundaries.inner;
-        const outer = trackBoundaries.outer;
-        const n = Math.min(
-          inner.x.length,
-          inner.y.length,
-          outer.x.length,
-          outer.y.length,
-          cx.length,
-          cy.length,
-        );
-        if (n >= 2) {
-          const centerPath = { x: cx.slice(0, n), y: cy.slice(0, n) };
-          // Move visible boundaries inward
-          const boundaryInset = 0.1;
-          const innerDraw = blendBoundaryTowardCenter(
-            { x: inner.x.slice(0, n), y: inner.y.slice(0, n) },
-            centerPath,
-            boundaryInset,
-          );
-
-          const outerDraw = blendBoundaryTowardCenter(
-            { x: outer.x.slice(0, n), y: outer.y.slice(0, n) },
-            centerPath,
-            boundaryInset,
-          );
-
-          const innerSmooth = smoothClosedRing(innerDraw.x, innerDraw.y, n, 2);
-          const outerSmooth = smoothClosedRing(outerDraw.x, outerDraw.y, n, 2);
-
-          const walk = (start: number, end: number, cb: (idx: number) => void) => {
-            if (end >= start) {
-              for (let i = start; i <= end; i++) cb(i);
-              return;
-            }
-
-            for (let i = start; i < n; i++) cb(i);
-            for (let i = 0; i <= end; i++) cb(i);
-          };
-
-          const fillSectorBand = (start: number, end: number, color: string) => {
-            ctx.save();
-            ctx.beginPath();
-            let first = true;
-            walk(start, end, (i) => {
-              const p = toScreen(outerSmooth.x[i], outerSmooth.y[i]);
-              if (first) {
-                ctx.moveTo(p.x, p.y);
-                first = false;
-              } else {
-                ctx.lineTo(p.x, p.y);
-              }
-            });
-
-            const innerIdx: number[] = [];
-            walk(start, end, (i) => innerIdx.push(i));
-            for (let k = innerIdx.length - 1; k >= 0; k--) {
-              const i = innerIdx[k];
-              const p = toScreen(innerSmooth.x[i], innerSmooth.y[i]);
-              ctx.lineTo(p.x, p.y);
-            }
-
-            ctx.closePath();
-            ctx.fillStyle = ASPHALT_BASE_FILL;
-            ctx.globalAlpha = 1;
-            ctx.fill();
-            ctx.fillStyle = color;
-            ctx.globalAlpha = SECTOR_TINT_ALPHA;
-            ctx.fill();
-            ctx.globalAlpha = 1;
-            ctx.restore();
-          };
-
-          fillSectorBand(0, iA, sectorColors[0]);
-          fillSectorBand(iA, iB, sectorColors[1]);
-          fillSectorBand(iB, 0, sectorColors[2]);
-
-          strokeClosedPolyline(outerSmooth.x, outerSmooth.y, n, TRACK_EDGE_HALO, 5);
-          strokeClosedPolyline(outerSmooth.x, outerSmooth.y, n, TRACK_EDGE_LINE, 2);
-          strokeClosedPolyline(innerSmooth.x, innerSmooth.y, n, TRACK_EDGE_HALO, 5);
-          strokeClosedPolyline(innerSmooth.x, innerSmooth.y, n, TRACK_EDGE_LINE, 2);
-
-          drawSectorSeams(
-            ctx,
-            innerSmooth.x,
-            innerSmooth.y,
-            outerSmooth.x,
-            outerSmooth.y,
-            n,
-            iA,
-            iB,
-            toScreen,
-          );
-          drawCornerKerbsOuter(
-            ctx,
-            outerSmooth.x,
-            outerSmooth.y,
-            cx.slice(0, n),
-            cy.slice(0, n),
-            n,
-            toScreen,
-          );
-        }
-      } else {
-        const inner = trackBoundaries.inner;
-        const outer = trackBoundaries.outer;
-        const n = Math.min(inner.x.length, inner.y.length, outer.x.length, outer.y.length);
-        if (n >= 2) {
-          const outerS = smoothClosedRing(outer.x, outer.y, n, 2);
-          const innerS = smoothClosedRing(inner.x, inner.y, n, 2);
-
-          ctx.save();
-          ctx.beginPath();
-          let first = true;
-          for (let i = 0; i < n; i++) {
-            const p = toScreen(outerS.x[i], outerS.y[i]);
-            if (first) {
-              ctx.moveTo(p.x, p.y);
-              first = false;
-            } else {
-              ctx.lineTo(p.x, p.y);
-            }
-          }
-          for (let i = n - 1; i >= 0; i--) {
-            const p = toScreen(innerS.x[i], innerS.y[i]);
-            ctx.lineTo(p.x, p.y);
-          }
-          ctx.closePath();
-          ctx.fillStyle = ASPHALT_BASE_FILL;
-          ctx.fill();
-          ctx.restore();
-
-          if (outer.x.length > 1) {
-            strokeClosedPolyline(outerS.x, outerS.y, n, TRACK_EDGE_HALO, 5);
-            strokeClosedPolyline(outerS.x, outerS.y, n, TRACK_EDGE_LINE, 2);
-          }
-          if (inner.x.length > 1) {
-            strokeClosedPolyline(innerS.x, innerS.y, n, TRACK_EDGE_HALO, 5);
-            strokeClosedPolyline(innerS.x, innerS.y, n, TRACK_EDGE_LINE, 2);
-          }
-
-          if (centerlineWorld && centerlineWorld.length >= 2) {
-            const ncw = centerlineWorld.length;
-            const cxK = outerS.x.map((_, i) => centerlineWorld[i % ncw].x);
-            const cyK = outerS.y.map((_, i) => centerlineWorld[i % ncw].y);
-            drawCornerKerbsOuter(ctx, outerS.x, outerS.y, cxK, cyK, n, toScreen);
-          }
-        }
-      }
-
-      if (trackBoundaries.drsZones && trackBoundaries.drsZones.length > 0 && drsN > 1) {
-        ctx.lineJoin = "round";
-        ctx.lineCap = "round";
-        for (const zone of trackBoundaries.drsZones) {
-          const startIdx = Math.max(0, Math.min(zone.start, drsN - 1));
-          const endIdx = Math.max(startIdx + 1, Math.min(zone.end, drsN - 1));
-          const buildDrsPath = () => {
-            ctx.beginPath();
-            const start = toScreen(drsPath.x[startIdx], drsPath.y[startIdx]);
-            ctx.moveTo(start.x, start.y);
-            for (let i = startIdx + 1; i <= endIdx; i++) {
-              const point = toScreen(drsPath.x[i], drsPath.y[i]);
-              ctx.lineTo(point.x, point.y);
-            }
-          };
-
-          ctx.save();
-          buildDrsPath();
-          ctx.strokeStyle = "rgba(6, 78, 55, 0.95)";
-          ctx.lineWidth = 6;
-          ctx.shadowColor = "rgba(34, 197, 94, 0.45)";
-          ctx.shadowBlur = 14;
-          ctx.stroke();
-          ctx.shadowBlur = 0;
-          ctx.strokeStyle = "rgba(16, 185, 129, 0.55)";
-          ctx.lineWidth = 3.5;
-          ctx.stroke();
-          ctx.strokeStyle = "#86efac";
-          ctx.lineWidth = 2;
-          ctx.stroke();
-
-          const mid = Math.round((startIdx + endIdx) / 2);
-          const pMid = toScreen(drsPath.x[mid], drsPath.y[mid]);
-          const mFwd = Math.min(mid + 1, endIdx);
-          const mBack = Math.max(mid - 1, startIdx);
-          const pFwd = toScreen(drsPath.x[mFwd], drsPath.y[mFwd]);
-          const pBack = toScreen(drsPath.x[mBack], drsPath.y[mBack]);
-          const ddx = mFwd > mid ? pFwd.x - pMid.x : pMid.x - pBack.x;
-          const ddy = mFwd > mid ? pFwd.y - pMid.y : pMid.y - pBack.y;
-          const tang = Math.atan2(ddy, ddx);
-          ctx.translate(pMid.x, pMid.y);
-          ctx.rotate(tang);
-          ctx.font = "700 9px ui-sans-serif, system-ui, sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = "rgba(0, 0, 0, 0.5)";
-          ctx.strokeText("DRS", 0, 0);
-          ctx.fillStyle = "rgba(220, 252, 231, 0.95)";
-          ctx.fillText("DRS", 0, 0);
-          ctx.restore();
-        }
-      }
-
-      // Start finish line
-      const fl = trackBoundaries.finishLine;
-      const flx = fl?.x;
-      const fly = fl?.y;
-      if (flx && fly && flx.length >= 2 && fly.length >= 2) {
-        const nFl = Math.min(flx.length, fly.length);
-        const finishScreen: { x: number; y: number }[] = [];
-        for (let i = 0; i < nFl; i++) {
-          finishScreen.push(toScreen(flx[i], fly[i]));
-        }
-        drawChequeredFinish(ctx, finishScreen);
-      }
-    }
-
-    // Draw drivers
-    const drivers = Object.entries(frameData.drivers);
-    drivers.forEach(([driver, data]) => {
-      // Snap car to centerline
-      const worldPos =
-        centerlineWorld && centerlineWorld.length > 1
-          ? closestPointOnPolyline(data.x, data.y, centerlineWorld, true)
-          : { x: data.x, y: data.y };
-      const pos = toScreen(worldPos.x, worldPos.y);
-      const isLeader = data.position === 1;
-
-      // Draw car body
-      ctx.fillStyle = data.color;
-      if (isLeader) {
-        ctx.save();
-        ctx.shadowColor = data.color;
-        ctx.shadowBlur = 16;
-      }
-      ctx.beginPath();
-      ctx.arc(pos.x, pos.y, 7, 0, Math.PI * 2);
-      ctx.fill();
-      if (isLeader) {
-        ctx.shadowBlur = 0;
-        ctx.restore();
-      }
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Draw driver code
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 11px monospace";
-      ctx.textAlign = "center";
-      const label = data.abbrev ?? driver;
-      ctx.fillText(label, pos.x, pos.y - 12);
-
-      if (data.finished) {
-        ctx.font = "bold 9px monospace";
-        ctx.fillStyle = "#6ee7b7";
-        ctx.fillText("FINISH", pos.x, pos.y + 14);
-      } else if (data.out) {
-        ctx.font = "bold 9px monospace";
-        ctx.fillStyle = "#a1a1aa";
-        ctx.fillText("OUT", pos.x, pos.y + 14);
-      } else if (data.pitting) {
-        ctx.font = "bold 9px monospace";
-        ctx.fillStyle = "#f87171";
-        ctx.fillText("Pitting", pos.x, pos.y + 14);
-      }
-    });
-
-    const sc = frameData.safety_car;
-    if (sc && Number.isFinite(sc.x) && Number.isFinite(sc.y)) {
-      const scPos = toScreen(sc.x, sc.y);
-      ctx.save();
-      ctx.fillStyle = "rgba(251, 191, 36, 0.92)";
-      ctx.strokeStyle = "rgba(120, 53, 15, 0.9)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(scPos.x, scPos.y, 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.font = "700 8px ui-sans-serif, system-ui, sans-serif";
-      ctx.fillStyle = "rgba(15, 23, 42, 0.95)";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("SC", scPos.x, scPos.y + 0.5);
-      ctx.restore();
-    }
-
-    drawSessionOverlay(ctx, canvas.width, canvas.height, sessionInfo ?? null);
-  }, [frameData, trackBoundaries, sessionInfo]);
+    return best;
+  };
 
   return (
-    <div className="relative w-full">
+    <div
+      ref={wrapRef}
+      className={`relative w-full overflow-hidden ${fill ? "h-full" : "rounded-[8px] border border-line"}`}
+      style={fill ? undefined : { aspectRatio: "1200 / 780" }}
+    >
       <canvas
         ref={canvasRef}
-        width={1200}
-        height={780}
-        className="h-auto w-full max-w-full rounded-lg border border-steel-20 bg-white shadow-[0_8px_32px_var(--color-black-30)]"
+        className="absolute inset-0 block h-full w-full bg-deep"
+        onPointerMove={(e) => {
+          if (onSelectDriver) e.currentTarget.style.cursor = nearest(e) ? "pointer" : "default";
+        }}
+        onPointerDown={(e) => {
+          const code = nearest(e);
+          if (code) onSelectDriver?.(code);
+        }}
       />
       {!frameData && (
-        <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-deep/70 backdrop-blur-[1px]">
-          <p className="font-alumni-sans text-[15px] text-lav">Waiting for telemetry data…</p>
+        <div className="absolute inset-0 flex items-center justify-center bg-carbon/70 backdrop-blur-[1px]">
+          <p className="font-plex-mono text-[11px] uppercase tracking-[0.16em] text-mute">
+            Waiting for telemetry data…
+          </p>
         </div>
       )}
     </div>
