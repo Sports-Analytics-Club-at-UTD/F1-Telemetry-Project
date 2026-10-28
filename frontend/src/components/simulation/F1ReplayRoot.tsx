@@ -135,6 +135,7 @@ export type F1SessionFormRenderProps = {
   // `${year}-${round}-${sessionType}` of the session currently loaded, if any
   loadedKey: string | null;
   scheduleLoading: boolean;
+  scheduleError: string | null;
   roundOptions: { value: number; label: string }[];
   selectedEventName: string | null;
   selectedEventDateDisplay: string | null;
@@ -174,6 +175,7 @@ export default function F1ReplayRoot({ renderSessionForm, showReplay = true }: F
 
   const [seasonRounds, setSeasonRounds] = useState<SimulationRoundInfo[]>([]);
   const [scheduleLoading, setScheduleLoading] = useState(true);
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [localPredictive, setLocalPredictive] = useState(false);
   const [raceFinishLeaderboard, setRaceFinishLeaderboard] = useState<FinishRow[] | null>(null);
   const [raceFinishLoading, setRaceFinishLoading] = useState(false);
@@ -228,11 +230,19 @@ export default function F1ReplayRoot({ renderSessionForm, showReplay = true }: F
   useEffect(() => {
     let cancelled = false;
     setScheduleLoading(true);
-    void fetchSeasonRoundsForYear(pickerYear).then((rows) => {
-      if (cancelled) return;
-      setSeasonRounds(rows);
-      setScheduleLoading(false);
-    });
+    setScheduleError(null);
+    fetchSeasonRoundsForYear(pickerYear)
+      .then((rows) => {
+        if (!cancelled) setSeasonRounds(rows);
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setSeasonRounds([]);
+        setScheduleError(error instanceof Error ? error.message : "Failed to load calendar");
+      })
+      .finally(() => {
+        if (!cancelled) setScheduleLoading(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -556,6 +566,7 @@ export default function F1ReplayRoot({ renderSessionForm, showReplay = true }: F
     onLoadSession: loadSessionFromTrackSensePicker,
     loadedKey,
     scheduleLoading,
+    scheduleError,
     roundOptions,
     selectedEventName,
     selectedEventDateDisplay,

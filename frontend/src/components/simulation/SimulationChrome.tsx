@@ -10,11 +10,13 @@ import { SESSION_SELECT_CLS, SESSION_TYPE_OPTIONS, YEARS } from "@/data/simulati
 export function SimulationChrome({ p }: { p: F1SessionFormRenderProps }) {
   const note = p.loadError
     ? p.loadError
-    : p.loading
-      ? p.isPredictiveSelection
-        ? "Future event: building the predicted race from the lap-time model"
-        : "First load downloads from FastF1 (30–120 s); later loads use the cache"
-      : null;
+    : p.scheduleError
+      ? `Couldn't load calendar: ${p.scheduleError}`
+      : p.loading
+        ? p.isPredictiveSelection
+          ? "Future event: building the predicted race from the lap-time model"
+          : "First load downloads from FastF1 (30–120 s); later loads use the cache"
+        : null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -59,7 +61,11 @@ export function SimulationChrome({ p }: { p: F1SessionFormRenderProps }) {
             grow: 1.4,
             value: (
               <span className="block truncate">
-                {p.scheduleLoading ? "Loading calendar…" : p.selectedEventDateDisplay || "—"}
+                {p.scheduleLoading
+                  ? "Loading calendar…"
+                  : p.scheduleError
+                    ? "Calendar unavailable"
+                    : p.selectedEventDateDisplay || "—"}
               </span>
             ),
           },
@@ -85,7 +91,7 @@ export function SimulationChrome({ p }: { p: F1SessionFormRenderProps }) {
       />
       {note && (
         <p
-          className={`font-plex-mono text-[11px] uppercase tracking-[0.12em] ${p.loadError ? "text-red" : "text-mute"}`}
+          className={`font-plex-mono text-[11px] uppercase tracking-[0.12em] ${p.loadError || p.scheduleError ? "text-red" : "text-mute"}`}
         >
           {note}
         </p>
