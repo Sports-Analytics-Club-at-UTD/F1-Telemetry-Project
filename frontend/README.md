@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TrackSense frontend
 
-## Getting Started
+The web app for TrackSense, built with [Next.js](https://nextjs.org) 16 (App Router), React 19, TypeScript, Tailwind CSS 4 and Three.js. It reads from the FastAPI backend in `../backend`.
 
-First, run the development server:
+## Run it
+
+You need Node.js 20 or newer and the backend running. From the repo root, start the backend first:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cd backend/src
+uvicorn main:app --port 8000 --reload
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then, in a second terminal:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cd frontend
+npm install
+cp .env.example .env.local        # Windows PowerShell: Copy-Item .env.example .env.local
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open [http://localhost:3000](http://localhost:3000). Pages that load data (simulation, live, standings) show an error or empty state if the backend isn't reachable.
 
-## Learn More
+## Environment variables
 
-To learn more about Next.js, take a look at the following resources:
+Set these in `.env.local`. Both are read in the browser, so they must start with `NEXT_PUBLIC_`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable                   | Default                                      | Purpose                                                   |
+| -------------------------- | -------------------------------------------- | --------------------------------------------------------- |
+| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8000`                      | Backend base URL for all API calls                        |
+| `NEXT_PUBLIC_WS_BASE_URL`  | `NEXT_PUBLIC_API_BASE_URL` with `http` → `ws` | Optional WebSocket base URL for the replay stream         |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Scripts
 
-## Deploy on Vercel
+| Command          | What it does                                |
+| ---------------- | ------------------------------------------- |
+| `npm run dev`    | Dev server with hot reload on port 3000     |
+| `npm run build`  | Production build (also type-checks)         |
+| `npm start`      | Serve the production build                  |
+| `npm run lint`   | ESLint                                      |
+| `npm run format` | Prettier over `src`                         |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Before opening a PR, run `npx eslint src`, `npx tsc --noEmit` and `npm run build`. CI runs the same checks.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Where things live
+
+```
+src/
+├── app/          # Routes, one folder per page (live, simulation, drivers, circuits, ...), plus layout.tsx and globals.css
+├── components/   # UI, grouped by page; shared/ holds pieces used across pages
+├── data/         # Static data for pages (drivers, circuits, constructors, ...)
+└── lib/          # API client (api.ts), shared types, and hooks such as useLiveDrivers
+```
+
+- **`app/`**: each page is `app/<route>/page.tsx` and mostly composes components from the matching `components/<route>/` folder.
+- **`lib/api.ts`**: every backend call goes through `request()` here, so the base URL is set in one place.
+- **`lib/telemetry.ts`**: types for replay frames and track boundaries.
