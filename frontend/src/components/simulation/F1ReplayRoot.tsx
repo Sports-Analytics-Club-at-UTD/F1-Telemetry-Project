@@ -26,7 +26,6 @@ import {
   refreshPredictiveWinnerCache,
   resetPredictiveRaceGridToBundled,
   setPredictiveRaceGridFromPayload,
-  setRefProfile,
   trackFromLoad,
 } from "@/lib/predictiveSessionDemo";
 import {
@@ -52,6 +51,8 @@ type FinishRow = {
 };
 
 /* ==================== Finish Rows From Telemetry Frame ==================== */
+const NO_ROUNDS: SimulationRoundInfo[] = [];
+
 function finishRowsFromTelemetryFrame(frame: TelemetryFrame): FinishRow[] | null {
   const raw: Array<{ key: string; d: TelemetryFrame["drivers"][string] }> = [];
   for (const [key, d] of Object.entries(frame.drivers ?? {})) {
@@ -173,9 +174,15 @@ export default function F1ReplayRoot({ renderSessionForm, showReplay = true }: F
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [seasonRounds, setSeasonRounds] = useState<SimulationRoundInfo[]>([]);
-  const [scheduleLoading, setScheduleLoading] = useState(true);
-  const [scheduleError, setScheduleError] = useState<string | null>(null);
+  const [schedule, setSchedule] = useState<{
+    year: number;
+    rows: SimulationRoundInfo[];
+    error: string | null;
+  } | null>(null);
+  // Loading is derived: the stored calendar belongs to a different year than the picker.
+  const scheduleLoading = schedule?.year !== pickerYear;
+  const seasonRounds = !scheduleLoading && schedule ? schedule.rows : NO_ROUNDS;
+  const scheduleError = !scheduleLoading && schedule ? schedule.error : null;
   const [localPredictive, setLocalPredictive] = useState(false);
   const [raceFinishLeaderboard, setRaceFinishLeaderboard] = useState<FinishRow[] | null>(null);
   const [raceFinishLoading, setRaceFinishLoading] = useState(false);
@@ -229,31 +236,27 @@ export default function F1ReplayRoot({ renderSessionForm, showReplay = true }: F
 
   useEffect(() => {
     let cancelled = false;
-    setScheduleLoading(true);
-    setScheduleError(null);
     fetchSeasonRoundsForYear(pickerYear)
       .then((rows) => {
-        if (!cancelled) setSeasonRounds(rows);
+        if (cancelled) return;
+        setSchedule({ year: pickerYear, rows, error: null });
+        // Snap the picked round to this season's calendar if it isn't on it.
+        if (rows.length) {
+          setPickerRound((r) => (rows.some((x) => x.round_number === r) ? r : rows[0].round_number));
+        }
       })
       .catch((error) => {
         if (cancelled) return;
-        setSeasonRounds([]);
-        setScheduleError(error instanceof Error ? error.message : "Failed to load calendar");
-      })
-      .finally(() => {
-        if (!cancelled) setScheduleLoading(false);
+        setSchedule({
+          year: pickerYear,
+          rows: [],
+          error: error instanceof Error ? error.message : "Failed to load calendar",
+        });
       });
     return () => {
       cancelled = true;
     };
   }, [pickerYear]);
-
-  useEffect(() => {
-    if (scheduleLoading || !seasonRounds.length) return;
-    if (!seasonRounds.some((r) => r.round_number === pickerRound)) {
-      setPickerRound(seasonRounds[0].round_number);
-    }
-  }, [scheduleLoading, seasonRounds, pickerRound]);
 
   const selectedMeta = useMemo(() => {
     if (scheduleLoading || !seasonRounds.length) return null;
@@ -293,15 +296,12 @@ export default function F1ReplayRoot({ renderSessionForm, showReplay = true }: F
     }
   }, []);
 
-  useEffect(() => {
-    if (!sessionLoaded || mode !== "race" || localPredictive) {
-      setRaceFinishLeaderboard(null);
-      setRaceFinishLoading(false);
-    } else if (!raceFinishLeaderboard) {
-      // Preserve existing behavior while we await final-frame snapshot.
-      setRaceFinishLeaderboard(currentFrame ? finishRowsFromTelemetryFrame(currentFrame) : null);
-    }
-  }, [sessionLoaded, mode, localPredictive, currentFrame, raceFinishLeaderboard]);
+  // Preserve existing behavior while we await final-frame snapshot. Adjusting state during render
+  // (not in an effect) avoids a cascading extra render; the load handlers already reset it otherwise.
+  if (sessionLoaded && mode === "race" && !localPredictive && !raceFinishLeaderboard && currentFrame) {
+    const rows = finishRowsFromTelemetryFrame(currentFrame);
+    if (rows) setRaceFinishLeaderboard(rows);
+  }
 
   useEffect(() => {
     if (!sessionLoaded || mode !== "race" || localPredictive) return;
@@ -348,7 +348,6 @@ export default function F1ReplayRoot({ renderSessionForm, showReplay = true }: F
     setSessionLoading(true);
     setLoadError(null);
     setLocalPredictive(false);
-    setRefProfile(null);
 
     if (isDemoRace(year, round, sessionType)) {
       try {
@@ -394,12 +393,6 @@ export default function F1ReplayRoot({ renderSessionForm, showReplay = true }: F
         void fetchRefLapProfile(austriaRef.year, austriaRef.round)
           .then((data) => {
             if (data?.status === "ok" && data.samples && data.samples.length > 0) {
-              setRefProfile({
-                samples: data.samples,
-                reference_lap_seconds:
-                  typeof data.reference_lap_seconds === "number" ? data.reference_lap_seconds : null,
-                driver_abbrev: typeof data.driver_abbrev === "string" ? data.driver_abbrev : null,
-              });
               setDemoRefEpoch((e) => e + 1);
             }
           })
@@ -582,6 +575,7 @@ export default function F1ReplayRoot({ renderSessionForm, showReplay = true }: F
     <div className="w-full min-w-0 text-white">
       <main className="flex w-full flex-col gap-4 py-6 sm:py-8">
         {renderSessionForm ? (
+          // eslint-disable-next-line react-hooks/refs -- formProps holds callbacks only; no ref is read during render
           renderSessionForm(formProps)
         ) : (
           <SessionSelectionPage onLoadSession={loadSessionFromF1Selector} />
