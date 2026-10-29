@@ -9,7 +9,9 @@ import { DriverTelemetry, formatLap } from "@/components/live/DriverTelemetry";
 import { ALL_CIRCUITS } from "@/data/circuits/catalog";
 import { DRIVERS } from "@/data/drivers/drivers";
 import { VENUE_TRACK } from "@/data/live/venues";
-import { fetchLiveFrame, fetchLiveSession, fetchLiveTrack, type LiveTrack, type Weekend, type WeekendSession, type SessionStatus, type TelemetryFrame, type TrackBoundaries } from "@/lib/api";
+import { fetchLiveFrame, fetchLiveSession, fetchLiveTrack, type LiveTrack, type Weekend, type WeekendSession } from "@/lib/api";
+import type { TelemetryFrame, TrackBoundaries } from "@/lib/telemetry";
+import type { SessionStatus } from "@/lib/weekendStatus";
 import { LiveBuffer, type LiveCar } from "@/lib/liveFeed";
 
 const LIVE_DELAY_MS = 4000;

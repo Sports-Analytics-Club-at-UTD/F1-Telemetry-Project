@@ -6,20 +6,20 @@ import { CircuitFlyover } from "@/components/live/CircuitFlyover";
 import { StatusChip } from "@/components/live/StatusChip";
 import { ALL_CIRCUITS } from "@/data/circuits/catalog";
 import { VENUE_TRACK } from "@/data/live/venues";
-import type { Weekend } from "@/lib/api";
+import type { Weekend, WeekendSession } from "@/lib/api";
 import { SESSION_SHORT, sessionStatus, sessionTimeLabel } from "@/lib/weekendStatus";
 
 /* ==================== Weekend Panel ==================== */
 export function WeekendPanel({
   weekend,
+  session,
   now,
-  selectedKey,
-  onSelect,
+  testing,
 }: {
   weekend: Weekend;
+  session: WeekendSession | null;
   now: number;
-  selectedKey: string;
-  onSelect: (key: string) => void;
+  testing: boolean;
 }) {
   const trackId = VENUE_TRACK[weekend.location];
   const circuit = ALL_CIRCUITS.find((c) => c.id === trackId);
@@ -44,14 +44,12 @@ export function WeekendPanel({
           <div className="flex flex-col gap-px bg-line border border-line">
             {weekend.sessions.map((s) => {
               const { day, time } = sessionTimeLabel(s.start_utc);
-              const active = s.key === selectedKey;
+              const active = s.key === session?.key;
               return (
-                <button
+                <div
                   key={s.key}
-                  type="button"
-                  onClick={() => onSelect(s.key)}
-                  className={`relative flex items-center justify-between gap-3 px-4 py-3 text-left cursor-pointer transition-colors duration-300 ${
-                    active ? "bg-carbon" : "bg-carbon-2 hover:bg-carbon"
+                  className={`relative flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors duration-300 ${
+                    active ? "bg-carbon" : "bg-carbon-2"
                   }`}
                 >
                   <span
@@ -67,12 +65,12 @@ export function WeekendPanel({
                     </span>
                   </span>
                   <StatusChip status={sessionStatus(s, now)} startUtc={s.start_utc} now={now} />
-                </button>
+                </div>
               );
             })}
           </div>
           <p className="mt-auto font-plex-mono text-[10px] uppercase tracking-[0.12em] text-mute">
-            Times in your local time zone
+            Times in your local time zone{testing ? " · Replay test mode" : ""}
           </p>
         </div>
 
