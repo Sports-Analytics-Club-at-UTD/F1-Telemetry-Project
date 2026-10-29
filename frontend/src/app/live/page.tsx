@@ -3,14 +3,13 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { PAGE, INNER, MONO_LABEL, PANEL_COPY } from "@/components/layout";
-import { Intro } from "@/components/live/Intro";
+import { PageHero } from "@/components/shared/PageHero";
 import { WeekendPanel } from "@/components/live/WeekendPanel";
 import { SessionStage } from "@/components/live/SessionStage";
 import { Standings } from "@/components/live/Standings";
 import { fetchWeekend, type Weekend } from "@/lib/api";
-import { sessionStatus } from "@/lib/weekendStatus";
+import { SESSION_SHORT, sessionStatus } from "@/lib/weekendStatus";
 
-/* ==================== Use Now ==================== */
 function useNow() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -20,13 +19,21 @@ function useNow() {
   return now;
 }
 
-/* ==================== Default Session ==================== */
 function defaultSession(weekend: Weekend, now: number): string {
   const statuses = weekend.sessions.map((s) => sessionStatus(s, now));
   const live = statuses.indexOf("live");
   if (live >= 0) return weekend.sessions[live].key;
   const finished = statuses.lastIndexOf("finished");
   return weekend.sessions[finished >= 0 ? finished : 0]?.key ?? "R";
+}
+
+/* ==================== Live Page ==================== */
+export default function LivePage() {
+  return (
+    <Suspense fallback={null}>
+      <LivePageContent />
+    </Suspense>
+  );
 }
 
 /* ==================== Live Page Content ==================== */
@@ -36,23 +43,37 @@ function LivePageContent() {
   const [weekend, setWeekend] = useState<Weekend | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sessionKey, setSessionKey] = useState(searchParams.get("session") ?? "");
+  const yearParam = searchParams.get("year");
+  const roundParam = searchParams.get("round");
+  const testing = searchParams.has("replay");
+
+  const sessionParam = searchParams.get("session") ?? "";
+  const [seenSessionParam, setSeenSessionParam] = useState(sessionParam);
+  if (sessionParam !== seenSessionParam) {
+    setSeenSessionParam(sessionParam);
+    if (sessionParam) setSessionKey(sessionParam);
+  }
 
   useEffect(() => {
-    const year = Number(searchParams.get("year")) || new Date().getUTCFullYear();
-    const round = Number(searchParams.get("round")) || undefined;
+    const year = Number(yearParam) || new Date().getUTCFullYear();
+    const round = Number(roundParam) || undefined;
     fetchWeekend(year, round)
       .then((data) => {
         setWeekend(data);
         setSessionKey((key) => (data.sessions.some((s) => s.key === key) ? key : defaultSession(data, Date.now())));
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load the weekend schedule"));
-  }, []);
+  }, [yearParam, roundParam]);
 
   const session = weekend?.sessions.find((s) => s.key === sessionKey) ?? null;
+  const watermark = weekend?.location ?? "Live";
+  const tabs = weekend
+    ? weekend.sessions.map((s) => ({ id: s.key, label: SESSION_SHORT[s.key] ?? s.name, watermark }))
+    : [{ id: "", label: "Loading weekend", watermark }];
 
   return (
     <main className={PAGE}>
-      <Intro weekend={weekend} sessionKey={sessionKey} onSessionChange={setSessionKey} />
+      <PageHero title="Live" tabs={tabs} active={sessionKey} onChange={setSessionKey} />
       <div className={INNER}>
         {error && (
           <div className="rounded-[10px] border border-line bg-carbon-2 p-6">
@@ -63,19 +84,10 @@ function LivePageContent() {
             </p>
           </div>
         )}
-        {weekend && <WeekendPanel weekend={weekend} now={now} selectedKey={sessionKey} onSelect={setSessionKey} />}
+        {weekend && <WeekendPanel weekend={weekend} session={session} now={now} testing={testing} />}
         {weekend && session && <SessionStage weekend={weekend} session={session} now={now} />}
         {weekend && weekend.year === 2026 && <Standings />}
       </div>
     </main>
-  );
-}
-
-/* ==================== Live Page ==================== */
-export default function LivePage() {
-  return (
-    <Suspense fallback={null}>
-      <LivePageContent />
-    </Suspense>
   );
 }

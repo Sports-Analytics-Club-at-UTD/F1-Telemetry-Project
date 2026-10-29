@@ -5,8 +5,28 @@ import { ArrowRight } from "lucide-react";
 import { MONO_LABEL, PANEL_COPY } from "@/components/layout";
 import { StatStrip } from "@/components/shared/StatStrip";
 import type { F1SessionFormRenderProps } from "@/components/simulation/F1ReplayRoot";
+import { Dropdown } from "@/components/simulation/shared/Dropdown";
+import { YEARS } from "@/data/simulation/constants";
 import { computeScenarioFromFinishGrid } from "@/lib/whatIfFromSession";
-import { WHAT_IF_SC_OPTIONS, WHAT_IF_STRATEGY_OPTIONS, WHAT_IF_TYRE_OPTIONS, WHAT_IF_WEATHER_OPTIONS, type LeaderboardFinishRow, type WhatIfOutcome, type WhatIfSafetyCar, type WhatIfStrategy, type WhatIfTyre, type WhatIfWeather } from "@/lib/whatIfHistorical";
+import {
+  WHAT_IF_DEFAULT_EXTRAS,
+  WHAT_IF_FIRST_LAP_OPTIONS,
+  WHAT_IF_OVERTAKING_OPTIONS,
+  WHAT_IF_RED_FLAG_OPTIONS,
+  WHAT_IF_RELIABILITY_OPTIONS,
+  WHAT_IF_SC_OPTIONS,
+  WHAT_IF_STRATEGY_OPTIONS,
+  WHAT_IF_TRACK_TEMP_OPTIONS,
+  WHAT_IF_TYRE_OPTIONS,
+  WHAT_IF_WEATHER_OPTIONS,
+  type LeaderboardFinishRow,
+  type WhatIfExtras,
+  type WhatIfOutcome,
+  type WhatIfSafetyCar,
+  type WhatIfStrategy,
+  type WhatIfTyre,
+  type WhatIfWeather,
+} from "@/lib/whatIfHistorical";
 
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
 const ROW_H = 44;
@@ -16,23 +36,34 @@ const RESHUFFLE_DELAY_MS = 700;
 type Phase = 0 | 1 | 2;
 
 /* ==================== What If ==================== */
+// Pick the race and every condition, then one click loads the race (if needed) and runs the scenario
 export function WhatIf({ p }: { p: F1SessionFormRenderProps }) {
   const [weather, setWeather] = useState<WhatIfWeather>("heavy_rain");
   const [strategy, setStrategy] = useState<WhatIfStrategy>("aggressive");
   const [tyre, setTyre] = useState<WhatIfTyre>("hard_one_stop");
   const [safetyCar, setSafetyCar] = useState<WhatIfSafetyCar>("single");
+  const [extras, setExtras] = useState<WhatIfExtras>(WHAT_IF_DEFAULT_EXTRAS);
   const [outcome, setOutcome] = useState<WhatIfOutcome | null>(null);
+  const [usedGrid, setUsedGrid] = useState<LeaderboardFinishRow[] | null>(null);
   const [phase, setPhase] = useState<Phase>(0);
   const [runId, setRunId] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const grid = p.raceFinishLeaderboard as LeaderboardFinishRow[] | null;
-  const ready = p.sessionLoaded && !p.localPredictive && !p.isPredictiveSelection && (grid?.length ?? 0) >= 3;
+  const event = p.selectedEventName ?? `${p.year} · Round ${p.roundNum}`;
+  const selectionKey = `${p.year}-${p.roundNum}-R`;
+  const set =
+    <K extends keyof WhatIfExtras>(k: K) =>
+    (v: WhatIfExtras[K]) =>
+      setExtras((e) => ({ ...e, [k]: v }));
 
+  // Any change to the race or a condition makes the old result stale
   const [inputsKey, setInputsKey] = useState("");
-  const key = `${weather}|${strategy}|${tyre}|${safetyCar}|${p.year}|${p.roundNum}`;
+  const key = `${weather}|${strategy}|${tyre}|${safetyCar}|${Object.values(extras).join("|")}|${selectionKey}`;
   if (key !== inputsKey) {
     setInputsKey(key);
     if (outcome) setOutcome(null);
+    if (error) setError(null);
   }
 
   useEffect(() => {
@@ -45,13 +76,36 @@ export function WhatIf({ p }: { p: F1SessionFormRenderProps }) {
     };
   }, [outcome, runId]);
 
-  const run = () => {
-    if (!grid || grid.length < 3) return;
-    const event = p.selectedEventName ?? `${p.year} · R${p.roundNum}`;
+  const simulate = async () => {
+    setError(null);
+    let rows =
+      p.loadedKey === selectionKey ? ((p.raceFinishLeaderboard as LeaderboardFinishRow[] | null) ?? null) : null;
+    if (!rows || rows.length < 3) {
+      setBusy(true);
+      rows = (await p.onLoadSession({ sessionType: "R" })) as LeaderboardFinishRow[] | null;
+      setBusy(false);
+    }
+    if (!rows || rows.length < 3) {
+      setError(`Couldn't read a classified result for ${event}.`);
+      return;
+    }
+    setUsedGrid(rows);
     setPhase(0);
-    setOutcome(computeScenarioFromFinishGrid(grid, event, p.year, weather, strategy, tyre, safetyCar, p.roundNum));
+    setOutcome(
+      computeScenarioFromFinishGrid(rows, event, p.year, weather, strategy, tyre, safetyCar, p.roundNum, extras),
+    );
     setRunId((n) => n + 1);
   };
+
+  const status = busy
+    ? `Loading ${event} and reading the finishing order…`
+    : error
+      ? error
+      : p.isPredictiveSelection
+        ? `${event} hasn't been raced yet. Pick a finished race.`
+        : outcome && usedGrid
+          ? `${usedGrid.length} classified drivers · ${event}`
+          : `Loads ${event} and re-runs it in one go`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -61,33 +115,74 @@ export function WhatIf({ p }: { p: F1SessionFormRenderProps }) {
           <h3 className="font-chakra-petch text-[28px] font-bold uppercase italic leading-none text-paper">
             Change the race
           </h3>
-          <p className="max-w-[460px] text-right font-chakra-petch text-[14px] text-mute">
-            {ready
-              ? `Re-runs ${p.selectedEventName ?? "the loaded race"} from its real finishing order under the conditions you pick.`
-              : "Load a finished race in the strip above first. What If re-runs it from its real finishing order."}
+          <p className="max-w-[480px] text-right font-chakra-petch text-[14px] text-mute">
+            Pick a finished race and the conditions, then simulate. What If re-runs it from its real finishing order.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-x-10 gap-y-6">
+          <div>
+            <p className={`${MONO_LABEL} mb-3`}>Race</p>
+            <div className="grid grid-cols-[1fr_2fr] divide-x divide-line border border-line">
+              <Dropdown
+                value={p.year}
+                onChange={p.setYear}
+                options={YEARS.map((y) => ({ value: y, label: String(y) }))}
+                className={RACE_SELECT_CLS}
+              />
+              <Dropdown
+                value={p.roundNum}
+                onChange={p.setRoundNum}
+                options={p.roundOptions}
+                className={RACE_SELECT_CLS}
+              />
+            </div>
+          </div>
           <Choice label="Weather" value={weather} options={WHAT_IF_WEATHER_OPTIONS} onChange={setWeather} />
           <Choice label="Strategy" value={strategy} options={WHAT_IF_STRATEGY_OPTIONS} onChange={setStrategy} />
           <Choice label="Tyres" value={tyre} options={WHAT_IF_TYRE_OPTIONS} onChange={setTyre} />
           <Choice label="Safety car" value={safetyCar} options={WHAT_IF_SC_OPTIONS} onChange={setSafetyCar} />
+          <Choice
+            label="Red flag"
+            value={extras.redFlag}
+            options={WHAT_IF_RED_FLAG_OPTIONS}
+            onChange={set("redFlag")}
+          />
+          <Choice
+            label="First lap"
+            value={extras.firstLap}
+            options={WHAT_IF_FIRST_LAP_OPTIONS}
+            onChange={set("firstLap")}
+          />
+          <Choice
+            label="Reliability"
+            value={extras.reliability}
+            options={WHAT_IF_RELIABILITY_OPTIONS}
+            onChange={set("reliability")}
+          />
+          <Choice
+            label="Overtaking"
+            value={extras.overtaking}
+            options={WHAT_IF_OVERTAKING_OPTIONS}
+            onChange={set("overtaking")}
+          />
+          <Choice
+            label="Track temperature"
+            value={extras.trackTemp}
+            options={WHAT_IF_TRACK_TEMP_OPTIONS}
+            onChange={set("trackTemp")}
+          />
         </div>
         <div className="flex items-center justify-between gap-6">
-          <p className="font-plex-mono text-[11px] uppercase tracking-[0.12em] text-mute">
-            {p.raceFinishLoading
-              ? "Reading the finishing order…"
-              : ready
-                ? `${grid?.length} classified drivers`
-                : "No race loaded"}
+          <p className={`font-plex-mono text-[11px] uppercase tracking-[0.12em] ${error ? "text-red" : "text-mute"}`}>
+            {status}
           </p>
           <button
             type="button"
-            onClick={run}
-            disabled={!ready}
+            onClick={() => void simulate()}
+            disabled={busy || p.isPredictiveSelection || p.scheduleLoading}
             className="group flex items-center gap-2 bg-red px-6 py-3 font-plex-mono text-[12px] font-semibold uppercase tracking-[0.18em] text-paper cursor-pointer transition-opacity duration-300 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {outcome ? "Run again" : "Simulate this race"}
+            {busy ? "Loading race…" : outcome ? "Run again" : "Simulate this race"}
             <ArrowRight
               size={15}
               strokeWidth={2}
@@ -98,13 +193,27 @@ export function WhatIf({ p }: { p: F1SessionFormRenderProps }) {
       </div>
 
       {/* ==================== Result ==================== */}
-      {outcome && grid && <Result key={runId} outcome={outcome} actual={grid} phase={phase} />}
+      {outcome && usedGrid && <Result key={runId} outcome={outcome} actual={usedGrid} phase={phase} />}
     </div>
   );
 }
 
+// Race picker cells read like the condition buttons beside them
+const RACE_SELECT_CLS =
+  "px-3 py-2.5 font-plex-mono text-[12px] font-semibold uppercase tracking-[0.1em] text-paper cursor-pointer transition-colors duration-300 hover:bg-white/[0.03]";
+
 /* ==================== Choice ==================== */
-function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+function Choice<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+}) {
   return (
     <div>
       <p className={`${MONO_LABEL} mb-3`}>{label}</p>
@@ -133,7 +242,10 @@ function Result({ outcome, actual, phase }: { outcome: WhatIfOutcome; actual: Le
   const actualPos = useMemo(() => Object.fromEntries(real.map((r) => [r.code, r.pos])), [real]);
   const scenario = outcome.scenarioLeaderboard;
   const scenarioPos = useMemo(() => Object.fromEntries(scenario.map((r, i) => [r.code, i + 1])), [scenario]);
-  const moves = scenario.map((r, i) => ({ ...r, newPos: i + 1, delta: (actualPos[r.code] ?? i + 1) - (i + 1) }));
+  // Retirements aren't "drops", they're listed as DNF
+  const moves = scenario
+    .map((r, i) => ({ ...r, newPos: i + 1, delta: (actualPos[r.code] ?? i + 1) - (i + 1) }))
+    .filter((r) => !r.dnf);
   const gainer = [...moves].sort((a, b) => b.delta - a.delta)[0];
   const loser = [...moves].sort((a, b) => a.delta - b.delta)[0];
   const realWinner = real[0];
@@ -201,11 +313,11 @@ function Result({ outcome, actual, phase }: { outcome: WhatIfOutcome; actual: Le
                   trailing={
                     <span
                       className={`font-plex-mono text-[12px] font-semibold tabular-nums transition-opacity duration-500 ${
-                        delta > 0 ? "text-[#22c55e]" : delta < 0 ? "text-red" : "text-mute"
+                        r.dnf ? "text-red" : delta > 0 ? "text-[#22c55e]" : delta < 0 ? "text-red" : "text-mute"
                       }`}
                       style={{ opacity: settled ? 1 : 0, transitionDelay: settled ? "0.8s" : "0s" }}
                     >
-                      {delta > 0 ? `▲ ${delta}` : delta < 0 ? `▼ ${-delta}` : "—"}
+                      {r.dnf ? "DNF" : delta > 0 ? `▲ ${delta}` : delta < 0 ? `▼ ${-delta}` : "—"}
                     </span>
                   }
                 />
@@ -278,7 +390,19 @@ function Result({ outcome, actual, phase }: { outcome: WhatIfOutcome; actual: Le
 }
 
 /* ==================== Order Panel ==================== */
-function OrderPanel({ label,note,count,accent,children }: { label: string; note: string; count: number; accent?: boolean; children: React.ReactNode }) {
+function OrderPanel({
+  label,
+  note,
+  count,
+  accent,
+  children,
+}: {
+  label: string;
+  note: string;
+  count: number;
+  accent?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <div className="overflow-hidden rounded-[10px] border border-line bg-carbon-2">
       <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
@@ -297,7 +421,23 @@ function OrderPanel({ label,note,count,accent,children }: { label: string; note:
 }
 
 /* ==================== Order Row ==================== */
-function OrderRow({ row, pos, hovered, onHover, trailing,className = "", style }: { row: LeaderboardFinishRow; pos: number; hovered: string | null; onHover: (code: string | null) => void; trailing: React.ReactNode; className?: string; style?: React.CSSProperties }) {  
+function OrderRow({
+  row,
+  pos,
+  hovered,
+  onHover,
+  trailing,
+  className = "",
+  style,
+}: {
+  row: LeaderboardFinishRow;
+  pos: number;
+  hovered: string | null;
+  onHover: (code: string | null) => void;
+  trailing: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
   const dim = hovered != null && hovered !== row.code;
   return (
     <div

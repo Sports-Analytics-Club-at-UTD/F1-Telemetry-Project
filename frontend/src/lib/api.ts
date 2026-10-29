@@ -4,7 +4,7 @@ export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000"
 ).replace(/\/$/, "");
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     headers: { ...(init?.body ? { "Content-Type": "application/json" } : {}), ...init?.headers },
@@ -31,6 +31,9 @@ export type LoadedSession = {
     sector_splits?: number[];
     drs_zones?: TrackBoundaries["drsZones"];
     finish_line?: { x: number[]; y: number[] };
+    pit_lane?: { x: number[]; y: number[] };
+    rotation?: number | null;
+    corners?: TrackBoundaries["corners"];
   };
   detail?: unknown;
   [key: string]: unknown;
@@ -222,9 +225,37 @@ export function fetchRefLapProfile(year: number, round: number, sessionType = "R
 
 /* ==================== Build Replay Web Socket ==================== */
 export function buildReplayWebSocket() {
-  const configured = process.env.NEXT_PUBLIC_WS_BASE_URL;
-  const base = configured
-    ? configured.replace(/^http/, "ws").replace(/\/$/, "")
-    : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.hostname}:8000`;
+  const base = (process.env.NEXT_PUBLIC_WS_BASE_URL ?? API_BASE_URL)
+    .replace(/^http/, "ws")
+    .replace(/\/$/, "");
   return new WebSocket(`${base}/ws/replay`);
+}
+
+/* ==================== Replay: Live Lap Analysis ==================== */
+export type LapTrace = {
+  lap: number;
+  start_t: number;
+  end_t: number;
+  time_s: number;
+  pit: boolean;
+  minis: number[];
+  at: number[];
+  speed: number[];
+  throttle: number[];
+  brake: number[];
+  gear: number[];
+};
+
+export type LapAnalysis = {
+  code: string;
+  abbrev?: string;
+  lap_length_m?: number;
+  grid: number[];
+  edges: number[];
+  laps: LapTrace[];
+  field: Record<string, { lap: number; end_t: number; minis: number[]; pit: boolean }[]>;
+};
+
+export function fetchLapAnalysis(code: string) {
+  return request<LapAnalysis>(`/api/simulation/lap-analysis?code=${encodeURIComponent(code)}`);
 }

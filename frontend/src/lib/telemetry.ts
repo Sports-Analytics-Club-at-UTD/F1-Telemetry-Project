@@ -8,7 +8,12 @@ export type TrackBoundaries = {
   sectorSplits?: number[];
   drsZones?: Array<{ start: number; end: number; [key: string]: unknown }>;
   finishLine?: PointSeries;
+  pitLane?: PointSeries;
+  rotation?: number | null;
+  corners?: TrackCorner[];
 };
+
+export type TrackCorner = { number: number; letter: string; x: number; y: number; angle: number };
 
 export type DriverTelemetry = {
   abbrev?: string;
