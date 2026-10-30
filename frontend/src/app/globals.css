@@ -110,7 +110,8 @@
   }
 
   :focus-visible {
-    outline: none;
+    outline: 2px solid var(--color-red);
+    outline-offset: 2px;
   }
 
   ::-webkit-scrollbar {
@@ -128,6 +129,22 @@
 
   ::-webkit-scrollbar-thumb:hover {
     background: var(--color-red-60);
+  }
+}
+
+/* ==================== Reduced Motion ==================== */
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

@@ -27,6 +27,9 @@ export function Dropdown<T extends string | number>({ value,onChange,options,cla
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
         className={className}
         style={{
           display: "flex",
@@ -51,6 +54,8 @@ export function Dropdown<T extends string | number>({ value,onChange,options,cla
       {/* ==================== Dropdown List Always Opens Downward ==================== */}
       {open && (
         <div
+          role="listbox"
+          onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
           style={{
             position: "absolute",
             top: "calc(100% + 4px)", // ← below the button, never above
@@ -65,13 +70,19 @@ export function Dropdown<T extends string | number>({ value,onChange,options,cla
           }}
         >
           {options.map((o) => (
-            <div
+            <button
+              type="button"
+              role="option"
+              aria-selected={o.value === value}
               key={String(o.value)}
               onClick={() => {
                 onChange(o.value);
                 setOpen(false);
               }}
               style={{
+                display: "block",
+                width: "100%",
+                textAlign: "left",
                 padding: "9px 12px",
                 cursor: "pointer",
                 fontSize: 12,
@@ -90,7 +101,7 @@ export function Dropdown<T extends string | number>({ value,onChange,options,cla
               }}
             >
               {o.label}
-            </div>
+            </button>
           ))}
         </div>
       )}

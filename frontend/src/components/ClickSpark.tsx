@@ -116,7 +116,7 @@ export default function ClickSpark({
 
   return (
     <div ref={containerRef} onClick={handleClick} className="relative" style={style}>
-      <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none z-[9999]" />
+      <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none z-[9999] motion-reduce:hidden" aria-hidden="true" />
       {children}
     </div>
   );

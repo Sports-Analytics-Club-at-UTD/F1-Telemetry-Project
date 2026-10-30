@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RotateCw, ScanEye } from "lucide-react";
 import { MONO_LABEL, SLATE } from "@/components/layout";
 import { getCarHdUrl } from "@/components/constructors/shared/assets";
@@ -17,13 +17,23 @@ import { TEAM_DETAILS } from "@/data/constructors/standings";
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
 const STORY_W = 540;
 
+// Hydration-safe: the server snapshot is "no preference", the client corrects it after hydrating.
+const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const subscribeReducedMotion = (cb: () => void) => {
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+
 /* ==================== Garage Car ==================== */
 export function GarageCar({ team }: { team: string }) {
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<CarStage | null>(null);
   const [apart, setApart] = useState(false);
   const [xray, setXray] = useState(false);
-  const [spin, setSpin] = useState(true);
+  const reduced = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, () => false);
+  const [spinPref, setSpinPref] = useState<boolean | null>(null);
+  const spin = spinPref ?? !reduced;
   const [hover, setHover] = useState<PartId | null>(null);
   const [selected, setSelected] = useState<PartId | null>(null);
   const [season, setSeason] = useState<Season>(2026);
@@ -114,10 +124,10 @@ export function GarageCar({ team }: { team: string }) {
           >
             {apart ? "Assemble the car" : "Take it apart"}
           </button>
-          <button type="button" onClick={() => setXray((x) => !x)} className={chip(xray)}>
+          <button type="button" aria-pressed={xray} onClick={() => setXray((x) => !x)} className={chip(xray)}>
             <ScanEye size={13} /> X-ray
           </button>
-          <button type="button" onClick={() => setSpin((x) => !x)} className={chip(spin)}>
+          <button type="button" aria-pressed={spin} onClick={() => setSpinPref(!spin)} className={chip(spin)}>
             <RotateCw size={13} /> Spin
           </button>
           <span className="flex gap-4 font-plex-mono text-[10px] uppercase tracking-[0.12em] text-mute">

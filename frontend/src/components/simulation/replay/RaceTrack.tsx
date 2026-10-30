@@ -594,6 +594,8 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
     >
       <canvas
         ref={canvasRef}
+        role="img"
+        aria-label="Race track map with live car positions; see the timing tower for the order"
         className="absolute inset-0 block h-full w-full bg-deep"
         onPointerMove={(e) => {
           if (onSelectDriver) e.currentTarget.style.cursor = nearest(e) ? "pointer" : "default";

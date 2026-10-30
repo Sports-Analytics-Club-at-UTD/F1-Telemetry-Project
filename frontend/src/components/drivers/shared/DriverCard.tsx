@@ -26,6 +26,7 @@ export function DriverCard({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={selected}
       className="group relative block w-full text-left rounded-[10px] cursor-pointer animate-fade-up motion-reduce:animate-none hover:-translate-y-[3px] hover:shadow-[0_14px_32px_rgba(0,0,0,0.5)]"
       style={{
         aspectRatio: "3/4.3",
