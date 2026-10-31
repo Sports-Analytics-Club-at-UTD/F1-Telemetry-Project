@@ -29,7 +29,7 @@ export function ReplayDock({ isPlaying, playbackSpeed, frameIndex, totalFrames, 
       className={`flex items-center gap-4 rounded-[10px] border border-line bg-carbon/85 px-4 py-3 backdrop-blur-md ${className}`}
     >
       <div className="flex items-center gap-2">
-        <button type="button" onClick={onRestart} disabled={disabled} className={iconBtn} title="Restart">
+        <button type="button" onClick={onRestart} disabled={disabled} className={iconBtn} title="Restart" aria-label="Restart">
           <RotateCcw size={15} strokeWidth={1.75} />
         </button>
         <button
@@ -38,6 +38,7 @@ export function ReplayDock({ isPlaying, playbackSpeed, frameIndex, totalFrames, 
           disabled={disabled}
           className={iconBtn}
           title="Back 10 s (←)"
+          aria-label="Back 10 seconds"
         >
           <Rewind size={15} strokeWidth={1.75} />
         </button>
@@ -47,6 +48,7 @@ export function ReplayDock({ isPlaying, playbackSpeed, frameIndex, totalFrames, 
           disabled={disabled}
           className="flex h-11 w-11 items-center justify-center rounded-full bg-red text-paper cursor-pointer transition-transform duration-300 hover:scale-105 disabled:cursor-not-allowed disabled:opacity-40"
           title={isPlaying ? "Pause (space)" : "Play (space)"}
+          aria-label={isPlaying ? "Pause" : "Play"}
         >
           {isPlaying ? (
             <Pause size={18} fill="currentColor" />
@@ -60,6 +62,7 @@ export function ReplayDock({ isPlaying, playbackSpeed, frameIndex, totalFrames, 
           disabled={disabled}
           className={iconBtn}
           title="Forward 10 s (→)"
+          aria-label="Forward 10 seconds"
         >
           <FastForward size={15} strokeWidth={1.75} />
         </button>
@@ -76,6 +79,7 @@ export function ReplayDock({ isPlaying, playbackSpeed, frameIndex, totalFrames, 
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={Math.round(frac * total)}
+        aria-valuetext={formatRaceClock((frac * total) / FPS)}
         tabIndex={0}
         className={`group relative h-6 flex-1 ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
         onPointerDown={(e) => {
@@ -111,6 +115,8 @@ export function ReplayDock({ isPlaying, playbackSpeed, frameIndex, totalFrames, 
             disabled={disabled}
             onClick={() => onSpeedChange(s)}
             className={seg(playbackSpeed === s)}
+            aria-pressed={playbackSpeed === s}
+            aria-label={`${s}x speed`}
           >
             {s}×
           </button>
@@ -118,12 +124,12 @@ export function ReplayDock({ isPlaying, playbackSpeed, frameIndex, totalFrames, 
       </div>
       <div className="flex border border-line">
         {(["tilt", "top"] as const).map((v) => (
-          <button key={v} type="button" onClick={() => onView(v)} className={seg(view === v)}>
+          <button key={v} type="button" onClick={() => onView(v)} className={seg(view === v)} aria-pressed={view === v} aria-label={v === "tilt" ? "3D view" : "2D view"}>
             {v === "tilt" ? "3D" : "2D"}
           </button>
         ))}
       </div>
-      <button type="button" onClick={onFullscreen} className={iconBtn} title="Fullscreen (F)">
+      <button type="button" onClick={onFullscreen} className={iconBtn} title="Fullscreen (F)" aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"}>
         {fullscreen ? <Minimize2 size={15} strokeWidth={1.75} /> : <Maximize2 size={15} strokeWidth={1.75} />}
       </button>
     </div>

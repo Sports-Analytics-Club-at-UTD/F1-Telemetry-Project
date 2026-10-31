@@ -223,7 +223,7 @@ function MomentImage({ driver, year }: { driver: Driver; year: string }) {
         {momentUrl && (
           <img
             src={momentUrl}
-            alt="key moment"
+            alt={`${driver.name}, ${year}`}
             className="absolute inset-0 w-full h-full object-cover"
             onError={(e) => (e.currentTarget.style.display = "none")}
           />

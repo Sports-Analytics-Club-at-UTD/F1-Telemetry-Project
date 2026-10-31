@@ -84,5 +84,5 @@ export default function SpeedLines({
     };
   }, [color, count, opacity, speed]);
 
-  return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />;
+  return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none motion-reduce:hidden" aria-hidden="true" />;
 }

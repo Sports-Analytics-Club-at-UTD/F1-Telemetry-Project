@@ -138,6 +138,8 @@ function SidebarRail({ view }: { view: string | null }) {
     <aside
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
+      onFocus={onEnter}
+      onBlur={onLeave}
       className="fixed left-0 top-0 z-[100] flex h-screen flex-col overflow-hidden border-r border-line bg-[#0a0a0d] py-5"
       style={{
         width: expanded ? W_EXP : W_COL,
@@ -146,7 +148,7 @@ function SidebarRail({ view }: { view: string | null }) {
       }}
     >
       {/* ==================== Brand ==================== */}
-      <Link href="/" className="mb-6 flex h-12 items-center px-[22px]">
+      <Link href="/" aria-label="TrackSense home" className="mb-6 flex h-12 items-center px-[22px]">
         <span className="flex w-[46px] shrink-0 items-center justify-center">
           <svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true">
             <path
