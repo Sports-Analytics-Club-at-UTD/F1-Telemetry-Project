@@ -66,6 +66,8 @@ function LivePageContent() {
   }, [yearParam, roundParam]);
 
   const session = weekend?.sessions.find((s) => s.key === sessionKey) ?? null;
+  const status = session ? (testing ? "live" : sessionStatus(session, now)) : null;
+  const countingDown = status === null || status === "upcoming";
   const watermark = weekend?.location ?? "Live";
   const tabs = weekend
     ? weekend.sessions.map((s) => ({ id: s.key, label: SESSION_SHORT[s.key] ?? s.name, watermark }))
@@ -84,9 +86,9 @@ function LivePageContent() {
             </p>
           </div>
         )}
-        {weekend && <WeekendPanel weekend={weekend} session={session} now={now} testing={testing} />}
-        {weekend && session && <SessionStage weekend={weekend} session={session} now={now} />}
-        {weekend && weekend.year === 2026 && <Standings />}
+        {weekend && countingDown && <WeekendPanel weekend={weekend} session={session} now={now} testing={testing} />}
+        {weekend && session && !countingDown && <SessionStage weekend={weekend} session={session} now={now} />}
+        {weekend && countingDown && weekend.year === 2026 && <Standings />}
       </div>
     </main>
   );

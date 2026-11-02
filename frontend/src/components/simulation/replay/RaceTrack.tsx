@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
-import type { TelemetryFrame, SessionInfo } from "@/lib/telemetry";
-import { ASPHALT, CAR_EASE_S, CAR_LENGTH_DM, CAR_MAX_PX, CAR_MIN_PX, CAR_SNAP_DM, FOLLOW_ZOOM, KERB_RED, KERB_WHITE, PIT_ASPHALT, ROAD_MAX_PX, ROAD_MIN_PX, ROAD_WIDTH_DM, SECTOR_LINE_COLORS, SLAB_DEPTH_PX, TILT, TRACK_EDGE, TRACK_WALL } from "@/data/simulation/track";
-import { alongDiff, buildTrackGeometry, locate, makeLine, pathOf, pointAt, snapToLine, type Pt, type TrackInput } from "./trackGeometry";
+import type { DriverTelemetry, TelemetryFrame, SessionInfo } from "@/lib/telemetry";
+import { ASPHALT, BARRIER, CAR_EASE_S, CAR_LENGTH_DM, CAR_MAX_PX, CAR_SCALE, CAR_MIN_PX, CAR_SNAP_DM, FOLLOW_ROAD_PX, FOLLOW_ZOOM, GARAGE, GRASS, GRASS_W, GRAVEL, GRAVEL_W, GRID_HOLD_M, KERB_RED, KERB_W, KERB_WHITE, LANE_EASE_S, LANE_PAIR_DM, LANE_RELEASE_DM, LANE_TURN_SCAN_DM, PIT_ASPHALT, PLAYBACK_DELAY_S, PLAYBACK_FRAMES, PIT_WALL, ROAD_MAX_PX, ROAD_MIN_PX, ROAD_WIDTH_DM, RUBBER, RUBBER_W, RUNOFF, RUNOFF_W, SCENERY_FADE_ZOOM, SCENERY_FROM_ZOOM, SECTOR_LINE_COLORS, SLAB_DEPTH_PX, TILT, TRACK_EDGE, TRACK_WALL } from "@/data/simulation/track";
+import { alongDiff, buildTrackGeometry, locate, makeLine, pathOf, pointAt, snapToLine, type Line, type Pt, type TrackInput } from "./trackGeometry";
+import { buildScenery, overlaps, type Scenery } from "./trackScenery";
 
 const CHAKRA = '"Chakra Petch", system-ui, sans-serif';
 const PAGE_BG = "#080a0b";
@@ -15,6 +16,7 @@ type Car = {
   y: number;
   hx: number;
   hy: number;
+  lane: number;
   color: string;
   abbrev: string;
   position: number;
@@ -23,12 +25,33 @@ type Car = {
   finished: boolean;
 };
 
+// Blend hex into bg, f of 1 is all hex and 0 is all bg
+const mix = (hex: string, bg: string, f: number) => {
+  const ch = (h: string, i: number) => parseInt(h.replace("#", "").slice(i, i + 2), 16);
+  const c = (i: number) => Math.round(ch(bg, i) + (ch(hex, i) - ch(bg, i)) * f);
+  return `rgb(${c(0)}, ${c(2)}, ${c(4)})`;
+};
+
 const shade = (hex: string, f: number) => {
   const m = hex.replace("#", "");
   if (m.length < 6) return hex;
   const ch = (i: number) => Math.min(255, Math.round(parseInt(m.slice(i, i + 2), 16) * f));
   return `rgb(${ch(0)}, ${ch(2)}, ${ch(4)})`;
 };
+
+/* ==================== Lane Helpers ==================== */
+// Positive when the next corner bends towards the car's left side
+function turnSide(line: Line, s: number) {
+  const a = pointAt(line, s);
+  for (let ahead = 100; ahead <= LANE_TURN_SCAN_DM; ahead += 100) {
+    const b = pointAt(line, s + ahead);
+    const cross = a.hx * b.hy - a.hy * b.hx;
+    if (Math.abs(cross) > 0.35) return cross > 0 ? 1 : -1;
+  }
+  return 1;
+}
+
+const onGrid = (d: DriverTelemetry) => (d.lap ?? 1) <= 1 && (d.dist ?? 0) < GRID_HOLD_M;
 
 /* ==================== Draw Car ==================== */
 function drawCar(ctx: CanvasRenderingContext2D, color: string) {
@@ -42,7 +65,7 @@ function drawCar(ctx: CanvasRenderingContext2D, color: string) {
   // Rear wing
   ctx.fillStyle = dark;
   ctx.fillRect(-10, -4.4, 1.8, 8.8);
-  // Body: engine cover, sidepods, nose
+  // Body is the engine cover, sidepods and nose
   ctx.beginPath();
   ctx.moveTo(-8.6, -1.6);
   ctx.lineTo(-3.5, -3.4);
@@ -75,14 +98,12 @@ function drawCar(ctx: CanvasRenderingContext2D, color: string) {
 }
 
 /* ==================== Race Track ==================== */
-export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, focusCode, selectedCode, onSelectDriver, view = "tilt", follow = false, fill = false, inset } : { frameData: TelemetryFrame | null; sessionInfo?: SessionInfo | null; trackBoundaries?: TrackInput & { corridorWidthM?: number }; focusCode?: string | null; selectedCode?: string | null; onSelectDriver?: (code: string) => void; view?: "tilt" | "top"; follow?: boolean; fill?: boolean; inset?: Inset }) {
+export default function RaceTrack({ frameData, source, sessionInfo, trackBoundaries, focusCode, selectedCode, onSelectDriver, view = "tilt", follow = false, fill = false, inset, buffered = false } : { frameData: TelemetryFrame | null; source?: () => TelemetryFrame | null; sessionInfo?: SessionInfo | null; trackBoundaries?: TrackInput & { corridorWidthM?: number }; focusCode?: string | null; selectedCode?: string | null; onSelectDriver?: (code: string) => void; view?: "tilt" | "top"; follow?: boolean; fill?: boolean; inset?: Inset; buffered?: boolean }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const geom = useMemo(() => buildTrackGeometry(trackBoundaries), [trackBoundaries]);
   const paths = useMemo(() => {
     if (!geom) return null;
-    const kerbs = new Path2D();
-    for (const [a, b] of geom.kerbs) kerbs.addPath(pathOf(geom.centre, a, b));
     return {
       centre: pathOf(geom.centre, 0, geom.centre.length - 1, true),
       pit: geom.pit.length > 2 ? pathOf(geom.pit) : null,
@@ -91,7 +112,6 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
         if (i === 2) p.lineTo(geom.centre[0].x, geom.centre[0].y);
         return p;
       }),
-      kerbs,
     };
   }, [geom]);
 
@@ -111,12 +131,15 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
     paths,
     lines,
     frame: frameData,
+    // Live pages pass a source that is read every animation frame, not through React
+    source,
     safetyCar,
     selected: selectedCode ?? focusCode ?? null,
     view,
     follow,
     fill,
     inset: inset ?? {},
+    buffered,
     location: String(sessionInfo?.location || sessionInfo?.event_name || ""),
   };
   const live = useRef(snapshot);
@@ -139,8 +162,15 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
     let layerKey = "";
     const disp = new Map<string, Car>();
     const motion = new Map<string, { pit: boolean; s: number; target: number; v: number; at: number; i: number }>();
+    const lanes = new Map<string, { at: number; to: number }>();
+    let paired = new Set<string>();
     let lastFrame: TelemetryFrame | null = null;
     const cam = { z: 1, fx: NaN, fy: NaN, t: TILT };
+    // Buffered playback for Live plays frames a moment behind the newest
+    const history: { t: number; cars: Map<string, { s: number; pit: boolean }> }[] = [];
+    const clock = { t: NaN, rate: 1, wall: 0 };
+    // Scenery depends only on the track and road width, so it is built once per size
+    let scenery: { g: unknown; road: number; s: Scenery } | null = null;
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
@@ -168,26 +198,32 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
       }
 
       const lines = L.lines;
-      if (L.frame && lines && L.frame !== lastFrame) {
-        lastFrame = L.frame;
+      const F = L.source ? L.source() : L.frame;
+      if (F && lines && F !== lastFrame) {
+        lastFrame = F;
         const seen = new Set<string>();
-        for (const [code, d] of Object.entries(L.frame.drivers)) {
+        const fresh = new Set<string>();
+        for (const [code, d] of Object.entries(F.drivers)) {
           seen.add(code);
           const onPit = Boolean(d.pitting) && lines.pit != null;
           const line = onPit ? lines.pit! : lines.track;
           const m = motion.get(code);
           const hint = m && m.pit === onPit ? m.i : undefined;
           const hit = locate(line, g.toMap(d.x, d.y), hint);
-          if (!m || m.pit !== onPit || Math.abs(alongDiff(line, m.target, hit.s)) > CAR_SNAP_DM) {
+          // Live pit lane positions wobble, so a car only moves forward along the lane
+          const back = Boolean(L.buffered && onPit && m?.pit && hit.s < m.target);
+          if (!m || m.pit !== onPit || (!back && Math.abs(alongDiff(line, m.target, hit.s)) > CAR_SNAP_DM)) {
             motion.set(code, { pit: onPit, s: hit.s, target: hit.s, v: 0, at: now, i: hit.i });
+            fresh.add(code);
           } else {
             const gap = (now - m.at) / 1000;
             if (gap > 0.004) {
-              const measured = alongDiff(line, m.target, hit.s) / gap;
+              const s = back ? m.target : hit.s;
+              const measured = alongDiff(line, m.target, s) / gap;
               m.v = m.v * 0.5 + measured * 0.5;
-              m.target = hit.s;
+              m.target = s;
               m.at = now;
-              m.i = hit.i;
+              if (!back) m.i = hit.i;
             }
           }
           const prev = disp.get(code);
@@ -197,6 +233,7 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
             y: prev?.y ?? 0,
             hx: prev?.hx ?? 1,
             hy: prev?.hy ?? 0,
+            lane: prev?.lane ?? 0,
             color: d.color || "#9b9ba4",
             abbrev: d.abbrev ?? code,
             position: d.position ?? 99,
@@ -205,21 +242,118 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
             finished: Boolean(d.finished),
           });
         }
+        if (L.buffered && typeof F.t === "number") {
+          const prev = history.at(-1);
+          if (prev && F.t > prev.t && clock.wall) {
+            const rate = (F.t - prev.t) / Math.max(0.001, (now - clock.wall) / 1000);
+            clock.rate = Math.min(20, Math.max(0.1, clock.rate * 0.95 + rate * 0.05));
+          }
+          if (!prev || F.t > prev.t) {
+            const cars = new Map<string, { s: number; pit: boolean }>();
+            for (const [code, m] of motion) cars.set(code, { s: m.target, pit: m.pit });
+            history.push({ t: F.t, cars });
+            if (history.length > PLAYBACK_FRAMES) history.shift();
+            clock.wall = now;
+          }
+        }
         for (const code of [...motion.keys()]) if (!seen.has(code)) motion.delete(code);
         for (const code of [...disp.keys()]) if (!seen.has(code)) disp.delete(code);
+
+        // ==================== Lanes ====================
+        // Lanes come from the grid and from cars level on track
+        const drivers = F.drivers;
+        const target = new Map<string, number>();
+        const free: string[] = [];
+        const grid: string[] = [];
+        for (const [code, m] of motion) {
+          const d = drivers[code];
+          target.set(code, 0);
+          if (m.pit || d.out || d.finished) continue;
+          if (onGrid(d)) grid.push(code);
+          else free.push(code);
+        }
+
+        // Grid slots alternate sides row by row, with pole on the inside of the first corner
+        if (grid.length) {
+          const ref = motion.get(grid[0])!.target;
+          const ahead = (c: string) => alongDiff(lines.track, ref, motion.get(c)!.target);
+          grid.sort((a, b) => ahead(b) - ahead(a));
+          const poleSide = turnSide(lines.track, motion.get(grid[0])!.target);
+          grid.forEach((c, k) => target.set(c, k % 2 === 0 ? poleSide : -poleSide));
+        }
+
+        const root = new Map(free.map((code) => [code, code]));
+        const find = (c: string): string => (root.get(c) === c ? c : find(root.get(c)!));
+        const nextPaired = new Set<string>();
+        for (let i = 0; i < free.length; i++) {
+          for (let j = i + 1; j < free.length; j++) {
+            const key = [free[i], free[j]].sort().join("|");
+            const gap = Math.abs(alongDiff(lines.track, motion.get(free[i])!.target, motion.get(free[j])!.target));
+            if (gap < (paired.has(key) ? LANE_RELEASE_DM : LANE_PAIR_DM)) {
+              nextPaired.add(key);
+              root.set(find(free[i]), find(free[j]));
+            }
+          }
+        }
+        paired = nextPaired;
+
+        const groups = new Map<string, string[]>();
+        for (const code of free) groups.set(find(code), [...(groups.get(find(code)) ?? []), code]);
+        for (const group of groups.values()) {
+          if (group.length < 2) continue;
+          const front = Math.max(...group.map((c) => motion.get(c)!.target));
+          const inside = turnSide(lines.track, front);
+          // Cars keep their side, one arriving from behind takes the inside
+          const key = (c: string) =>
+            (lanes.get(c)?.at ?? 0) - 0.001 * inside * alongDiff(lines.track, front, motion.get(c)!.target);
+          group.sort((a, b) => key(a) - key(b));
+          group.forEach((c, k) => target.set(c, -1 + (2 * k) / (group.length - 1)));
+        }
+
+        for (const [code, to] of target) {
+          const lane = lanes.get(code);
+          if (!lane || fresh.has(code)) lanes.set(code, { at: to, to });
+          else lane.to = to;
+        }
+        for (const code of [...lanes.keys()]) if (!seen.has(code)) lanes.delete(code);
+      }
+      // ==================== Playback Clock ====================
+      // Plays at the data's own pace, drifting towards PLAYBACK_DELAY_S behind the newest frame
+      let playAt: { a: (typeof history)[number]; b: (typeof history)[number]; f: number } | null = null;
+      if (L.buffered && history.length) {
+        const aim = history.at(-1)!.t - PLAYBACK_DELAY_S;
+        if (Number.isNaN(clock.t) || Math.abs(aim - clock.t) > 1.5) clock.t = aim;
+        clock.t += dt * clock.rate;
+        clock.t += (aim - clock.t) * (1 - Math.exp(-dt / 2));
+        clock.t = Math.min(clock.t, history.at(-1)!.t);
+        let k = history.length - 1;
+        while (k > 0 && history[k].t > clock.t) k--;
+        const a = history[k];
+        const b = history[Math.min(k + 1, history.length - 1)];
+        playAt = { a, b, f: b.t > a.t ? Math.max(0, Math.min(1, (clock.t - a.t) / (b.t - a.t))) : 1 };
       }
       if (lines) {
         const pull = 1 - Math.exp(-dt / CAR_EASE_S);
+        const drift = 1 - Math.exp(-dt / LANE_EASE_S);
         for (const [code, m] of motion) {
           const line = m.pit && lines.pit ? lines.pit : lines.track;
-          const since = (now - m.at) / 1000;
-          if (since > 0.15) m.v *= Math.exp(-dt / 0.08);
-          const aim = m.target + m.v * Math.min(since, 0.15);
-          m.s += m.v * dt;
-          m.s += alongDiff(line, m.s, aim) * pull;
+          const pa = playAt?.a.cars.get(code);
+          const pb = playAt?.b.cars.get(code);
+          if (playAt && pa && pb && pa.pit === m.pit && pb.pit === m.pit) {
+            const step = alongDiff(line, pa.s, pb.s);
+            m.s = Math.abs(step) > CAR_SNAP_DM ? pb.s : pa.s + step * playAt.f;
+          } else {
+            const since = (now - m.at) / 1000;
+            if (since > 0.15) m.v *= Math.exp(-dt / 0.08);
+            const aim = m.target + m.v * Math.min(since, 0.15);
+            m.s += m.v * dt;
+            m.s += alongDiff(line, m.s, aim) * pull;
+          }
           const p = pointAt(line, m.s);
           const car = disp.get(code);
-          if (car) Object.assign(car, { x: p.x, y: p.y, hx: p.hx, hy: p.hy });
+          const lane = lanes.get(code);
+          if (lane) lane.at += (lane.to - lane.at) * drift;
+          if (car) Object.assign(car, { x: p.x, y: p.y, hx: p.hx, hy: p.hy, lane: lane?.at ?? 0 });
         }
       }
 
@@ -232,10 +366,12 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
       const bw = g.bounds.maxX - g.bounds.minX || 1;
       const bh = g.bounds.maxY - g.bounds.minY || 1;
       const followed = L.follow && L.selected ? disp.get(L.selected) : undefined;
-      const zTarget = followed ? FOLLOW_ZOOM : 1;
+      const tT = L.view === "tilt" ? TILT : 1;
+      // Following zooms until the road is a set width on screen, whatever the circuit's size
+      const fitT = 0.95 * Math.min(rw / bw, rh / (bh * tT));
+      const zTarget = followed ? Math.max(FOLLOW_ZOOM, FOLLOW_ROAD_PX / (ROAD_WIDTH_DM * fitT)) : 1;
       const fxT = followed ? followed.x : (g.bounds.minX + g.bounds.maxX) / 2;
       const fyT = followed ? followed.y : (g.bounds.minY + g.bounds.maxY) / 2;
-      const tT = L.view === "tilt" ? TILT : 1;
       const ck = Number.isNaN(cam.fx) ? 1 : 1 - Math.exp(-dt / 0.35);
       const settle = (v: number, target: number, eps: number) =>
         Math.abs(target - v) < eps ? target : v + (target - v) * ck;
@@ -244,12 +380,16 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
       cam.fx = Number.isNaN(cam.fx) ? fxT : settle(cam.fx, fxT, 0.05);
       cam.fy = Number.isNaN(cam.fy) ? fyT : settle(cam.fy, fyT, 0.05);
       const tilt = cam.t;
-      const fit = 0.9 * Math.min(rw / bw, rh / (bh * tilt));
+      const fit = 0.95 * Math.min(rw / bw, rh / (bh * tilt));
       const sc = fit * cam.z;
       const cx = rx + rw / 2;
       const cy = ry + rh / 2;
       const project = (p: Pt) => ({ x: cx + (p.x - cam.fx) * sc, y: cy + (p.y - cam.fy) * sc * tilt });
-      const roadPx = Math.max(ROAD_MIN_PX, Math.min(ROAD_MAX_PX, ROAD_WIDTH_DM * fit)) * cam.z;
+      // Zoomed out the road stays readable, closer in it grows to its true size
+      const roadPx = Math.max(
+        ROAD_WIDTH_DM * sc,
+        Math.max(ROAD_MIN_PX, Math.min(ROAD_MAX_PX, ROAD_WIDTH_DM * fit)) * Math.sqrt(cam.z),
+      );
       const px = (n: number) => n / sc;
       const depth = SLAB_DEPTH_PX * Math.sqrt(cam.z) * ((1 - tilt) / (1 - TILT));
 
@@ -275,6 +415,61 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
         lctx.lineJoin = "round";
         lctx.lineCap = "round";
         const pitW = roadPx * 0.6;
+        const road = px(roadPx);
+
+        // ==================== Scenery ====================
+        if (lines && (!scenery || scenery.g !== g || Math.abs(scenery.road - road) > road * 0.005)) {
+          const pole = turnSide(lines.track, lines.track.total - 200);
+          scenery = { g, road, s: buildScenery(g, lines.track, road, pole) };
+        }
+        // Only pieces on screen are drawn
+        const view = {
+          minX: cam.fx - cx / sc,
+          maxX: cam.fx + (W - cx) / sc,
+          minY: cam.fy - (cy + depth + 12) / (sc * tilt),
+          maxY: cam.fy + (H - cy) / (sc * tilt),
+        };
+        const S = scenery?.s;
+        const pieces = S ? S.pieces.filter((c) => overlaps(c.box, view)) : [];
+        const corners = S ? S.corners.filter((c) => overlaps(c.box, view)) : [];
+        const strokeRoad = () => (S ? pieces.forEach((c) => lctx.stroke(c.road)) : lctx.stroke(P.centre));
+
+        // Surroundings fade in as the camera closes in
+        const reveal = Math.max(0, Math.min(1, (cam.z - SCENERY_FROM_ZOOM) / SCENERY_FADE_ZOOM));
+        if (reveal > 0) {
+          const tone = (hex: string) => mix(hex, PAGE_BG, reveal);
+          M(0);
+          lctx.strokeStyle = tone(GRASS);
+          lctx.lineWidth = road * GRASS_W;
+          strokeRoad();
+          if (P.pit) {
+            lctx.lineWidth = px(pitW) + road * 2.4;
+            lctx.stroke(P.pit);
+          }
+          lctx.lineCap = "butt";
+          for (const c of corners) {
+            lctx.strokeStyle = tone(GRAVEL);
+            lctx.lineWidth = road * GRAVEL_W;
+            lctx.stroke(c.gravel);
+            lctx.strokeStyle = tone(RUNOFF);
+            lctx.lineWidth = road * RUNOFF_W;
+            lctx.stroke(c.runoff);
+          }
+          lctx.strokeStyle = tone(BARRIER);
+          lctx.lineWidth = Math.max(px(1), road * 0.03);
+          pieces.forEach((c) => lctx.stroke(c.barrier));
+          // Tyre walls and Tecpro blocks behind the gravel, in their red and white
+          lctx.lineWidth = Math.max(px(2), road * 0.07);
+          for (const c of corners) {
+            lctx.strokeStyle = tone(KERB_WHITE);
+            lctx.stroke(c.tecpro);
+            lctx.strokeStyle = tone(KERB_RED);
+            lctx.setLineDash([road * 0.3, road * 0.3]);
+            lctx.stroke(c.tecpro);
+            lctx.setLineDash([]);
+          }
+          lctx.lineCap = "round";
+        }
 
         if (!moving) {
           M(depth + 6);
@@ -294,7 +489,7 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
           M(d);
           lctx.strokeStyle = shade(TRACK_WALL, 1 + (1 - d / Math.max(1, depth)) * 0.9);
           lctx.lineWidth = px(roadPx + 3);
-          lctx.stroke(P.centre);
+          strokeRoad();
           if (P.pit) {
             lctx.lineWidth = px(pitW + 2);
             lctx.stroke(P.pit);
@@ -321,13 +516,20 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
             return path;
           };
           const garage = pitW / 2 + 5;
+          const building = Math.max(6, roadPx * 0.7);
           lctx.lineCap = "butt";
-          lctx.strokeStyle = "#17181e";
-          lctx.lineWidth = px(6);
-          lctx.stroke(offset(garage, lo, hi));
+          // Garages along the working lane, with the roof line behind them
+          lctx.strokeStyle = GARAGE;
+          lctx.lineWidth = px(building);
+          lctx.stroke(offset(garage + building / 2, lo, hi));
           lctx.strokeStyle = "rgba(245, 245, 243, 0.25)";
           lctx.lineWidth = px(1);
           lctx.stroke(offset(garage + 3, lo, hi));
+          lctx.stroke(offset(garage + building, lo, hi));
+          // Pit wall between the pit lane and the track
+          lctx.strokeStyle = PIT_WALL;
+          lctx.lineWidth = px(Math.max(1.6, roadPx * 0.06));
+          lctx.stroke(offset(-(pitW / 2 + Math.max(2, roadPx * 0.08)), lo, hi));
 
           lctx.lineCap = "round";
           lctx.strokeStyle = "rgba(245, 245, 243, 0.6)";
@@ -372,31 +574,48 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
             { at: pts[Math.ceil(n * 0.93)], normal: nrm[Math.ceil(n * 0.93)], text: "PIT OUT" },
           );
         }
-        lctx.lineCap = "butt";
-        lctx.strokeStyle = KERB_WHITE;
-        lctx.lineWidth = px(roadPx + 7);
-        lctx.stroke(P.kerbs);
-        lctx.strokeStyle = KERB_RED;
-        lctx.setLineDash([px(5), px(5)]);
-        lctx.stroke(P.kerbs);
-        lctx.setLineDash([]);
         lctx.lineCap = "round";
         lctx.strokeStyle = TRACK_EDGE;
         lctx.lineWidth = px(roadPx + 3);
-        lctx.stroke(P.centre);
+        strokeRoad();
         lctx.strokeStyle = ASPHALT;
         lctx.lineWidth = px(roadPx);
-        lctx.stroke(P.centre);
-        P.sectors.forEach((path, i) => {
-          lctx.globalAlpha = 0.13;
-          lctx.strokeStyle = SECTOR_LINE_COLORS[i];
-          lctx.lineWidth = px(roadPx * 0.9);
-          lctx.stroke(path);
-          lctx.globalAlpha = 0.6;
-          lctx.lineWidth = px(1.4);
-          lctx.stroke(path);
-        });
-        lctx.globalAlpha = 1;
+        strokeRoad();
+        // Rubber laid down along the middle of the road
+        lctx.strokeStyle = RUBBER;
+        lctx.lineWidth = road * RUBBER_W;
+        strokeRoad();
+        // Sector colours fade out as the camera closes in, leaving the road as it really looks
+        const tint = Math.max(0, Math.min(1, (2.2 - cam.z) / 1.2));
+        if (tint > 0) {
+          P.sectors.forEach((path, i) => {
+            lctx.globalAlpha = 0.13 * tint;
+            lctx.strokeStyle = SECTOR_LINE_COLORS[i];
+            lctx.lineWidth = px(roadPx * 0.9);
+            lctx.stroke(path);
+            lctx.globalAlpha = 0.6 * tint;
+            lctx.lineWidth = px(1.4);
+            lctx.stroke(path);
+          });
+          lctx.globalAlpha = 1;
+        }
+        if (S) {
+          // Kerbs on both edges through each corner, then the grid boxes
+          lctx.lineCap = "butt";
+          lctx.lineWidth = Math.max(px(2.5), road * KERB_W);
+          for (const c of corners) {
+            lctx.strokeStyle = KERB_WHITE;
+            lctx.stroke(c.kerbs);
+            lctx.strokeStyle = KERB_RED;
+            lctx.setLineDash([road * 0.22, road * 0.22]);
+            lctx.stroke(c.kerbs);
+            lctx.setLineDash([]);
+          }
+          lctx.strokeStyle = "rgba(245, 245, 243, 0.75)";
+          lctx.lineWidth = Math.max(px(0.8), road * 0.018);
+          lctx.stroke(S.grid);
+          lctx.lineCap = "round";
+        }
 
         const a = g.centre[0];
         const b = g.centre[Math.min(3, g.centre.length - 1)];
@@ -468,13 +687,15 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
       ctx.drawImage(layer, 0, 0);
 
       // ==================== Cars ====================
-      const carPx = Math.max(CAR_MIN_PX, Math.min(CAR_MAX_PX, CAR_LENGTH_DM * sc * 1.6));
+      const carPx = Math.max(CAR_MIN_PX, Math.min(CAR_MAX_PX, CAR_LENGTH_DM * sc * CAR_SCALE));
       const sel = L.selected;
       const order = [...disp.values()].sort((a, b) => b.position - a.position);
       const si = order.findIndex((c) => c.code === sel);
       if (si >= 0) order.push(order.splice(si, 1)[0]);
       const screen: { car: Car; x: number; y: number }[] = [];
       const pulse = (Math.sin(now / 260) + 1) / 2;
+      const carW = carPx * 0.56;
+      const lanePx = Math.min(carW * 0.55, Math.max(roadPx * 0.25, roadPx / 2 - carW / 2));
 
       const placeOnGround = (x: number, y: number, hx: number, hy: number, size: number) => {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -485,7 +706,9 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
       };
 
       for (const car of order) {
-        const p = project(car);
+        const base = project(car);
+        const off = car.lane * lanePx;
+        const p = { x: base.x - car.hy * off, y: base.y + car.hx * off * tilt };
         if (p.x < -60 || p.y < -60 || p.x > W + 60 || p.y > H + 60) continue;
         screen.push({ car, x: p.x, y: p.y });
         ctx.save();
@@ -503,10 +726,6 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
           ctx.globalAlpha = 0.5 + pulse * 0.5;
           ctx.stroke();
           ctx.globalAlpha = 1;
-        }
-        if (car.position === 1) {
-          ctx.shadowColor = car.color;
-          ctx.shadowBlur = 14 * dpr;
         }
         drawCar(ctx, car.color);
         ctx.restore();
@@ -605,7 +824,7 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
           if (code) onSelectDriver?.(code);
         }}
       />
-      {!frameData && (
+      {!frameData && !source && (
         <div className="absolute inset-0 flex items-center justify-center bg-carbon/70 backdrop-blur-[1px]">
           <p className="font-plex-mono text-[11px] uppercase tracking-[0.16em] text-mute">
             Waiting for telemetry data…
