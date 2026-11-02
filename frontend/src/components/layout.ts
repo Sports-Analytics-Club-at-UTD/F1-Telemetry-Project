@@ -59,14 +59,17 @@ export const t = {
 } as const;
 
 /* ==================== Page Wrapper ==================== */
-export const PAGE = "bg-deep min-h-screen ml-[90px]";
+export const PAGE = "bg-deep min-h-screen";
+
+/* ==================== Fit Page ==================== */
+export const FIT_PAGE = "bg-deep flex h-[calc(100dvh-64px)] min-h-[820px] flex-col [&>header]:shrink-0";
+export const FIT_INNER = "flex min-h-0 flex-1 flex-col pt-7 px-[52px] pb-10";
 
 /* ==================== Inner Content Area ==================== */
-export const INNER = "pt-7 pr-[52px] pb-10 pl-[100px] flex flex-col gap-5";
+export const INNER = "pt-7 px-[52px] pb-10 flex flex-col gap-5";
 
 /* ==================== Page Header Banner ==================== */
-// prettier-ignore
-export const PAGE_HEADER = "relative overflow-hidden py-8 px-[100px] tire-texture-dark border-b border-steel-20";
+export const PAGE_HEADER = "relative overflow-hidden py-8 px-[52px] tire-texture-dark border-b border-steel-20";
 
 /* ==================== Panel ==================== */
 export const PANEL = "relative bg-panel rounded-xl p-6 border border-steel-15 carbon-hex";
@@ -78,21 +81,16 @@ export const CARD = "relative bg-card rounded-xl p-5 border border-steel-12 carb
 export const SUB_CARD = "bg-surface rounded-lg p-4 border border-steel-15 carbon-hex";
 
 /* ==================== Race Replay ==================== */
-// prettier-ignore
 export const REPLAY_CHROME = "relative overflow-hidden rounded-xl border border-steel-15 bg-panel carbon-hex";
 
-// prettier-ignore
 export const REPLAY_INNER_TILE = "flex min-h-0 flex-col justify-center gap-0.5 rounded-lg border border-steel-12 bg-card px-2.5 py-2";
 
-// prettier-ignore
 export const SIMULATION_SESSION_SURFACE = "relative rounded-xl border border-steel-12 bg-card p-6 carbon-hex";
 
 /* ==================== Border Overlay ==================== */
-// prettier-ignore
 export const BORDER = "absolute inset-0 border border-steel-20 rounded-[inherit] pointer-events-none";
 
 /* ==================== Red Border ==================== */
-// prettier-ignore
 export const BORDER_RED = "absolute inset-0 border border-red-45 rounded-[inherit] pointer-events-none";
 
 /* ==================== Typography ==================== */

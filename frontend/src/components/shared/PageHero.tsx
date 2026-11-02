@@ -1,6 +1,6 @@
 "use client";
 
-const HERO_H = 269;
+const HERO_H = 245;
 
 /* ==================== Page Hero ==================== */
 export function PageHero<T extends string>({ title, watermark, tabs = [], active, onChange, children }: { title: string; watermark?: string; tabs?: { id: T; label: string; watermark: string }[]; active?: T; onChange?: (id: T) => void; children?: React.ReactNode }) {
@@ -8,7 +8,7 @@ export function PageHero<T extends string>({ title, watermark, tabs = [], active
 
   return (
     <header
-      className="relative overflow-hidden border-b border-line pt-16 pb-10 pl-[100px] pr-[52px]"
+      className="relative overflow-hidden border-b border-line pt-12 pb-8 px-[52px]"
       style={{
         height: HERO_H,
         background: "linear-gradient(180deg,color-mix(in srgb,var(--color-red) 14%,var(--color-carbon)) 0%,var(--color-carbon) 100%)",
