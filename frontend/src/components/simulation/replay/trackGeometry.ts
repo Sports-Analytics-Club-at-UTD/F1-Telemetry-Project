@@ -17,11 +17,17 @@ export type TrackInput = {
 
 export type TrackGeometry = {
   centre: Pt[];
+  // Unit normals to the left of the direction of travel, one per centre point
+  normals: Pt[];
+  // How far each side of the road reaches before folding over in a bend, left then right
+  room: [number, number][];
   pit: Pt[];
   pitNormals: Pt[];
   bounds: { minX: number; maxX: number; minY: number; maxY: number };
   sectors: [number, number][];
   kerbs: [number, number][];
+  // Which way each kerbed corner turns, 1 to the left normal and minus 1 to the right
+  kerbSides: number[];
   corners: { label: string; at: Pt; dir: Pt }[];
   toMap: (x: number, y: number) => Pt;
 };
@@ -96,6 +102,35 @@ export function buildTrackGeometry(tb: TrackInput | undefined): TrackGeometry | 
     }
   }
 
+  const normals = centre.map((_, i) => {
+    const a = at(i - 1);
+    const b = at(i + 1);
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    return { x: -(b.y - a.y) / len, y: (b.x - a.x) / len };
+  });
+  // Bend radius over a short window, inside offsets beyond it cross over themselves
+  const room = centre.map((_, i): [number, number] => {
+    const a = at(i - w);
+    const b = at(i);
+    const d = at(i + w);
+    const turn = Math.atan2(
+      (b.x - a.x) * (d.y - b.y) - (b.y - a.y) * (d.x - b.x),
+      (b.x - a.x) * (d.x - b.x) + (b.y - a.y) * (d.y - b.y),
+    );
+    const radius = Math.abs(turn) > 1e-3 ? (spacing * 2 * w) / Math.abs(turn) : Infinity;
+    return turn > 0 ? [radius * 0.6, Infinity] : [Infinity, radius * 0.6];
+  });
+  const kerbSides = kerbs.map(([from, to]) => {
+    let turn = 0;
+    for (let i = from; i <= to; i++) {
+      const a = at(i - w);
+      const b = at(i);
+      const d = at(i + w);
+      turn += (b.x - a.x) * (d.y - b.y) - (b.y - a.y) * (d.x - b.x);
+    }
+    return turn >= 0 ? 1 : -1;
+  });
+
   const corners = (tb.corners ?? []).map((k) => {
     const p = toMap(k.x, k.y);
     const a = (k.angle * Math.PI) / 180;
@@ -104,7 +139,19 @@ export function buildTrackGeometry(tb: TrackInput | undefined): TrackGeometry | 
     return { label: `${k.number}${k.letter ?? ""}`, at: p, dir: { x: (q.x - p.x) / len, y: (q.y - p.y) / len } };
   });
 
-  return { centre, pit, pitNormals: garageNormals(pit, centre), bounds, sectors, kerbs, corners, toMap };
+  return {
+    centre,
+    normals,
+    room,
+    pit,
+    pitNormals: garageNormals(pit, centre),
+    bounds,
+    sectors,
+    kerbs,
+    kerbSides,
+    corners,
+    toMap,
+  };
 }
 
 /* ==================== Garage Normals ==================== */
@@ -154,6 +201,30 @@ export function snapToLine(p: Pt, line: Pt[], closed: boolean): Pt & { hx: numbe
 }
 
 /* ==================== Path Helpers ==================== */
+// A line beside the centre line, negative off is right, wraps on closed lines
+export function offsetPath(
+  pts: Pt[],
+  normals: Pt[],
+  off: number | ((i: number) => number),
+  from = 0,
+  to = pts.length - 1,
+  closed = false,
+): Path2D {
+  const p = new Path2D();
+  const n = pts.length;
+  if (n < 2) return p;
+  for (let k = from; k <= to; k++) {
+    const i = ((k % n) + n) % n;
+    const d = typeof off === "number" ? off : off(i);
+    const x = pts[i].x + normals[i].x * d;
+    const y = pts[i].y + normals[i].y * d;
+    if (k === from) p.moveTo(x, y);
+    else p.lineTo(x, y);
+  }
+  if (closed) p.closePath();
+  return p;
+}
+
 export function pathOf(pts: Pt[], from = 0, to = pts.length - 1, closed = false): Path2D {
   const p = new Path2D();
   if (pts.length < 2) return p;

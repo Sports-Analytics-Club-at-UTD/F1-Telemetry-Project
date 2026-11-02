@@ -1,94 +1,104 @@
 "use client";
 
 import { MONO_LABEL } from "@/components/layout";
-import { CIRCUIT_BACKDROP } from "@/components/circuits/shared/TrackCard";
 import { CircuitFlyover } from "@/components/live/CircuitFlyover";
-import { StatusChip } from "@/components/live/StatusChip";
 import { ALL_CIRCUITS } from "@/data/circuits/catalog";
 import { VENUE_TRACK } from "@/data/live/venues";
 import type { Weekend, WeekendSession } from "@/lib/api";
-import { SESSION_SHORT, sessionStatus, sessionTimeLabel } from "@/lib/weekendStatus";
+import { SESSION_SHORT, countdown, sessionStatus, sessionTimeLabel } from "@/lib/weekendStatus";
 
 /* ==================== Weekend Panel ==================== */
+// The event and the picked session on the left, the circuit flyover on the right
 export function WeekendPanel({
   weekend,
   session,
   now,
-  testing,
+  testing = false,
 }: {
   weekend: Weekend;
   session: WeekendSession | null;
   now: number;
-  testing: boolean;
+  // Test replay shows a finished session as if it were live
+  testing?: boolean;
 }) {
   const trackId = VENUE_TRACK[weekend.location];
   const circuit = ALL_CIRCUITS.find((c) => c.id === trackId);
+  const status = session ? (testing ? "live" : sessionStatus(session, now)) : null;
+  const when = session ? sessionTimeLabel(session.start_utc) : null;
 
   return (
-    <div className="rounded-[10px] overflow-hidden border border-line bg-carbon-2 animate-fade-up motion-reduce:animate-none">
-      <div className="grid grid-cols-3 gap-px bg-line">
-        {/* ==================== Event + Schedule ==================== */}
-        <div className="bg-carbon-2 p-6 flex flex-col gap-6">
-          <div>
-            <h3 className={`${MONO_LABEL} mb-2`}>
-              Round {weekend.round_number} of {weekend.total_rounds}
-            </h3>
-            <p className="font-chakra-petch font-bold italic uppercase text-[34px] leading-[1] tracking-[-0.015em] text-paper">
-              {weekend.event_name}
-            </p>
-            <p className="mt-2 font-plex-mono text-[11px] uppercase tracking-[0.16em] text-mute">
-              {circuit?.fullName ?? weekend.location} · {weekend.country}
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-px bg-line border border-line">
-            {weekend.sessions.map((s) => {
-              const { day, time } = sessionTimeLabel(s.start_utc);
-              const active = s.key === session?.key;
-              return (
-                <div
-                  key={s.key}
-                  className={`relative flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors duration-300 ${
-                    active ? "bg-carbon" : "bg-carbon-2"
-                  }`}
-                >
-                  <span
-                    className="absolute left-0 top-0 bottom-0 w-[2px] bg-red origin-top"
-                    style={{ scale: active ? "1 1" : "1 0", transition: "scale 0.4s cubic-bezier(0.16,1,0.3,1)" }}
-                  />
-                  <span className="min-w-0">
-                    <span className="block font-chakra-petch font-bold italic uppercase text-[17px] leading-tight text-paper">
-                      {SESSION_SHORT[s.key] ?? s.name}
-                    </span>
-                    <span className="block mt-0.5 font-plex-mono text-[10px] uppercase tracking-[0.14em] text-mute">
-                      {day} · {time}
-                    </span>
-                  </span>
-                  <StatusChip status={sessionStatus(s, now)} startUtc={s.start_utc} now={now} />
-                </div>
-              );
-            })}
-          </div>
-          <p className="mt-auto font-plex-mono text-[10px] uppercase tracking-[0.12em] text-mute">
-            Times in your local time zone{testing ? " · Replay test mode" : ""}
+    <section className="relative grid min-h-[480px] grid-cols-12 items-center gap-8 animate-fade-up motion-reduce:animate-none">
+      {/* ==================== Event + Session ==================== */}
+      <div className="relative z-10 col-span-5 flex flex-col gap-8">
+        <div>
+          <p className={`${MONO_LABEL} mb-3`}>
+            Round {weekend.round_number} of {weekend.total_rounds}
+          </p>
+          <h2 className="font-chakra-petch text-[52px] font-bold uppercase italic leading-[0.95] tracking-[-0.015em] text-paper">
+            {weekend.event_name}
+          </h2>
+          <p className="mt-3 font-plex-mono text-[11px] uppercase tracking-[0.16em] text-mute">
+            {circuit?.fullName ?? weekend.location}, {weekend.country}
           </p>
         </div>
 
-        {/* ==================== Flyover ==================== */}
-        <div className="col-span-2 relative min-h-[460px] overflow-hidden" style={{ background: CIRCUIT_BACKDROP }}>
-          <div className="absolute inset-0 dot-grid opacity-40" />
-          {trackId ? (
-            <div className="absolute inset-6">
-              <CircuitFlyover trackId={trackId} />
+        {session && when && (
+          <div key={session.key} className="border-t border-line pt-6 animate-fade-in motion-reduce:animate-none">
+            <div className="flex items-baseline justify-between gap-4">
+              <p className="font-chakra-petch text-[26px] font-bold uppercase italic leading-none text-paper">
+                {SESSION_SHORT[session.key] ?? session.name}
+              </p>
+              <p className="font-plex-mono text-[11px] uppercase tracking-[0.14em] text-mute">
+                {when.day}, {when.time}
+              </p>
             </div>
-          ) : (
-            <p className="absolute inset-0 flex items-center justify-center font-plex-mono text-[11px] uppercase tracking-[0.16em] text-mute">
-              {weekend.location}
+
+            {status === "upcoming" && (
+              <>
+                <p className={`${MONO_LABEL} mt-6 mb-2`}>Lights out in</p>
+                <p className="font-chakra-petch text-[56px] font-bold italic leading-none tracking-[-0.02em] tabular-nums text-paper">
+                  {countdown(session.start_utc, now)}
+                </p>
+              </>
+            )}
+            {status === "live" && (
+              <p className="mt-6 inline-flex items-center gap-3 font-chakra-petch text-[40px] font-bold uppercase italic leading-none text-red">
+                <span className="relative flex h-3 w-3">
+                  <span className="absolute inset-0 rounded-full bg-red opacity-75 animate-ping motion-reduce:animate-none" />
+                  <span className="relative h-3 w-3 rounded-full bg-red" />
+                </span>
+                Live now
+                {testing && (
+                  <span className="font-plex-mono text-[11px] not-italic tracking-[0.14em] text-[#f59e0b]">
+                    Test replay
+                  </span>
+                )}
+              </p>
+            )}
+            {status === "finished" && (
+              <p className="mt-6 font-chakra-petch text-[40px] font-bold uppercase italic leading-none text-mute">
+                Finished
+              </p>
+            )}
+            <p className="mt-5 font-plex-mono text-[10px] uppercase tracking-[0.12em] text-mute">
+              {status === "upcoming"
+                ? "Cars appear on track the moment the session goes green. Local time"
+                : "Times in your local time zone"}
             </p>
-          )}
-          <div className="absolute inset-0 film-grain opacity-[0.05] mix-blend-overlay pointer-events-none" />
-        </div>
+          </div>
+        )}
       </div>
-    </div>
+
+      {/* ==================== Flyover ==================== */}
+      <div className="relative col-span-7 h-[480px]">
+        {trackId ? (
+          <CircuitFlyover trackId={trackId} />
+        ) : (
+          <p className="absolute inset-0 flex items-center justify-center font-plex-mono text-[11px] uppercase tracking-[0.16em] text-mute">
+            {weekend.location}
+          </p>
+        )}
+      </div>
+    </section>
   );
 }

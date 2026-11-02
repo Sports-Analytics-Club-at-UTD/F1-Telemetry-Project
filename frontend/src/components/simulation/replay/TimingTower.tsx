@@ -18,7 +18,7 @@ export const TYRE_COLORS: Record<string, string> = {
 };
 
 /* ==================== Team Badge ==================== */
-function TeamBadge({ team, color, size }: { team?: string; color: string; size: number }) {
+export function TeamBadge({ team, color, size }: { team?: string; color: string; size: number }) {
   const [failed, setFailed] = useState(false);
   const slug = team ? teamLogoSlug(team) : null;
   if (slug && !failed) {

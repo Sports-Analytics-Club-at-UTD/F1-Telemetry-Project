@@ -1,38 +1,46 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { MONO_LABEL, PANEL_COPY } from "@/components/layout";
-import RaceTrack from "@/components/simulation/replay/RaceTrack";
-import TyreIcon from "@/components/simulation/replay/TyreIcon";
-import { DriverTelemetry, formatLap } from "@/components/live/DriverTelemetry";
+import { GapRing } from "@/components/live/GapRing";
+import { LiveStage } from "@/components/live/LiveStage";
+import { PitStops } from "@/components/live/PitStops";
+import { RaceControl } from "@/components/live/RaceControl";
+import { TeamRadio } from "@/components/live/TeamRadio";
+import { TimingBoard } from "@/components/live/TimingBoard";
+import { LivePanel, PanelEmpty, PanelTabs } from "@/components/live/shared/LivePanel";
+import { DELAYS_S } from "@/components/live/shared/format";
 import { ALL_CIRCUITS } from "@/data/circuits/catalog";
-import { DRIVERS } from "@/data/drivers/drivers";
 import { VENUE_TRACK } from "@/data/live/venues";
-import { fetchLiveFrame, fetchLiveSession, fetchLiveTrack, type LiveTrack, type Weekend, type WeekendSession } from "@/lib/api";
-import type { TelemetryFrame, TrackBoundaries } from "@/lib/telemetry";
+import { fetchLiveSession, fetchLiveTrack, type LiveTrack, type Weekend, type WeekendSession } from "@/lib/api";
+import { LiveStream, liveSocketUrl, type LiveMeta } from "@/lib/liveStream";
+import type { TrackBoundaries } from "@/lib/telemetry";
 import type { SessionStatus } from "@/lib/weekendStatus";
-import { LiveBuffer, type LiveCar } from "@/lib/liveFeed";
 
-const LIVE_DELAY_MS = 4000;
-const POLL_MS = 2000;
-const DRAW_MS = 50;
+const DEFAULT_DELAY_S = 10;
+const DELAY_KEY = "tracksense.liveDelay";
 
-const FLAG_COLOR: Record<string, string> = {
-  GREEN: "#22c55e",
-  CLEAR: "#22c55e",
-  YELLOW: "#eab308",
-  "DOUBLE YELLOW": "#eab308",
-  SC: "#eab308",
-  VSC: "#eab308",
-  RED: "var(--color-red)",
-  CHEQUERED: "var(--color-paper)",
-};
+type FeedView = "timing" | "control" | "pits" | "radio";
+const FEED_TABS: { id: FeedView; label: string }[] = [
+  { id: "timing", label: "Timing" },
+  { id: "control", label: "Race control" },
+  { id: "pits", label: "Pit stops" },
+  { id: "radio", label: "Radio" },
+];
 
-type Feed =
-  | { kind: "connecting" }
-  | { kind: "ready"; mode: "live" | "replay" | "final"; stale?: boolean }
-  | { kind: "error"; message: string };
+function savedDelay(): number {
+  try {
+    const value = Number(window.localStorage.getItem(DELAY_KEY));
+    return DELAYS_S.includes(value) ? value : DEFAULT_DELAY_S;
+  } catch {
+    return DEFAULT_DELAY_S;
+  }
+}
+
+type Mode = "live" | "replay" | "final";
+type Feed = { kind: "connecting"; note?: string } | { kind: "ready" } | { kind: "error"; message: string };
+type Link = { key: number; startMs: number; endMs: number; mode: Mode; clock: () => number };
 
 function toBoundaries(t: LiveTrack): TrackBoundaries {
   return {
@@ -43,6 +51,9 @@ function toBoundaries(t: LiveTrack): TrackBoundaries {
     sectorSplits: [],
     drsZones: [],
     finishLine: t.finish_line,
+    pitLane: t.pit_lane,
+    rotation: t.rotation,
+    corners: t.corners,
   };
 }
 
@@ -54,102 +65,118 @@ function explain(message: string): string {
 }
 
 /* ==================== Live Timing ==================== */
-export function LiveTiming({ weekend,session,status }: { weekend: Weekend; session: WeekendSession; status: SessionStatus}) {
-  const replayFrom = useSearchParams().get("replay");
+// The live session on the Simulation's components, fed by the engine's 25 fps stream
+export function LiveTiming({ weekend, session, status }: { weekend: Weekend; session: WeekendSession; status: SessionStatus }) {
+  const params = useSearchParams();
+  const replayFrom = params.get("replay");
+  // Test mode can fast forward a replay with speed 2 or 4
+  const replaySpeed = Math.max(0.25, Math.min(8, Number(params.get("speed")) || 1));
   const [feed, setFeed] = useState<Feed>({ kind: "connecting" });
   const [track, setTrack] = useState<TrackBoundaries | null>(null);
-  const [frame, setFrame] = useState<TelemetryFrame | null>(null);
+  const [link, setLink] = useState<Link | null>(null);
+  const [stream, setStream] = useState<LiveStream | null>(null);
+  const [meta, setMeta] = useState<LiveMeta | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
+  const [feedView, setFeedView] = useState<FeedView>("timing");
+  const [delayS, setDelayS] = useState(savedDelay);
   const isRace = session.key === "R" || session.key === "S";
 
+  const changeDelay = (s: number) => {
+    setDelayS(s);
+    try {
+      window.localStorage.setItem(DELAY_KEY, String(s));
+    } catch {
+      /* ==================== Storage Blocked ==================== */
+    }
+  };
+
+  // ==================== Session + Track ====================
   useEffect(() => {
     let cancelled = false;
-    const timers: ReturnType<typeof setInterval>[] = [];
-    let pollTimer: ReturnType<typeof setTimeout> | undefined;
-
-    (async () => {
+    let retry: ReturnType<typeof setInterval> | undefined;
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const connect = async () => {
       try {
         const info = await fetchLiveSession(weekend.year, weekend.location, session.name);
         const opened = Date.now();
         const replayStart = replayFrom ? Date.parse(replayFrom) : null;
-        // ?replay=<UTC time> follows a past session as if it were live; handy outside race weekends
-        const mode = replayStart != null ? "replay" : status === "live" ? "live" : "final";
+        // Replay with a UTC time follows a past session as if it were live
+        const mode: Mode = replayStart != null ? "replay" : status === "live" ? "live" : "final";
+        const endMs = Date.parse(info.date_end);
         const clock =
           mode === "replay"
-            ? () => replayStart! + (Date.now() - opened)
+            ? () => replayStart! + (Date.now() - opened) * replaySpeed
             : mode === "live"
-              ? () => Date.now() - LIVE_DELAY_MS
-              : () => Date.parse(info.date_end);
+              ? () => Date.now()
+              : () => endMs;
+        if (cancelled) return;
+        setLink({ key: info.session_key, startMs: Date.parse(info.date_start), endMs, mode, clock });
 
+        // A missing outline never stops the timing, the map fills in later
         const loadTrack = async () => {
-          const t = await fetchLiveTrack(info.session_key);
-          if (!cancelled) setTrack(toBoundaries(t));
-          return t.complete;
-        };
-        if (!(await loadTrack())) {
-          // Lap 1 only gives a partial outline; redraw once a full lap exists
-          const retry = setInterval(
-            () =>
-              void loadTrack()
-                .then((done) => done && clearInterval(retry))
-                .catch(() => {}),
-            30_000,
-          );
-          timers.push(retry);
-        }
-
-        const buffer = new LiveBuffer(clock);
-        let received = false;
-        let delay = POLL_MS;
-        const poll = async () => {
           try {
-            buffer.push(await fetchLiveFrame(info.session_key, new Date(clock()).toISOString()));
-            if (cancelled) return;
-            received = true;
-            delay = POLL_MS;
-            if (mode === "final") setFrame(buffer.frame());
-            setFeed({ kind: "ready", mode });
-          } catch (e) {
-            if (cancelled) return;
-            const message = e instanceof Error ? e.message : String(e);
-            // Rate limits pass on their own; anything else before the first frame is a real failure
-            if (!received && !/rate limit|budget/i.test(message)) {
-              setFeed({ kind: "error", message: explain(message) });
-              return;
-            }
-            // Once cars are on screen a failed poll (rate limit, blip) keeps them there and backs off
-            delay = Math.min(delay * 2, 16_000);
-            if (received) setFeed({ kind: "ready", mode, stale: true });
+            const t = await fetchLiveTrack(info.session_key);
+            if (!cancelled) setTrack(toBoundaries(t));
+            return t.complete;
+          } catch {
+            return false;
           }
-          if (mode !== "final" || !received) pollTimer = setTimeout(poll, delay);
         };
-        await poll();
-        if (mode !== "final" && !cancelled) timers.push(setInterval(() => setFrame(buffer.frame()), DRAW_MS));
+        if (!(await loadTrack()))
+          retry = setInterval(() => void loadTrack().then((done) => done && clearInterval(retry)), 60_000);
       } catch (e) {
-        if (!cancelled) setFeed({ kind: "error", message: explain(e instanceof Error ? e.message : String(e)) });
+        if (cancelled) return;
+        const message = e instanceof Error ? e.message : String(e);
+        // The OpenF1 request limit resets each minute, wait and try again
+        if (/rate limit|budget/i.test(message)) {
+          setFeed({ kind: "connecting", note: "Waiting for OpenF1, the request limit resets each minute" });
+          again = setTimeout(() => void connect(), 10_000);
+          return;
+        }
+        setFeed({ kind: "error", message: explain(message) });
       }
-    })();
-
+    };
+    void connect();
     return () => {
       cancelled = true;
-      timers.forEach(clearInterval);
-      clearTimeout(pollTimer);
+      clearInterval(retry);
+      clearTimeout(again);
     };
-  }, [weekend.year, weekend.location, session.name, status, replayFrom]);
+  }, [weekend.year, weekend.location, session.name, status, replayFrom, replaySpeed]);
 
-  const cars = (frame?.drivers ?? {}) as Record<string, LiveCar>;
-  const order = Object.entries(cars).sort(([, a], [, b]) => (a.position ?? 99) - (b.position ?? 99));
-  const selected = focus ?? order[0]?.[0] ?? null;
-  const selectedDriver = selected ? cars[selected] : undefined;
-  const circuit = ALL_CIRCUITS.find((c) => c.id === VENUE_TRACK[weekend.location]);
-  const sessionInfo = {
-    event_name: weekend.event_name,
-    location: weekend.location,
-    country: weekend.country,
-    round: weekend.round_number,
-    total_laps: isRace ? circuit?.laps : undefined,
-  };
-  const nameOf = (code: string) => DRIVERS.find((d) => d.short === code)?.name ?? code;
+  // ==================== Stream ====================
+  // A new delay opens a new stream
+  useEffect(() => {
+    if (!link) return;
+    const live = new LiveStream(
+      liveSocketUrl(
+        link.key,
+        link.mode === "final" ? 0 : delayS,
+        link.mode === "replay" ? replayFrom : null,
+        replaySpeed,
+      ),
+    );
+    // The stage mounts on the first timing message, when there is something to show
+    const offMeta = live.onMeta((m) => {
+      setStream(live);
+      setMeta(m);
+      setFeed({ kind: "ready" });
+    });
+    const offError = live.onError((message) => setFeed({ kind: "error", message: explain(message) }));
+    const offWait = live.onWait((note) => setFeed({ kind: "connecting", note }));
+    return () => {
+      offMeta();
+      offError();
+      offWait();
+      live.close();
+    };
+  }, [link, delayS, replayFrom, replaySpeed]);
+
+  // Session time on screen, radio clips appear when the cars reach them
+  const followClock = useMemo(
+    () => (link ? () => link.clock() - (link.mode === "final" ? 0 : delayS * 1000) : null),
+    [link, delayS],
+  );
 
   if (feed.kind === "error") {
     return (
@@ -160,97 +187,103 @@ export function LiveTiming({ weekend,session,status }: { weekend: Weekend; sessi
     );
   }
 
-  const flag = String(frame?.track_status?.status ?? "GREEN").toUpperCase();
-  const wx = frame?.weather;
+  const cars = meta?.drivers ?? {};
+  const order = Object.entries(cars).sort(([, a], [, b]) =>
+    isRace || a.best_lap_s == null || b.best_lap_s == null
+      ? (a.position ?? 99) - (b.position ?? 99) || (a.best_lap_s == null ? 1 : 0) - (b.best_lap_s == null ? 1 : 0)
+      : a.best_lap_s - b.best_lap_s,
+  );
+  const circuit = ALL_CIRCUITS.find((c) => c.id === VENUE_TRACK[weekend.location]);
+  const sessionInfo = {
+    event_name: weekend.event_name,
+    location: weekend.location,
+    country: weekend.country,
+    round: weekend.round_number,
+    total_laps: isRace ? circuit?.laps : undefined,
+  };
+  const followed = followClock ? followClock() : 0;
+  const mode = feed.kind === "ready" && link ? link.mode : "connecting";
+  const pick = (code: string) => setFocus((prev) => (prev === code ? null : code));
+  const feedTabs = <PanelTabs tabs={FEED_TABS} active={feedView} onChange={setFeedView} />;
+  const messages = meta?.race_control ?? [];
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-12 gap-3 items-start">
-        {/* ==================== Track ==================== */}
-        <div className="col-span-8 rounded-[10px] overflow-hidden border border-line bg-carbon-2">
-          <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
-            <span className="flex items-center gap-4 font-plex-mono text-[11px] font-semibold uppercase tracking-[0.18em]">
-              {feed.kind === "ready" && feed.mode !== "final" ? (
-                <span className="flex items-center gap-2 text-red">
-                  <span className="relative flex w-2 h-2">
-                    <span className="absolute inset-0 rounded-full bg-red animate-ping motion-reduce:animate-none opacity-75" />
-                    <span className="relative w-2 h-2 rounded-full bg-red" />
-                  </span>
-                  {feed.mode === "live" ? "Live" : "Replay"}
-                </span>
-              ) : (
-                <span className="text-mute">{feed.kind === "connecting" ? "Connecting" : "Final order"}</span>
-              )}
-              {feed.kind === "ready" && feed.stale && <span className="text-mute">Reconnecting…</span>}
-              <span className="text-paper">
-                Lap {frame?.lap ?? "—"}
-                {sessionInfo.total_laps ? ` / ${sessionInfo.total_laps}` : ""}
-              </span>
-              <span className="flex items-center gap-2 text-paper">
-                <span className="w-2.5 h-2.5" style={{ background: FLAG_COLOR[flag] ?? "#22c55e" }} />
-                {flag === "CLEAR" ? "GREEN" : flag}
-              </span>
-            </span>
-            {wx?.air_temp != null && (
-              <span className="font-plex-mono text-[11px] uppercase tracking-[0.12em] text-mute">
-                Air {wx.air_temp}° · Track {wx.track_temp}° · {wx.rainfall ? "Wet" : "Dry"}
-              </span>
-            )}
-          </div>
-          <div className="p-3">
-            {track && frame ? (
-              <RaceTrack frameData={frame} sessionInfo={sessionInfo} trackBoundaries={track} focusCode={selected} />
+    <div className="flex flex-col gap-6">
+      {stream && link ? (
+        <LiveStage
+          stream={stream}
+          track={track}
+          sessionInfo={sessionInfo}
+          isRace={isRace}
+          mode={mode}
+          startMs={link.startMs}
+          endMs={link.endMs}
+          selected={focus}
+          onPick={pick}
+          delayS={delayS}
+          onDelay={changeDelay}
+          latest={messages.find((m) => (m.flag ?? "").toUpperCase() !== "BLUE") ?? null}
+          onClose={() => setFocus(null)}
+          sessionKey={`live-${link.key}-${replayFrom ?? ""}`}
+          radio={(code) =>
+            followClock && (
+              <TeamRadio
+                title="Team radio"
+                className="max-h-[300px]"
+                sessionKey={link.key}
+                clock={followClock}
+                final={link.mode === "final"}
+                now={followed}
+                driver={code}
+              />
+            )
+          }
+        />
+      ) : (
+        <div className="flex h-[640px] items-center justify-center bg-deep font-plex-mono text-[11px] uppercase tracking-[0.16em] text-mute">
+          {feed.kind === "connecting" ? (feed.note ?? "Connecting to OpenF1") : "Connecting"}
+        </div>
+      )}
+
+      {/* ==================== Timing + Race Control + Pits + Radio ==================== */}
+      <div className="grid grid-cols-12 gap-3">
+        <div className="col-span-8">
+          {feedView === "timing" && (
+            <TimingBoard
+              title={feedTabs}
+              order={order}
+              isRace={isRace}
+              totalLaps={sessionInfo.total_laps}
+              selected={focus}
+              onSelect={pick}
+            />
+          )}
+          {feedView === "control" && (
+            <RaceControl title={feedTabs} className="h-[560px]" messages={messages} now={followed} />
+          )}
+          {feedView === "pits" && (
+            <PitStops title={feedTabs} className="h-[560px]" stops={meta?.pits ?? []} now={followed} />
+          )}
+          {feedView === "radio" &&
+            (link ? (
+              <TeamRadio
+                title={feedTabs}
+                className="h-[560px]"
+                sessionKey={link.key}
+                clock={followClock ?? link.clock}
+                final={link.mode === "final"}
+                now={followed}
+              />
             ) : (
-              <div className="flex h-[420px] items-center justify-center font-plex-mono text-[11px] uppercase tracking-[0.16em] text-mute">
-                Connecting to OpenF1…
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* ==================== Standings ==================== */}
-        <div className="col-span-4 rounded-[10px] overflow-hidden border border-line bg-carbon-2 flex flex-col">
-          <div className="flex items-center justify-between border-b border-line px-5 py-3">
-            <h3 className={MONO_LABEL}>Standings</h3>
-            <span className="font-plex-mono text-[10px] uppercase tracking-[0.14em] text-mute">
-              {isRace ? "Interval" : "Best lap"}
-            </span>
-          </div>
-          {/* Capped to the track panel height; the rest of the field scrolls */}
-          <div className="flex flex-col gap-px bg-line overflow-y-auto max-h-[520px]">
-            {order.map(([code, d], i) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => setFocus((prev) => (prev === code ? null : code))}
-                className={`grid grid-cols-[30px_3px_1fr_auto_22px] items-center gap-3 px-4 py-[7px] text-left cursor-pointer transition-colors duration-300 ${
-                  selected === code ? "bg-carbon" : "bg-carbon-2 hover:bg-carbon"
-                }`}
-              >
-                <span className="font-chakra-petch font-bold italic text-[15px] text-paper tabular-nums">
-                  {d.position ?? "—"}
-                </span>
-                <span className="h-5 w-[3px]" style={{ background: d.color }} />
-                <span className="min-w-0 truncate font-chakra-petch font-bold italic uppercase text-[15px] text-paper">
-                  {code}
-                </span>
-                <span className="font-plex-mono text-[12px] tabular-nums text-mute">
-                  {isRace
-                    ? i === 0
-                      ? "Leader"
-                      : typeof d.interval_s === "number"
-                        ? `+${d.interval_s.toFixed(3)}`
-                        : "—"
-                    : formatLap(d.best_lap_s)}
-                </span>
-                <TyreIcon compound={d.compound ?? undefined} tyre={null} size="sm" />
-              </button>
+              <LivePanel title={feedTabs} className="h-[560px]">
+                <PanelEmpty>Connecting</PanelEmpty>
+              </LivePanel>
             ))}
-          </div>
         </div>
-      </div>
 
-      {selected && selectedDriver && <DriverTelemetry key={selected} driver={selectedDriver} name={nameOf(selected)} />}
+        {/* ==================== Gap Ring ==================== */}
+        <GapRing className="col-span-4 self-start" order={order} isRace={isRace} selected={focus} onSelect={pick} />
+      </div>
     </div>
   );
 }

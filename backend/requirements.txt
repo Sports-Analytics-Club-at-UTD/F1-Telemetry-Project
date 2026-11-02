@@ -4,6 +4,7 @@ python-dotenv==1.0.1
 xgboost
 joblib
 httpx
+paho-mqtt>=2,<3
 fastf1>=3.9
 pandas
 numpy
