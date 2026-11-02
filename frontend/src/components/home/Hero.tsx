@@ -10,7 +10,7 @@ const EASE = "cubic-bezier(0.16,1,0.3,1)";
 /* ==================== Hero ==================== */
 export function Hero() {
   return (
-    <section className="relative flex min-h-[min(100vh,920px)] flex-col justify-end overflow-hidden border-b border-line bg-carbon">
+    <section className="relative flex min-h-[min(calc(100vh-64px),920px)] flex-col justify-end overflow-hidden border-b border-line bg-carbon">
       <video
         autoPlay
         muted
@@ -52,7 +52,7 @@ export function Hero() {
         </span>
       </div>
 
-      <div className="relative pb-12 pl-[100px] pr-[52px]">
+      <div className="relative pb-12 px-[52px]">
         <p className="flex items-center gap-3 font-plex-mono text-[12px] font-semibold uppercase tracking-[0.28em] text-red animate-fade-up motion-reduce:animate-none">
           <span className="h-[2px] w-[30px] -skew-x-[25deg] bg-red" />
           Advanced analytics platform
