@@ -41,7 +41,7 @@ function CircuitsPageContent() {
       document.querySelector("[data-row-drawer]")?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 150);
     return () => clearTimeout(timer);
-  }, []);
+  }, [openId]);
 
   const rows = useMemo(() => {
     const out: CircuitCatalog[][] = [];

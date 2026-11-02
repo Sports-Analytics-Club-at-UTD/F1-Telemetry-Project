@@ -35,17 +35,18 @@ function DriversPageContent() {
   const [series, setSeries] = useState<Series>(() =>
     initialSeries(searchParams.get("series"), searchParams.get("open")),
   );
-  const [selectedId, setSelectedId] = useState<string | null>(searchParams.get("open"));
+  const openId = searchParams.get("open");
+  const [selectedId, setSelectedId] = useState<string | null>(openId);
   const { drivers: f1Drivers } = useLiveDrivers();
   const roster = series === "f1" ? f1Drivers : ACADEMY_DRIVERS;
 
   useEffect(() => {
-    if (!searchParams.get("open")) return;
+    if (!openId) return;
     const timer = setTimeout(() => {
       document.querySelector("[data-row-drawer]")?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 150);
     return () => clearTimeout(timer);
-  }, []);
+  }, [openId]);
 
   const sorted = useMemo(() => [...roster].sort(byStanding), [roster]);
   const rows: Driver[][] = [];

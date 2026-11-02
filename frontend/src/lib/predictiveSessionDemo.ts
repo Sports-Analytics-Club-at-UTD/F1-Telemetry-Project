@@ -88,11 +88,6 @@ function bundledGrid(): GridDriver[] {
 }
 
 let raceGrid = bundledGrid();
-let referenceProfile: {
-  samples: Array<Record<string, number>>;
-  reference_lap_seconds: number | null;
-  driver_abbrev: string | null;
-} | null = null;
 
 /* ==================== Reset Predictive Race Grid To Bundled ==================== */
 export function resetPredictiveRaceGridToBundled() {
@@ -138,17 +133,6 @@ export function getWinnerRaceS(): number {
 /* ==================== Is Demo Race ==================== */
 export function isDemoRace(year: number, round: number, sessionType: string): boolean {
   return year === 2026 && round === 11 && sessionType === "R";
-}
-
-/* ==================== Set Ref Profile ==================== */
-export function setRefProfile(
-  profile: {
-    samples: Array<Record<string, number>>;
-    reference_lap_seconds: number | null;
-    driver_abbrev: string | null;
-  } | null,
-) {
-  referenceProfile = profile;
 }
 
 /* ==================== Track From Load ==================== */

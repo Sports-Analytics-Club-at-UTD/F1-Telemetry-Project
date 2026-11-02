@@ -2,7 +2,6 @@
   <img src="logo.jpg" alt="TrackSense logo" width="500" />
 </div>
 
-
 **TrackSense** is a Formula 1 race intelligence platform built for fans, analysts, and developers who want more than static race summaries. It turns raw session data into an interactive analysis workspace where users can load real events, inspect telemetry behavior, control replay flow in real time, and explore predictive outcomes for upcoming scenarios. By combining data processing, simulation controls, and visual exploration in one system, TrackSense helps users move from simply viewing race results to actively understanding how pace, consistency, and race context shape performance.
 
 ## **Why This Project Is Different**
@@ -55,6 +54,7 @@ The simulation forecasting layer supports interactive what if analysis. Users ca
 - Feature space includes qualifying form, historical circuit performance, weather context, and tire strategy
 - Model family includes XGBoost and tree based methods from Scikit learn
 - Training design uses historical race data from early Formula 1 seasons to current seasons
+
 ### **7) Scenario Simulation and Forecasting**
 
 - Interactive what if workflows for race condition changes
@@ -63,15 +63,18 @@ The simulation forecasting layer supports interactive what if analysis. Users ca
 
 ### **8) Frontend Experience**
 
-- Dedicated pages for simulation, telemetry, ELO, performance, drivers, constructors, circuits, and about
-- Shared service layer for API calls and WebSocket communication
+- Dedicated pages for simulation, live, telemetry, ELO, performance (Formulytics), drivers, constructors, circuits, garage, and about
+- Shared API and WebSocket client layer in `frontend/src/lib`
 - Rich simulation interface with session selection, track rendering, and control actions
+- 3D garage with interactive car models (Three.js)
+- Live session view backed by OpenF1
 
 ## **Technology Stack**
 
-- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS
+- **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, Three.js
 - **Backend:** FastAPI, Uvicorn, Pydantic
-- **Data and ML:** FastF1, Pandas, NumPy, SciPy, scikit learn, XGBoost, joblib
+- **Database:** PostgreSQL, SQLAlchemy, psycopg
+- **Data and ML:** FastF1, OpenF1, Pandas, NumPy, SciPy, scikit learn, XGBoost, Optuna, joblib
 - **Streaming:** Native WebSocket support
 
 ## **Architecture Map**
@@ -79,22 +82,29 @@ The simulation forecasting layer supports interactive what if analysis. Users ca
 ```bash
 tracksense/
 ├── backend/
-│   ├── main.py             # FastAPI app startup and model loading
-│   ├── requirements.txt    # Python dependencies
-│   ├── app/
-│   │   ├── api/            # Route modules for simulation, qualifying, insights, websocket
-│   │   ├── services/       # Replay, telemetry, stream, and insight logic
-│   │   └── models/         # Request and response schemas
-│   ├── data/               # Cached race session data
-│   └── model/              # Serialized ML artifacts
+│   ├── requirements.txt    # Python dependencies
+│   ├── data/kaggle/        # Historical F1 CSVs loaded into PostgreSQL
+│   ├── notebooks/          # Exploration and modeling notebooks
+│   └── src/
+│       ├── main.py         # FastAPI app startup (run from this folder)
+│       ├── app/
+│       │   ├── api/        # Routes: session, replay, qualifying, insights, live, standings, websocket
+│       │   ├── services/   # Replay, telemetry, OpenF1, standings, stream, and insight logic
+│       │   ├── models/     # Request and response schemas
+│       │   └── lib/        # Shared helpers
+│       ├── database/       # Connection, schema (models.py), and CSV loader (load_data.py)
+│       └── train/          # Model training and serialized artifacts
 │
-└── frontend/
-    ├── package.json        # Frontend scripts and dependencies
-    └── src/
-        ├── pages/          # Feature pages and route screens
-        ├── components/     # Shared user interface components
-        ├── services/       # API and websocket client layer
-        └── f1Replay/       # Replay modules and simulation UI
+├── frontend/
+│   ├── package.json        # Frontend scripts and dependencies
+│   └── src/
+│       ├── app/            # Next.js App Router pages
+│       ├── components/     # Shared user interface components
+│       ├── lib/            # API, WebSocket, and data helpers
+│       └── data/           # Static data used by pages
+│
+├── docs/                   # Architecture notes and data documentation
+└── .env-example            # Example backend environment file
 ```
 
 ## **Local Development Setup**
@@ -118,12 +128,15 @@ Activate environment:
 - **Windows PowerShell:** `.venv\Scripts\Activate.ps1`
 - **macOS or Linux:** `source .venv/bin/activate`
 
-Install dependencies and start API:
+Install dependencies, then start the API from `backend/src`:
 
 ```bash
 pip install -r requirements.txt
+cd src
 uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
+
+Optional environment variables (in `.env`): `F1_USERNAME` / `F1_PASSWORD` for FastF1, and `OPENF1_TOKEN` (or `OPENF1_USERNAME` / `OPENF1_PASSWORD`) for the live feed.
 
 Docs:
 
@@ -176,10 +189,10 @@ You will be asked for the `postgres` password. Nothing appears while you type, w
 
 **3. Configure the connection**
 
-From the `backend` folder, copy the example file and put your own password in it:
+From the repo root, copy the example file to `backend/.env` and put your own password in it:
 
 ```bash
-cp .env.example .env              # Windows PowerShell: Copy-Item .env.example .env
+cp .env-example backend/.env      # Windows PowerShell: Copy-Item .env-example backend\.env
 ```
 
 ```env
@@ -190,10 +203,10 @@ DATABASE_URL=postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/tracksen
 
 **4. Create the tables and load the data**
 
-With the backend virtual environment active:
+With the backend virtual environment active, from `backend/src`:
 
 ```bash
-python -m app.db.load_data
+python -m database.load_data
 ```
 
 This creates 14 tables and loads about 750k rows. It finishes with `Done. 1,171 races in the database.` It is safe to re-run, because each run clears the tables and reloads them from the CSVs.
@@ -208,16 +221,16 @@ To browse the tables visually, use **pgAdmin 4**, which is installed with Postgr
 
 **Troubleshooting**
 
-| Error | Fix |
-|-------|-----|
-| `password authentication failed` | The password in `.env` does not match, or a special character is not URL-encoded |
-| `database "tracksense" does not exist` | Run step 2 |
-| `connection refused` | PostgreSQL is not running. On Windows, start the `postgresql-x64-18` service in `services.msc`. On macOS, run `brew services start postgresql@18` |
-| `role "postgres" does not exist` (macOS) | Run `createuser -s postgres` from the macOS steps |
-| `command not found: createdb` or `psql` (macOS) | The PATH step was skipped. Run the `export PATH` line from the macOS steps and open a new terminal |
-| `running scripts is disabled` when activating the venv | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once |
+| Error                                                  | Fix                                                                                                                                               |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `password authentication failed`                       | The password in `.env` does not match, or a special character is not URL-encoded                                                                  |
+| `database "tracksense" does not exist`                 | Run step 2                                                                                                                                        |
+| `connection refused`                                   | PostgreSQL is not running. On Windows, start the `postgresql-x64-18` service in `services.msc`. On macOS, run `brew services start postgresql@18` |
+| `role "postgres" does not exist` (macOS)               | Run `createuser -s postgres` from the macOS steps                                                                                                 |
+| `command not found: createdb` or `psql` (macOS)        | The PATH step was skipped. Run the `export PATH` line from the macOS steps and open a new terminal                                                |
+| `running scripts is disabled` when activating the venv | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once                                                                                    |
 
-The table definitions are in `backend/app/db/models.py`, and a description of each CSV is in `backend/data/README.md`.
+The table definitions are in `backend/src/database/schema/models.py`, and a description of the data is in `docs/data.md`.
 
 ### **Run Frontend**
 
@@ -226,10 +239,10 @@ cd frontend
 npm install
 ```
 
-Create `frontend/.env.local`:
+Copy `frontend/.env.example` to `frontend/.env.local`:
 
 ```env
-VITE_API_URL=http://localhost:8000
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
 ```
 
 Start frontend:
@@ -238,37 +251,40 @@ Start frontend:
 npm run dev
 ```
 
-Frontend URL: `http://localhost:5173`
+Frontend URL: `http://localhost:3000`
 
 ## **API Reference**
 
-| Domain | Method | Endpoint | Purpose |
-|--------|--------|----------|---------|
-| Core | `GET` | `/` | Health check and service metadata |
-| Core | `GET` | `/api/hello` | Basic API reachability check |
-| Simulation | `POST` | `/api/simulation/load-session` | Load selected season, round, and session into replay state |
-| Simulation | `GET` | `/api/simulation/current-frame` | Retrieve current replay frame payload |
-| Simulation | `POST` | `/api/simulation/control/play` | Start playback |
-| Simulation | `POST` | `/api/simulation/control/pause` | Pause playback |
-| Simulation | `POST` | `/api/simulation/control/restart` | Restart playback from beginning |
-| Simulation | `POST` | `/api/simulation/control/seek` | Jump to a target frame index |
-| Simulation | `POST` | `/api/simulation/control/speed` | Update playback speed |
-| Simulation | `GET` | `/api/simulation/ref-lap-profile` | Return normalized reference lap profile |
-| Simulation | `GET` | `/api/simulation/sessions/{year}` | List season rounds and events |
-| Prediction | `GET` | `/api/predict/lap1` | Predict lap 1 times for all drivers with model comparison output |
-| Prediction | `GET` | `/api/predict/lap` | Predict a selected lap time for all drivers |
-| Prediction | `GET` | `/api/predict/race` | Predict full race lap progression and projected finish order |
-| Qualifying | `GET` | `/api/qualifying/summary` | Retrieve qualifying summary for loaded session |
-| Qualifying | `GET` | `/api/qualifying/driver/{driver_code}/{segment}` | Retrieve telemetry segment data for a driver |
-| Insights | `GET` | `/api/insights/driver` | Build live driver insight from current frame |
-| Insights | `GET` | `/api/insights/track` | Build live track position insight from current frame |
-| Circuit and weather | `GET` | `/api/circuits` | List available circuit references and metadata |
-| Circuit and weather | `GET` | `/api/weather/{circuit_ref}` | Fetch live weather for a circuit location |
-| Stream | `WS` | `/ws/replay` | Push replay frames over WebSocket for live clients |
+| Domain              | Method | Endpoint                                         | Purpose                                                          |
+| ------------------- | ------ | ------------------------------------------------ | ---------------------------------------------------------------- |
+| Core                | `GET`  | `/`                                              | Health check and service metadata                                |
+| Core                | `GET`  | `/api/hello`                                     | Basic API reachability check                                     |
+| Simulation          | `POST` | `/api/simulation/load-session`                   | Load selected season, round, and session into replay state       |
+| Simulation          | `GET`  | `/api/simulation/current-frame`                  | Retrieve current replay frame payload                            |
+| Simulation          | `POST` | `/api/simulation/control/play`                   | Start playback                                                   |
+| Simulation          | `POST` | `/api/simulation/control/pause`                  | Pause playback                                                   |
+| Simulation          | `POST` | `/api/simulation/control/restart`                | Restart playback from beginning                                  |
+| Simulation          | `POST` | `/api/simulation/control/seek`                   | Jump to a target frame index                                     |
+| Simulation          | `POST` | `/api/simulation/control/speed`                  | Update playback speed                                            |
+| Simulation          | `GET`  | `/api/simulation/ref-lap-profile`                | Return normalized reference lap profile                          |
+| Simulation          | `GET`  | `/api/simulation/lap-analysis`                   | Lap breakdown analysis for the loaded session                    |
+| Simulation          | `GET`  | `/api/simulation/weekend`                        | Race weekend schedule and session info                           |
+| Simulation          | `GET`  | `/api/simulation/sessions/{year}`                | List season rounds and events                                    |
+| Live                | `GET`  | `/api/live/status`                               | Whether the OpenF1 live feed is configured                       |
+| Live                | `GET`  | `/api/live/session`                              | Live session metadata                                            |
+| Live                | `GET`  | `/api/live/track`                                | Live track outline                                               |
+| Live                | `GET`  | `/api/live/frame`                                | Latest live frame of driver positions                            |
+| Standings           | `GET`  | `/api/standings/drivers`                         | Driver championship standings                                    |
+| Qualifying          | `GET`  | `/api/qualifying/summary`                        | Retrieve qualifying summary for loaded session                   |
+| Qualifying          | `GET`  | `/api/qualifying/driver/{driver_code}/{segment}` | Retrieve telemetry segment data for a driver                     |
+| Insights            | `GET`  | `/api/insights/driver`                           | Build live driver insight from current frame                     |
+| Insights            | `GET`  | `/api/insights/track`                            | Build live track position insight from current frame             |
+| Stream              | `WS`   | `/ws/replay`                                     | Push replay frames over WebSocket for live clients               |
 
 ## **Operational Notes**
 
-- Model artifacts under `backend/model/` are required for startup.
+- The backend must run from `backend/src` so its imports resolve.
+- The live endpoints need OpenF1 credentials (see Run Backend).
 - First session load can take longer because source data may need to be fetched and cached.
 - Some frontend views currently use mock values and can be connected to backend endpoints as APIs expand.
 

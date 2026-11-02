@@ -48,7 +48,7 @@ export default function ClickSpark({
     return () => obs.disconnect();
   }, []);
 
-  const draw = useCallback(() => {
+  const draw = useCallback(function tick() {
     const cv = canvasRef.current;
     if (!cv) return;
     const ctx = cv.getContext("2d");
@@ -79,7 +79,7 @@ export default function ClickSpark({
     }
 
     if (sparks.current.length > 0) {
-      rafRef.current = requestAnimationFrame(draw);
+      rafRef.current = requestAnimationFrame(tick);
     } else {
       running.current = false;
     }
@@ -116,7 +116,7 @@ export default function ClickSpark({
 
   return (
     <div ref={containerRef} onClick={handleClick} className="relative" style={style}>
-      <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none z-[9999]" />
+      <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none z-[9999] motion-reduce:hidden" aria-hidden="true" />
       {children}
     </div>
   );

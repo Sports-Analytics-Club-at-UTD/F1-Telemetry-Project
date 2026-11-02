@@ -9,19 +9,6 @@ const MONO = '"IBM Plex Mono", ui-monospace, monospace';
 
 type Inset = { left?: number; right?: number; top?: number; bottom?: number };
 
-interface RaceTrackProps {
-  frameData: TelemetryFrame | null;
-  sessionInfo?: SessionInfo | null;
-  trackBoundaries?: TrackInput & { corridorWidthM?: number };
-  focusCode?: string | null;
-  selectedCode?: string | null;
-  onSelectDriver?: (code: string) => void;
-  view?: "tilt" | "top";
-  follow?: boolean;
-  fill?: boolean;
-  inset?: Inset;
-}
-
 type Car = {
   code: string;
   x: number;
@@ -607,6 +594,8 @@ export default function RaceTrack({ frameData, sessionInfo, trackBoundaries, foc
     >
       <canvas
         ref={canvasRef}
+        role="img"
+        aria-label="Race track map with live car positions; see the timing tower for the order"
         className="absolute inset-0 block h-full w-full bg-deep"
         onPointerMove={(e) => {
           if (onSelectDriver) e.currentTarget.style.cursor = nearest(e) ? "pointer" : "default";

@@ -19,7 +19,8 @@ export function Hero() {
         disablePictureInPicture
         x-webkit-airplay="deny"
         controlsList="nodownload nofullscreen noremoteplayback"
-        className="absolute inset-0 h-full w-full object-cover object-center opacity-35"
+        className="absolute inset-0 h-full w-full object-cover object-center opacity-35 motion-reduce:hidden"
+        aria-hidden="true"
       >
         <source src={heroVideo} type="video/mp4" />
       </video>

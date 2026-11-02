@@ -52,6 +52,7 @@ export function PageHero<T extends string>({ title, watermark, tabs = [], active
                 <button
                   key={tab.id}
                   type="button"
+                  aria-pressed={active === tab.id}
                   onClick={() => onChange?.(tab.id)}
                   className={`px-5 py-2.5 font-plex-mono text-[12px] font-semibold uppercase tracking-[0.18em] cursor-pointer transition-colors duration-300 ${
                     active === tab.id ? "bg-paper text-carbon" : "bg-transparent text-mute hover:text-paper"

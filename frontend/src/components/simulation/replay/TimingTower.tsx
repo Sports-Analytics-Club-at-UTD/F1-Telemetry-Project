@@ -106,6 +106,7 @@ export function TimingTower({ frame, sessionInfo, gridMode, selected, onSelect, 
               key={m}
               type="button"
               onClick={() => setMode(m)}
+              aria-pressed={mode === m}
               disabled={gridMode}
               className={`px-2.5 py-1 font-plex-mono text-[11px] font-semibold uppercase tracking-[0.12em] cursor-pointer transition-colors duration-300 disabled:cursor-default disabled:opacity-40 ${
                 mode === m ? "bg-paper text-carbon" : "text-mute hover:text-paper"
@@ -128,6 +129,7 @@ export function TimingTower({ frame, sessionInfo, gridMode, selected, onSelect, 
                 key={code}
                 type="button"
                 onClick={() => onSelect(code)}
+                aria-pressed={isSel}
                 className={`absolute inset-x-0 top-0 grid items-center gap-3 px-4 text-left cursor-pointer transition-colors duration-200 ${
                   isSel ? "bg-white/[0.08]" : "hover:bg-white/[0.04]"
                 }`}
