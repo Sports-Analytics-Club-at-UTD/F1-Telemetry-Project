@@ -1,6 +1,6 @@
 """
 Shared split and metrics for model evaluation. Every model is scored with these, so
-results are comparable. evaluate() and error_analysis() come from
+results are comparable. evaluate() comes from
 notebooks/legacy/TrackSense_Training_2.ipynb (training cell).
 """
 
@@ -12,12 +12,29 @@ import pandas as pd
 from scipy.stats import spearmanr
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
+from race_simulation import (
+    RACE_KEY,
+    WITHIN_RACE_LAGS,
+    race_time_errors,
+    simulate_races,
+    summarize_race_time_errors,
+)
+
 # Train on past seasons, tune on the next season, test on the most recent full season.
 # 2026 is reported on its own: the regulations changed, so it measures drift, not skill.
 TRAIN_END_YEAR = 2023
 VAL_YEAR = 2024
 TEST_YEAR = 2025
 REGS_YEAR = 2026
+
+# Real data from inside the race. A model that predicts the whole race at once can't know
+# these, so score_whole_race() removes them from what the model is given.
+REAL_RACE_COLUMNS = WITHIN_RACE_LAGS + ['driver_circuit_avg_laptime', 'lap_time_ms']
+
+# Names of the reference rows in model_results.csv, which new models are compared with.
+GRID_BASELINE = 'grid order baseline'
+LAST_SEASON_PACE = 'last season pace baseline (team average lap at the circuit)'
+LEGACY_CHAIN = 'legacy chain (David lap 1 + Anirudh laps 2..n)'
 
 
 def print_rows_per_year(name, part):
@@ -72,48 +89,6 @@ def evaluate(y_true, y_pred, name=""):
     metrics["mape"] = mape
     metrics["spearman"] = spearman
     return metrics
-
-
-def error_analysis(y_pred, y_test, df_test):
-    """
-    Break down errors by lap type to understand where the model struggles most.
-    The legacy version took a model; this one takes predictions so any model plugs in.
-    df_test needs the columns year, round, lap, compound, tyre_life and the is_* lap flags.
-    Returns a dictionary: lap type -> mean absolute error in milliseconds.
-    """
-    print("")
-    print("Error analysis by lap type")
-
-    df_err = df_test.copy()
-    df_err['pred'] = np.asarray(y_pred)
-    df_err['abs_error'] = np.abs(np.asarray(y_test) - np.asarray(y_pred))
-
-    is_normal_lap = (df_err['is_lap1'] == 0) & (df_err['is_pit_lap'] == 0) & (df_err['is_outlap'] == 0)
-
-    lap_types = {}
-    lap_types['Normal laps'] = is_normal_lap
-    lap_types['Lap 1'] = df_err['is_lap1'] == 1
-    lap_types['Pit laps'] = df_err['is_pit_lap'] == 1
-    lap_types['Out laps'] = df_err['is_outlap'] == 1
-    lap_types['In laps'] = df_err['is_inlap'] == 1
-
-    mae_by_lap_type = {}
-    for lap_type in lap_types:
-        laps = df_err[lap_types[lap_type]]
-        if len(laps) == 0:
-            continue
-        mae = laps['abs_error'].mean()
-        mae_by_lap_type[lap_type] = mae
-        print("  " + lap_type + ": " + str(len(laps)) + " laps, MAE " + str(round(mae / 1000, 3)) + " s")
-
-    print("")
-    print("10 worst predicted laps")
-    columns_to_show = ['year', 'round', 'lap', 'is_lap1', 'is_pit_lap', 'is_outlap',
-                       'compound', 'tyre_life', 'pred', 'abs_error']
-    worst_laps = df_err.sort_values('abs_error', ascending=False).head(10)
-    print(worst_laps[columns_to_show].to_string(index=False))
-
-    return mae_by_lap_type
 
 
 def race_order_metrics(table, score_column, name=""):
@@ -196,3 +171,137 @@ def save_results(rows, path):
     all_rows.to_csv(path, index=False)
     print("Saved " + str(len(new_rows)) + " rows to " + path + " (" + str(len(all_rows)) + " rows in total)")
     return all_rows
+
+
+def mae_after_lap1_s(rows, predictions):
+    """Lap time error in seconds on every lap after lap 1."""
+    not_lap1 = (rows['is_lap1'] == 0).values
+    errors = np.abs(predictions[not_lap1] - rows['lap_time_ms'].values[not_lap1])
+    return errors.mean() / 1000
+
+
+def lap1_mae_s(rows, predictions):
+    """Lap time error in seconds on lap 1."""
+    is_lap1 = (rows['is_lap1'] == 1).values
+    errors = np.abs(predictions[is_lap1] - rows['lap_time_ms'].values[is_lap1])
+    return errors.mean() / 1000
+
+
+def results_row(model, season, race_errors, order_metrics):
+    """Start a results row for save_results() from the race-level scores."""
+    row = {}
+    row['model'] = model
+    row['season'] = season
+    row['races'] = race_errors['round'].nunique()
+    row['finishers'] = len(race_errors)
+    for name in order_metrics:
+        row[name] = order_metrics[name]
+    return row
+
+
+def race_level_row(name, season, simulated, race_results):
+    """Score one simulated season on race time and finishing order."""
+    errors = race_time_errors(simulated, race_results)
+    race_metrics, per_race = summarize_race_time_errors(errors, name + ", " + str(season) + " races")
+    order = race_order_metrics(errors, 'predicted_total_ms', name + ", " + str(season) + " order")
+
+    row = results_row(name, season, errors, order)
+    row['race_time_mae_s'] = race_metrics['race_time_mae_s']
+    row['race_time_mean_error_s'] = race_metrics['race_time_mean_error_s']
+    return row
+
+
+def score_model(name, predict_laps, seasons, feature_cols, race_results, results_path, lap1_by_season=None):
+    """
+    Score a model that predicts one lap at a time from its own earlier predictions,
+    the way the app simulates a race, and save its rows to the results CSV.
+
+    predict_laps:   function that takes a table of feature rows and returns lap times (ms).
+    seasons:        dictionary season -> feature rows, for example {2025: test, 2026: regs}.
+    feature_cols:   the columns from build_features(). For a model on only some of them,
+                    pass a predict_laps that selects its own columns.
+    race_results:   one row per driver per race, see race_time_errors().
+    results_path:   the results CSV.
+    lap1_by_season: dictionary season -> first_lap_predictions for simulate_races(), for a
+                    separate lap 1 model. Leave it out when the model predicts lap 1 itself.
+
+    Returns the whole results table.
+    """
+    if lap1_by_season is None:
+        lap1_by_season = {}
+
+    rows = []
+    for season in seasons:
+        laps = seasons[season]
+        simulated = simulate_races(laps, feature_cols, predict_laps, lap1_by_season.get(season, {}))
+        predicted = np.asarray(predict_laps(laps[feature_cols]), dtype=float)
+
+        row = race_level_row(name, season, simulated, race_results)
+        row['lap_mae_s'] = mae_after_lap1_s(laps, predicted)
+        if season not in lap1_by_season:
+            row['lap1_mae_s'] = lap1_mae_s(laps, predicted)
+        rows.append(row)
+
+    return save_results(rows, results_path)
+
+
+def score_whole_race(name, predict_race, seasons, race_results, results_path):
+    """
+    Score a model that predicts the whole race at once, and save its rows to the results CSV.
+
+    predict_race gets the season's lap rows without REAL_RACE_COLUMNS and returns one lap
+    time (ms) per row, in the same order. A model that asks for one of those columns
+    fails with a KeyError instead of scoring well on laps it should not have seen.
+    The other arguments are the same as for score_model().
+
+    Returns the whole results table.
+    """
+    rows = []
+    for season in seasons:
+        laps = seasons[season]
+        predicted = np.asarray(predict_race(laps.drop(columns=REAL_RACE_COLUMNS)), dtype=float)
+        assert len(predicted) == len(laps), "predict_race must return one lap time per row"
+        assert not np.isnan(predicted).any(), "predict_race returned NaN"
+
+        simulated = laps.copy()
+        simulated['predicted_ms'] = predicted
+
+        row = race_level_row(name, season, simulated, race_results)
+        row['lap_mae_s'] = mae_after_lap1_s(laps, predicted)
+        row['lap1_mae_s'] = lap1_mae_s(laps, predicted)
+        rows.append(row)
+
+    return save_results(rows, results_path)
+
+
+def pre_race_columns(feature_cols):
+    """The feature columns a model that predicts the whole race at once can use."""
+    return [column for column in feature_cols if column not in REAL_RACE_COLUMNS]
+
+
+def one_row_per_driver(rows):
+    """Each driver's first row of each race, for a model that predicts one total per driver."""
+    return rows.sort_values(RACE_KEY + ['lap']).drop_duplicates(RACE_KEY)
+
+
+def finisher_totals(rows, race_results):
+    """
+    Total race time ('total_ms') per driver per race, to train a total-per-driver model.
+    Lead-lap finishers only: a retired driver's total is only part of a race.
+    """
+    totals = rows.groupby(RACE_KEY, as_index=False)['lap_time_ms'].sum()
+    totals = totals.rename(columns={'lap_time_ms': 'total_ms'})
+    finishers = race_results[race_results['status'] == 'Finished'][RACE_KEY]
+    return totals.merge(finishers, on=RACE_KEY, how='inner')
+
+
+def spread_total(laps, drivers, predicted_totals):
+    """
+    Turn one predicted total per row of drivers into one lap time per row of laps, so a
+    total-per-driver model can be scored with score_whole_race().
+    """
+    predicted = drivers[RACE_KEY].copy()
+    predicted['predicted_total_ms'] = predicted_totals
+    rows = laps[RACE_KEY].merge(predicted, on=RACE_KEY, how='left')
+    laps_per_driver = rows.groupby(RACE_KEY)['predicted_total_ms'].transform('size')
+    return rows['predicted_total_ms'].values / laps_per_driver.values
