@@ -9,7 +9,7 @@ async def replay_ws(websocket: WebSocket):
     await stream_manager.connect(websocket)
     try:
         while True:
-            state = replay_service.tick(fps=30)
+            state = replay_service.tick()
             frame = telemetry_service.get_frame(int(state["current_frame"])) if state["total_frames"] else None
             await websocket.send_json(
                 {
@@ -21,7 +21,7 @@ async def replay_ws(websocket: WebSocket):
                     "playback_speed": float(state["playback_speed"]),
                 }
             )
-            await asyncio.sleep(1 / 15)
+            await asyncio.sleep(1 / 30)
     except WebSocketDisconnect:
         await stream_manager.disconnect(websocket)
 

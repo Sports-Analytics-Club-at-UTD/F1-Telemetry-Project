@@ -1,50 +1,39 @@
-import { LAVENDER, RED, STEEL } from "@/components/layout";
+import { Activity, CalendarDays, Crosshair, Database, Dices, Gauge, Map, Play, Radio, Signal, Target, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
 
 export type HomeFeature = {
-  icon: string;
+  icon: LucideIcon;
   title: string;
   desc: string;
-  accent: string;
-  bg: string;
-  border: string;
 };
 
 export type KeyFeature = {
   title: string;
   desc: string;
-  icon: string;
+  icon: LucideIcon;
 };
 
 export type QuickLink = {
   label: string;
-  icon: string;
+  desc: string;
+  icon: LucideIcon;
   path: string;
 };
 
 export const FEATURES: HomeFeature[] = [
   {
-    icon: "⊙",
+    icon: Target,
     title: "Precision Analytics",
     desc: "ML algorithms predict race outcomes with industry-leading accuracy.",
-    accent: RED,
-    bg: "var(--color-red-10)",
-    border: "var(--color-red-25)",
   },
   {
-    icon: "◈",
+    icon: Activity,
     title: "Real-Time Telemetry",
     desc: "Live data integration with instant updates from every race session worldwide.",
-    accent: STEEL,
-    bg: "var(--color-steel-12)",
-    border: "var(--color-steel-25)",
   },
   {
-    icon: "◫",
+    icon: Database,
     title: "Historical Depth",
     desc: "Comprehensive database spanning the entire modern Formula 1 era.",
-    accent: LAVENDER,
-    bg: "var(--color-lav-08)",
-    border: "var(--color-lav-20)",
   },
 ];
 
@@ -52,38 +41,39 @@ export const KEY_FEATURES: KeyFeature[] = [
   {
     title: "Custom ELO Rating System",
     desc: "Adapted for F1's unique grid dynamics and teammate comparisons",
-    icon: "fa-solid fa-chart-simple",
+    icon: TrendingUp,
   },
   {
     title: "Race Simulation Engine",
     desc: "10,000 runs per race weekend",
-    icon: "fa-solid fa-dice",
+    icon: Dices,
   },
   {
     title: "Telemetry Analysis",
     desc: "Sector-by-sector car performance breakdown",
-    icon: "fa-solid fa-signal",
+    icon: Signal,
   },
   {
     title: "Circuit Database",
     desc: "Detailed maps, sector profiles and apex speeds for 24 circuits",
-    icon: "fa-solid fa-map",
+    icon: Map,
   },
   {
     title: "Driver & Team Profiles",
     desc: "Career stats, error analysis and wet-weather skill ratings",
-    icon: "fa-solid fa-gauge-high",
+    icon: Gauge,
   },
   {
     title: "Prediction Error Margins",
     desc: "Confidence intervals for every lap time and race outcome",
-    icon: "fa-solid fa-bullseye",
+    icon: Crosshair,
   },
 ];
 
 export const QUICKLINKS: QuickLink[] = [
-  { label: "2026 SCHEDULE", icon: "fa-solid fa-calendar", path: "/circuits" },
-  { label: "STANDINGS", icon: "fa-solid fa-trophy", path: "/elo" },
-  { label: "RACE SIMULATION", icon: "fa-solid fa-play", path: "/simulation" },
-  { label: "LATEST ELO", icon: "fa-solid fa-chart-simple", path: "/elo" },
+  { label: "Live", desc: "Follow the race weekend", icon: Radio, path: "/live" },
+  { label: "2026 Schedule", desc: "Full calendar", icon: CalendarDays, path: "/circuits" },
+  { label: "Standings", desc: "Drivers' championship", icon: Trophy, path: "/drivers" },
+  { label: "Race Simulation", desc: "Replay and what-if", icon: Play, path: "/simulation" },
+  { label: "Latest ELO", desc: "Career ratings", icon: TrendingUp, path: "/elo" },
 ];

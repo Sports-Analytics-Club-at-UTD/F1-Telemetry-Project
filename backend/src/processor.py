@@ -1,3 +1,4 @@
+import json
 import fastf1
 import numpy as np
 import pickle
@@ -6,7 +7,8 @@ import pandas as pd
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from frames import FramesMixin
-from track import TrackMixin
+from paths import FASTF1_CACHE_DIR, RACE_CACHE_DIR
+from track import TRACK_WIDTH, TrackMixin, build_track_lines
 
 # Main processor
 class F1DataProcessor(TrackMixin, FramesMixin):
@@ -25,26 +27,24 @@ class F1DataProcessor(TrackMixin, FramesMixin):
         self._ref_arc_lengths: Optional[np.ndarray] = None
         self._ref_total_length: float = 0.0
         self.sector_splits: List[float] = []
+        self.pit_lane: Optional[Dict[str, List[float]]] = None
+        self.circuit_rotation: Optional[float] = None
+        self.corners: List[Dict[str, Any]] = []
         self.grid_positions: Dict[str, int] = {}
         self.pit_stops: Dict[str, int] = {}
         self.pit_out_times: Dict[str, List[float]] = {}
         self.fastest_lap: Optional[Dict[str, Any]] = None
         self._session_info_cache: Optional[Dict[str, Any]] = None
         
-        # Official timing arrays by driver
         self.timing_stream_arrays: Dict[str, Tuple[np.ndarray, np.ndarray]] = {}
         self.race_finishers: Dict[str, bool] = {}
 
-        # FastF1 cache directory
-        cache_dir = Path(".fastf1-cache")
-        cache_dir.mkdir(exist_ok=True)
-        fastf1.Cache.enable_cache(str(cache_dir))
+        FASTF1_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        fastf1.Cache.enable_cache(str(FASTF1_CACHE_DIR))
 
-    # Load session synchronously
     def load_session(self):
         print(f"Loading session: {self.year} Round {self.round_number}")
 
-        # Try cache first
         cache_file = self.get_cache_filename()
         if os.path.exists(cache_file):
             print("Loading from cache...")
@@ -65,7 +65,12 @@ class F1DataProcessor(TrackMixin, FramesMixin):
                         self.drs_zones = tg.get('drs_zones', [])
                         self.sector_splits = tg.get('sector_splits', []) or []
                         self.track_corridor_width_m = float(tg.get('corridor_width_m', self.track_corridor_width_m))
+                        lines = build_track_lines(self.x_ref, self.y_ref, TRACK_WIDTH)
+                        if lines is not None:
+                            self.x_ref, self.y_ref, self.x_inner, self.y_inner, self.x_outer, self.y_outer = lines
+                            self.track_corridor_width_m = TRACK_WIDTH
                         self.build_track()
+                        self.repair_frames()
                     
                     self.grid_positions = data.get("grid_positions", {}) or {}
                     self.pit_stops = data.get("pit_stops", {}) or {}
@@ -86,22 +91,20 @@ class F1DataProcessor(TrackMixin, FramesMixin):
                         except Exception as exc:
                             print(f"Could not backfill fastest lap from cache load: {exc}")
                 print(f"Loaded {len(self.frames)} frames from cache")
+                self.load_circuit_details()
                 return
             
             except Exception as e:
                 print(f"Cache error: {e}, reloading from FastF1...")
 
-        # Load full session from FastF1
         self.session = fastf1.get_session(self.year, self.round_number, self.session_type)
         self.session.load()
 
         print("Processing telemetry data...")
         self.process_telemetry()
-
-        # Write cache
         self.save_cache()
+        self.load_circuit_details()
 
-    # Fastest lap from session laps
     def compute_fastest_lap(self) -> None:
         self.fastest_lap = None
         if self.session is None:
@@ -116,7 +119,6 @@ class F1DataProcessor(TrackMixin, FramesMixin):
             if fastest is None:
                 return
             
-            # FastF1 row shape varies by version
             if isinstance(fastest, pd.Series):
                 row = fastest
             elif hasattr(fastest, "iloc"):
@@ -147,16 +149,13 @@ class F1DataProcessor(TrackMixin, FramesMixin):
         except Exception as exc:
             print(f"Fastest lap unavailable: {exc}")
 
-    # Blocking FastF1 session load
     def load_session_sync(self):
         self.session = fastf1.get_session(self.year, self.round_number, self.session_type)
         self.session.load()
 
-    # Build per driver telemetry tables
     def process_telemetry(self):
         print("Detailing per driver telemetry")
 
-        # Sorted driver identifiers
         self.drivers = sorted(self.session.drivers)
         print(f"Found {len(self.drivers)} drivers: {self.drivers}")
 
@@ -173,7 +172,6 @@ class F1DataProcessor(TrackMixin, FramesMixin):
                 driver_abbrevs[str(drv)] = str(drv)
                 driver_teams[str(drv)] = 'Unknown'
 
-        # Concatenate laps per driver
         driver_telemetry = {}
         example_lap = None # Lap used for track outline
 
@@ -187,18 +185,15 @@ class F1DataProcessor(TrackMixin, FramesMixin):
                 print(f"   No laps found for driver {driver}, skipping")
                 continue
 
-            # First lap defines track shape
             if example_lap is None and len(driver_laps) > 0:
                 example_lap = driver_laps.iloc[0]
 
-            # Team color for rendering
             driver_info = self.session.get_driver(driver)
             team = driver_info.get('TeamName', 'Unknown')
             team_color = driver_info.get('TeamColor', 'FFFFFF')
             driver_colors[driver] = f"#{team_color}"
             print(f"   Team: {team}, Color: {driver_colors[driver]}")
 
-            # Per lap telemetry segments
             telemetry_segments = []
             total_distance_offset = 0.0
             for lap_idx, (_, lap) in enumerate(driver_laps.iterrows()):
@@ -213,7 +208,7 @@ class F1DataProcessor(TrackMixin, FramesMixin):
                         
                         lap_tel = tel.copy()
                         session_seconds = lap_tel["SessionTime"].dt.total_seconds()
-                        comp_raw = lap.get("Compound", "") # Tyre compound copied from lap row
+                        comp_raw = lap.get("Compound", "")
                         if pd.isna(comp_raw):
                             comp_cell = ""
                         else:
@@ -239,7 +234,12 @@ class F1DataProcessor(TrackMixin, FramesMixin):
                 driver_telemetry[driver] = combined
                 print(f"   Collected {len(driver_telemetry[driver])} telemetry points for {driver}")
 
-        # Track outline from example lap
+        try:
+            fastest = self.session.laps.pick_fastest()
+            if fastest is not None and len(fastest) > 0:
+                example_lap = fastest
+        except Exception:
+            pass
         if example_lap is not None:
             print("Extracting track geometry...")
             result = self.extract_track_geometry(example_lap)
@@ -256,7 +256,6 @@ class F1DataProcessor(TrackMixin, FramesMixin):
                 print("   Could not extract track geometry")
                 self.sector_splits = []
 
-        # World bounds for camera fit
         print("Calculating circuit bounds...")
         example_driver = self.drivers[0] if self.drivers else None
         if example_driver and example_driver in driver_telemetry:
@@ -276,18 +275,16 @@ class F1DataProcessor(TrackMixin, FramesMixin):
         self.race_finishers = self.extract_race_finishers()
         self.timing_stream_arrays = self.extract_timing_position_stream()
 
-        # Raster timeline to JSON frames
         print("Generating animation frames...")
         self.generate_frames(driver_telemetry, driver_colors, driver_abbrevs, driver_teams)
+        self.repair_frames()
         self.compute_fastest_lap()
 
-    # Single frame by index
     def get_frame(self, frame_index: int) -> Dict:
         if 0 <= frame_index < len(self.frames):
             return self.frames[frame_index]
         return {}
 
-    # Event fields plus fastest lap
     def get_session_info(self) -> Dict:
         info: Dict[str, Any] = {}
         if self.session:
@@ -313,8 +310,6 @@ class F1DataProcessor(TrackMixin, FramesMixin):
                 except Exception:
                     total_laps = None
 
-            # Cached sessions often don't carry session.total_laps;
-            # infer from the maximum lap number seen in the final frame.
             if (total_laps is None or total_laps <= 0) and self.frames:
                 try:
                     last = self.frames[-1] if self.frames else {}
@@ -339,11 +334,46 @@ class F1DataProcessor(TrackMixin, FramesMixin):
         
         return info
 
-    # Rotation and XY bounds
+    def load_circuit_details(self) -> None:
+        sidecar = RACE_CACHE_DIR / f"{self.year}_R{self.round_number}_circuit.json"
+        try:
+            if sidecar.exists():
+                data = json.loads(sidecar.read_text())
+            else:
+                from fastf1 import mvapi
+
+                session = self.session or fastf1.get_session(self.year, self.round_number, self.session_type)
+                try:
+                    key = session.session_info["Meeting"]["Circuit"]["Key"]
+                except Exception:
+                    session.load(laps=False, telemetry=False, weather=False, messages=False)
+                    key = session.session_info["Meeting"]["Circuit"]["Key"]
+                info = mvapi.get_circuit_info(year=self.year, circuit_key=key)
+                if info is None:
+                    return
+                data = {
+                    "rotation": float(info.rotation),
+                    "corners": [
+                        {
+                            "number": int(row["Number"]),
+                            "letter": str(row["Letter"] or ""),
+                            "x": float(row["X"]),
+                            "y": float(row["Y"]),
+                            "angle": float(row["Angle"]),
+                        }
+                        for _, row in info.corners.iterrows()
+                    ],
+                }
+                RACE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+                sidecar.write_text(json.dumps(data))
+            self.circuit_rotation = data.get("rotation")
+            self.corners = data.get("corners") or []
+        except Exception as exc:
+            print(f"Circuit details unavailable: {exc}")
+
     def get_circuit_info(self) -> Dict:
         return self.circuit_info
 
-    # Polylines for frontend canvas
     def get_track_boundaries(self):
         empty = {
             "inner": {"x": [], "y": []},
@@ -353,6 +383,7 @@ class F1DataProcessor(TrackMixin, FramesMixin):
             "drs_zones": [],
             "sector_splits": [],
             "finish_line": {"x": [], "y": []},
+            "pit_lane": {"x": [], "y": []},
         }
 
         if hasattr(self, 'x_inner') and self.x_inner is not None and len(self.x_inner) > 0:
@@ -373,17 +404,17 @@ class F1DataProcessor(TrackMixin, FramesMixin):
                 "drs_zones": getattr(self, 'drs_zones', []),
                 "sector_splits": getattr(self, 'sector_splits', []) or [],
                 "finish_line": finish,
+                "pit_lane": getattr(self, 'pit_lane', None) or {"x": [], "y": []},
+                "rotation": getattr(self, 'circuit_rotation', None),
+                "corners": getattr(self, 'corners', []) or [],
             }
         
         return empty
 
-    # Pickle path under computed_data
     def get_cache_filename(self) -> str:
-        cache_dir = Path("computed_data")
-        cache_dir.mkdir(exist_ok=True)
-        return str(cache_dir / f"{self.year}_R{self.round_number}_{self.session_type}.pkl")
+        RACE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        return str(RACE_CACHE_DIR / f"{self.year}_R{self.round_number}_{self.session_type}.pkl")
 
-    # Persist frames and track geometry
     def save_cache(self):
         cache_file = self.get_cache_filename()
         track_geom = None

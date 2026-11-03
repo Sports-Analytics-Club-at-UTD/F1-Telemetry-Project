@@ -1,15 +1,80 @@
 from typing import Dict, List, Tuple
 import numpy as np
 import pandas as pd
-from scipy.ndimage import uniform_filter1d
+from scipy.ndimage import gaussian_filter1d, uniform_filter1d
 
-# Smooth closed XY ring
+TRACK_WIDTH = 220.0
+
+def clean_lap_xy(x: np.ndarray, y: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    x = np.asarray(x, dtype=float).ravel()
+    y = np.asarray(y, dtype=float).ravel()
+    keep = np.isfinite(x) & np.isfinite(y) & ~((x == 0.0) & (y == 0.0))
+    x, y = x[keep], y[keep]
+    if len(x) < 4:
+        return x, y
+
+    step = np.hypot(np.diff(x), np.diff(y))
+    med = float(np.median(step)) or 1.0
+    cuts = np.where(step > med * 25)[0] + 1
+    pieces = np.split(np.arange(len(x)), cuts)
+    min_len = max(8, int(len(x) * 0.05))
+    kept = [p for p in pieces if len(p) >= min_len]
+    if not kept:
+        return x, y
+    if len(pieces) > 1:
+        trim = max(1, int(len(x) * 0.008))
+        kept = [p[trim if p[0] > 0 else 0 : len(p) - (trim if p[-1] < len(x) - 1 else 0)] for p in kept]
+        kept = [p for p in kept if len(p) >= min_len]
+    idx = np.concatenate(kept)
+    return x[idx], y[idx]
+
+def resample_closed_xy(x: np.ndarray, y: np.ndarray, spacing: float = 5.0, max_pts: int = 9000) -> Tuple[np.ndarray, np.ndarray]:
+    seg = np.hypot(np.diff(x), np.diff(y))
+    s = np.concatenate(([0.0], np.cumsum(seg)))
+    total = float(s[-1] + np.hypot(x[0] - x[-1], y[0] - y[-1]))
+    n = int(np.clip(total / spacing, 400, max_pts))
+    t = np.linspace(0.0, total, n, endpoint=False)
+    xs = np.concatenate((x, [x[0]]))
+    ys = np.concatenate((y, [y[0]]))
+    ss = np.concatenate((s, [total]))
+    return np.interp(t, ss, xs), np.interp(t, ss, ys)
+
+def build_track_lines(x: np.ndarray, y: np.ndarray, width: float = TRACK_WIDTH):
+    x, y = clean_lap_xy(x, y)
+    if len(x) < 4:
+        return None
+    x, y = resample_closed_xy(x, y)
+    spacing = float(np.mean(np.hypot(np.diff(x), np.diff(y)))) or 1.0
+
+    sigma = max(1.0, 30.0 / spacing)
+    x = gaussian_filter1d(x, sigma, mode="wrap")
+    y = gaussian_filter1d(y, sigma, mode="wrap")
+
+    dx = np.gradient(np.concatenate((x[-2:], x, x[:2])))[2:-2]
+    dy = np.gradient(np.concatenate((y[-2:], y, y[:2])))[2:-2]
+    ddx = np.gradient(np.concatenate((dx[-2:], dx, dx[:2])))[2:-2]
+    ddy = np.gradient(np.concatenate((dy[-2:], dy, dy[:2])))[2:-2]
+    speed = np.hypot(dx, dy)
+    speed[speed == 0] = 1.0
+    nx, ny = -dy / speed, dx / speed
+
+    curv = (dx * ddy - dy * ddx) / speed**3
+    curv = gaussian_filter1d(curv, max(1.0, 40.0 / spacing), mode="wrap")
+    half = width / 2
+    with np.errstate(divide="ignore"):
+        radius = np.where(np.abs(curv) > 1e-9, 0.85 / np.abs(curv), np.inf)
+    left = np.where(curv > 0, np.minimum(half, radius), half)
+    right = np.where(curv < 0, np.minimum(half, radius), half)
+
+    x_inner, y_inner = x + nx * left, y + ny * left
+    x_outer, y_outer = x - nx * right, y - ny * right
+    return x, y, x_inner, y_inner, x_outer, y_outer
+
 def smooth_closed_xy(x: np.ndarray, y: np.ndarray, size: int) -> Tuple[np.ndarray, np.ndarray]:
     n = len(x)
     if n < 3 or size < 3:
         return x, y
     
-    # Force odd filter window size
     k = int(size) | 1
     k = min(k, n if (n % 2 == 1) else n - 1)
     if k < 3:
@@ -20,9 +85,7 @@ def smooth_closed_xy(x: np.ndarray, y: np.ndarray, size: int) -> Tuple[np.ndarra
         uniform_filter1d(np.asarray(y, dtype=float), size=k, mode="wrap"),
     )
 
-# Track mixin
 class TrackMixin:
-    # KD tree on reference XY
     def build_track(self) -> None:
         try:
             from scipy.spatial import cKDTree
@@ -49,7 +112,6 @@ class TrackMixin:
             self._ref_arc_lengths = None
             self._ref_total_length = 0.0
 
-    # Bearing from first to last
     def calculate_rotation(self, telemetry) -> float:
         if len(telemetry) == 0:
             return 0.0
@@ -57,14 +119,12 @@ class TrackMixin:
         x_coords = telemetry['X'].values
         y_coords = telemetry['Y'].values
 
-        # First to last delta angle
         dx = x_coords[-1] - x_coords[0]
         dy = y_coords[-1] - y_coords[0]
         angle = np.degrees(np.arctan2(dy, dx))
 
         return angle
 
-    # Bounds over all driver XY
     def calculate_bounds(self, driver_telemetry: Dict) -> Dict:
         all_x, all_y = [], []
 
@@ -79,7 +139,6 @@ class TrackMixin:
             "max_y": float(np.max(all_y))
         }
 
-    # Inner outer corridor from lap
     def extract_track_geometry(self, example_lap):
         try:
             tel = example_lap.get_telemetry()
@@ -94,7 +153,6 @@ class TrackMixin:
                 print("Not enough points for track geometry")
                 return None, None, None, None, None, None, None, []
 
-            # Sector split fractions along lap
             sector_splits: List[float] = []
             try:
                 if "Time" in tel.columns and "Distance" in tel.columns:
@@ -128,53 +186,12 @@ class TrackMixin:
             except Exception:
                 sector_splits = []
 
-            # Upsample uniform in index space
-            n0 = len(x_ref)
-            target_pts = int(min(9000, max(4500, n0 * 5)))
-            t_old = np.linspace(0.0, 1.0, n0)
-            t_new = np.linspace(0.0, 1.0, target_pts)
-            x_ref = np.interp(t_new, t_old, x_ref)
-            y_ref = np.interp(t_new, t_old, y_ref)
-
-            # Low pass wrap filter on centerline
-            n_pts = len(x_ref)
-            sm = int(min(63, max(41, n_pts // 120))) | 1
-            if len(x_ref) >= sm:
-                x_ref = uniform_filter1d(x_ref, size=sm, mode="wrap")
-                y_ref = uniform_filter1d(y_ref, size=sm, mode="wrap")
-
-            track_width = 220.0
-            self.track_corridor_width_m = track_width
-
-            # Central difference tangent per point
-            n = len(x_ref)
-            dx = np.roll(x_ref, -1) - np.roll(x_ref, 1)
-            dy = np.roll(y_ref, -1) - np.roll(y_ref, 1)
-
-            length = np.sqrt(dx**2 + dy**2)
-            length[length == 0] = 1.0
-            nx = -dy / length
-            ny = dx / length
-
-            # Odd width blur on normals
-            kn = min(55, max(37, n // 5 | 1))
-            if kn >= 5:
-                nx = uniform_filter1d(nx, size=kn, mode="wrap")
-                ny = uniform_filter1d(ny, size=kn, mode="wrap")
-                nn = np.sqrt(nx * nx + ny * ny)
-                nn[nn == 0] = 1.0
-                nx /= nn
-                ny /= nn
-
-            x_inner = x_ref + nx * (track_width / 2)
-            y_inner = y_ref + ny * (track_width / 2)
-            x_outer = x_ref - nx * (track_width / 2)
-            y_outer = y_ref - ny * (track_width / 2)
-
-            # Second smooth on edge polylines
-            bw = min(27, max(15, n // 200 | 1)) | 1
-            x_inner, y_inner = smooth_closed_xy(x_inner, y_inner, bw)
-            x_outer, y_outer = smooth_closed_xy(x_outer, y_outer, bw)
+            lines = build_track_lines(x_ref, y_ref, TRACK_WIDTH)
+            if lines is None:
+                print("Not enough clean points for track geometry")
+                return None, None, None, None, None, None, None, []
+            x_ref, y_ref, x_inner, y_inner, x_outer, y_outer = lines
+            self.track_corridor_width_m = TRACK_WIDTH
 
             drs_zones = []
             if hasattr(self.session, 'drs_zones') and self.session.drs_zones:

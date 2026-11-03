@@ -88,11 +88,6 @@ function bundledGrid(): GridDriver[] {
 }
 
 let raceGrid = bundledGrid();
-let referenceProfile: {
-  samples: Array<Record<string, number>>;
-  reference_lap_seconds: number | null;
-  driver_abbrev: string | null;
-} | null = null;
 
 /* ==================== Reset Predictive Race Grid To Bundled ==================== */
 export function resetPredictiveRaceGridToBundled() {
@@ -140,17 +135,6 @@ export function isDemoRace(year: number, round: number, sessionType: string): bo
   return year === 2026 && round === 11 && sessionType === "R";
 }
 
-/* ==================== Set Ref Profile ==================== */
-export function setRefProfile(
-  profile: {
-    samples: Array<Record<string, number>>;
-    reference_lap_seconds: number | null;
-    driver_abbrev: string | null;
-  } | null,
-) {
-  referenceProfile = profile;
-}
-
 /* ==================== Track From Load ==================== */
 export function trackFromLoad(payload: unknown): TrackBoundaries | null {
   if (!payload || typeof payload !== "object") return null;
@@ -168,6 +152,7 @@ export function trackFromLoad(payload: unknown): TrackBoundaries | null {
     sectorSplits: Array.isArray(raw.sector_splits) ? (raw.sector_splits as number[]) : [],
     drsZones: Array.isArray(raw.drs_zones) ? (raw.drs_zones as TrackBoundaries["drsZones"]) : [],
     finishLine: points(raw.finish_line),
+    pitLane: points(raw.pit_lane),
   };
 }
 

@@ -22,6 +22,9 @@ export interface CircuitCatalog {
   description: string;
 }
 
+/* ==================== F1 Academy Venues ==================== */
+export const ACADEMY_CIRCUIT_IDS = ["china", "canada", "silverstone", "zandvoort", "austin", "lasvegas"];
+
 export const ALL_CIRCUITS: CircuitCatalog[] = [
   {
     id: "australia",

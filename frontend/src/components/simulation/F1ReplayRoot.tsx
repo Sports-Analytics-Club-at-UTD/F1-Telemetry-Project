@@ -26,7 +26,6 @@ import {
   refreshPredictiveWinnerCache,
   resetPredictiveRaceGridToBundled,
   setPredictiveRaceGridFromPayload,
-  setRefProfile,
   trackFromLoad,
 } from "@/lib/predictiveSessionDemo";
 import {
@@ -35,12 +34,7 @@ import {
   isEventDateInFuture,
   type SimulationRoundInfo,
 } from "@/lib/simulationSchedule";
-import type {
-  QualifyingSummary,
-  SessionInfo,
-  TelemetryFrame,
-  TrackBoundaries,
-} from "@/lib/telemetry";
+import type { QualifyingSummary, SessionInfo, TelemetryFrame, TrackBoundaries } from "@/lib/telemetry";
 import { formatFinishClockSeconds } from "@/lib/raceLeaderboardDisplay";
 import { DRIVER_NAME } from "@/lib/whatIfHistorical";
 
@@ -57,6 +51,8 @@ type FinishRow = {
 };
 
 /* ==================== Finish Rows From Telemetry Frame ==================== */
+const NO_ROUNDS: SimulationRoundInfo[] = [];
+
 function finishRowsFromTelemetryFrame(frame: TelemetryFrame): FinishRow[] | null {
   const raw: Array<{ key: string; d: TelemetryFrame["drivers"][string] }> = [];
   for (const [key, d] of Object.entries(frame.drivers ?? {})) {
@@ -136,22 +132,25 @@ export type F1SessionFormRenderProps = {
   setPlaybackSpeed: (v: number) => void;
   loading: boolean;
   loadError: string | null;
-  onLoadSession: () => void;
+  onLoadSession: (opts?: { sessionType?: string }) => Promise<FinishRow[] | null>;
+  // `${year}-${round}-${sessionType}` of the session currently loaded, if any
+  loadedKey: string | null;
   scheduleLoading: boolean;
+  scheduleError: string | null;
   roundOptions: { value: number; label: string }[];
   selectedEventName: string | null;
   selectedEventDateDisplay: string | null;
-isPredictiveSelection: boolean;
+  isPredictiveSelection: boolean;
   sessionLoaded: boolean;
   sessionMode: "selection" | "race" | "qualifying";
   localPredictive: boolean;
-raceFinishLeaderboard: FinishRow[] | null;
+  raceFinishLeaderboard: FinishRow[] | null;
   raceFinishLoading: boolean;
 };
 
 type F1ReplayRootProps = {
-renderSessionForm?: (p: F1SessionFormRenderProps) => ReactNode;
-showReplay?: boolean;
+  renderSessionForm?: (p: F1SessionFormRenderProps) => ReactNode;
+  showReplay?: boolean;
 };
 
 /* ==================== F1 Replay Root ==================== */
@@ -172,26 +171,34 @@ export default function F1ReplayRoot({ renderSessionForm, showReplay = true }: F
   const [pickerRound, setPickerRound] = useState(4);
   const [pickerSessionType, setPickerSessionType] = useState("R");
   const [sessionLoading, setSessionLoading] = useState(false);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [seasonRounds, setSeasonRounds] = useState<SimulationRoundInfo[]>([]);
-  const [scheduleLoading, setScheduleLoading] = useState(true);
+  const [schedule, setSchedule] = useState<{
+    year: number;
+    rows: SimulationRoundInfo[];
+    error: string | null;
+  } | null>(null);
+  // Loading is derived: the stored calendar belongs to a different year than the picker.
+  const scheduleLoading = schedule?.year !== pickerYear;
+  const seasonRounds = !scheduleLoading && schedule ? schedule.rows : NO_ROUNDS;
+  const scheduleError = !scheduleLoading && schedule ? schedule.error : null;
   const [localPredictive, setLocalPredictive] = useState(false);
   const [raceFinishLeaderboard, setRaceFinishLeaderboard] = useState<FinishRow[] | null>(null);
   const [raceFinishLoading, setRaceFinishLoading] = useState(false);
-const [demoRefEpoch, setDemoRefEpoch] = useState(0);
+  const [demoRefEpoch, setDemoRefEpoch] = useState(0);
 
   const animationFrameRef = useRef<number | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const demoTrackRef = useRef<TrackBoundaries>(ellipseTrack);
-const demoTauRef = useRef(0);
+  const demoTauRef = useRef(0);
 
-useEffect(() => {
+  useEffect(() => {
     if (!localPredictive || mode !== "race" || !sessionLoaded) return;
     setCurrentFrame(buildDemoFrame(demoTrackRef.current, frameIndex));
   }, [localPredictive, mode, sessionLoaded, frameIndex, demoRefEpoch]);
 
-useEffect(() => {
+  useEffect(() => {
     if (!localPredictive) return;
     const n = Math.max(1, totalFrames);
     const maxFi = Math.max(1, n - 1);
@@ -199,7 +206,7 @@ useEffect(() => {
     demoTauRef.current = (Math.min(maxFi, Math.max(0, frameIndex)) / maxFi) * T;
   }, [localPredictive, frameIndex, totalFrames]);
 
-useEffect(() => {
+  useEffect(() => {
     if (!localPredictive || !isPlaying) return;
     const n = Math.max(1, totalFrames);
     const maxFi = Math.max(1, n - 1);
@@ -229,23 +236,27 @@ useEffect(() => {
 
   useEffect(() => {
     let cancelled = false;
-    setScheduleLoading(true);
-    void fetchSeasonRoundsForYear(pickerYear).then((rows) => {
-      if (cancelled) return;
-      setSeasonRounds(rows);
-      setScheduleLoading(false);
-    });
+    fetchSeasonRoundsForYear(pickerYear)
+      .then((rows) => {
+        if (cancelled) return;
+        setSchedule({ year: pickerYear, rows, error: null });
+        // Snap the picked round to this season's calendar if it isn't on it.
+        if (rows.length) {
+          setPickerRound((r) => (rows.some((x) => x.round_number === r) ? r : rows[0].round_number));
+        }
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setSchedule({
+          year: pickerYear,
+          rows: [],
+          error: error instanceof Error ? error.message : "Failed to load calendar",
+        });
+      });
     return () => {
       cancelled = true;
     };
   }, [pickerYear]);
-
-  useEffect(() => {
-    if (scheduleLoading || !seasonRounds.length) return;
-    if (!seasonRounds.some((r) => r.round_number === pickerRound)) {
-      setPickerRound(seasonRounds[0].round_number);
-    }
-  }, [scheduleLoading, seasonRounds, pickerRound]);
 
   const selectedMeta = useMemo(() => {
     if (scheduleLoading || !seasonRounds.length) return null;
@@ -268,9 +279,7 @@ useEffect(() => {
   const isPredictiveSelection = Boolean(selectedMeta && isEventDateInFuture(selectedMeta.date));
 
   const selectedEventName = selectedMeta?.event_name ?? null;
-  const selectedEventDateDisplay = selectedMeta?.date
-    ? formatSessionDateLabel(selectedMeta.date)
-    : null;
+  const selectedEventDateDisplay = selectedMeta?.date ? formatSessionDateLabel(selectedMeta.date) : null;
 
   const fetchCurrentFrame = useCallback(async () => {
     try {
@@ -287,15 +296,12 @@ useEffect(() => {
     }
   }, []);
 
-  useEffect(() => {
-    if (!sessionLoaded || mode !== "race" || localPredictive) {
-      setRaceFinishLeaderboard(null);
-      setRaceFinishLoading(false);
-    } else if (!raceFinishLeaderboard) {
-      // Preserve existing behavior while we await final-frame snapshot.
-      setRaceFinishLeaderboard(currentFrame ? finishRowsFromTelemetryFrame(currentFrame) : null);
-    }
-  }, [sessionLoaded, mode, localPredictive, currentFrame, raceFinishLeaderboard]);
+  // Preserve existing behavior while we await final-frame snapshot. Adjusting state during render
+  // (not in an effect) avoids a cascading extra render; the load handlers already reset it otherwise.
+  if (sessionLoaded && mode === "race" && !localPredictive && !raceFinishLeaderboard && currentFrame) {
+    const rows = finishRowsFromTelemetryFrame(currentFrame);
+    if (rows) setRaceFinishLeaderboard(rows);
+  }
 
   useEffect(() => {
     if (!sessionLoaded || mode !== "race" || localPredictive) return;
@@ -316,8 +322,10 @@ useEffect(() => {
       }
     };
 
+    // The socket pushes ~30 frames a second in order. Polling only fills in while it isn't open,
+    // so two feeds never interleave and send cars backwards
     const loop = async () => {
-      await fetchCurrentFrame();
+      if (ws.readyState !== WebSocket.OPEN) await fetchCurrentFrame();
       animationFrameRef.current = requestAnimationFrame(loop);
     };
     animationFrameRef.current = requestAnimationFrame(loop);
@@ -330,11 +338,16 @@ useEffect(() => {
     };
   }, [fetchCurrentFrame, mode, sessionLoaded, localPredictive]);
 
-  const runLoadSession = async (year: number, round: number, sessionType: string = "R") => {
+  // Resolves with the classified finishing order (race sessions), so What If can load and run in one go
+  const runLoadSession = async (
+    year: number,
+    round: number,
+    sessionType: string = "R",
+  ): Promise<FinishRow[] | null> => {
+    let finishRows: FinishRow[] | null = null;
     setSessionLoading(true);
     setLoadError(null);
     setLocalPredictive(false);
-    setRefProfile(null);
 
     if (isDemoRace(year, round, sessionType)) {
       try {
@@ -344,24 +357,16 @@ useEffect(() => {
           const parsed = trackFromLoad(ref);
           if (parsed) track = parsed;
         } catch (e) {
-          console.warn(
-            "[predictive] Could not load Austria layout from reference session; using fallback outline.",
-            e,
-          );
+          console.warn("[predictive] Could not load Austria layout from reference session; using fallback outline.", e);
         }
         demoTrackRef.current = track;
         try {
           const payload = await fetchPredictRace({ circuit_ref: predictiveAustriaCircuitRef });
-          const applied =
-            Array.isArray(payload) &&
-            payload.length > 0 &&
-            setPredictiveRaceGridFromPayload(payload);
+          const applied = Array.isArray(payload) && payload.length > 0 && setPredictiveRaceGridFromPayload(payload);
           if (!applied) {
             resetPredictiveRaceGridToBundled();
             refreshPredictiveWinnerCache();
-            console.warn(
-              "[predictive] /api/predict/race returned empty or invalid data; using bundled grid JSON.",
-            );
+            console.warn("[predictive] /api/predict/race returned empty or invalid data; using bundled grid JSON.");
           } else {
             refreshPredictiveWinnerCache();
           }
@@ -388,14 +393,6 @@ useEffect(() => {
         void fetchRefLapProfile(austriaRef.year, austriaRef.round)
           .then((data) => {
             if (data?.status === "ok" && data.samples && data.samples.length > 0) {
-              setRefProfile({
-                samples: data.samples,
-                reference_lap_seconds:
-                  typeof data.reference_lap_seconds === "number"
-                    ? data.reference_lap_seconds
-                    : null,
-                driver_abbrev: typeof data.driver_abbrev === "string" ? data.driver_abbrev : null,
-              });
               setDemoRefEpoch((e) => e + 1);
             }
           })
@@ -408,7 +405,7 @@ useEffect(() => {
       } finally {
         setSessionLoading(false);
       }
-      return;
+      return null;
     }
 
     try {
@@ -427,9 +424,7 @@ useEffect(() => {
       setSessionInfo({
         ...(data.session_info ?? {}),
         total_laps:
-          typeof data.total_laps === "number"
-            ? data.total_laps
-            : (data.session_info?.total_laps ?? undefined),
+          typeof data.total_laps === "number" ? data.total_laps : (data.session_info?.total_laps ?? undefined),
       });
       setTotalFrames(data.total_frames);
       setTrackBoundaries({
@@ -439,9 +434,10 @@ useEffect(() => {
         corridorWidthM: data.track_boundaries?.corridor_width_m ?? 220,
         sectorSplits: data.track_boundaries?.sector_splits ?? [],
         drsZones: data.track_boundaries?.drs_zones ?? [],
-        finishLine: data.track_boundaries?.finish_line
-          ? data.track_boundaries.finish_line
-          : { x: [], y: [] },
+        finishLine: data.track_boundaries?.finish_line ? data.track_boundaries.finish_line : { x: [], y: [] },
+        pitLane: data.track_boundaries?.pit_lane ?? { x: [], y: [] },
+        rotation: data.track_boundaries?.rotation ?? null,
+        corners: data.track_boundaries?.corners ?? [],
       });
       setSessionLoaded(true);
       setInitialGridMode(true);
@@ -462,14 +458,14 @@ useEffect(() => {
           const lastIdx = Math.max(0, (data.total_frames ?? 1) - 1);
           await seekFrame(lastIdx);
           const tail = await getCurrentFrame();
-          setRaceFinishLeaderboard(tail?.frame ? finishRowsFromTelemetryFrame(tail.frame) : null);
+          finishRows = tail?.frame ? finishRowsFromTelemetryFrame(tail.frame) : null;
+          setRaceFinishLeaderboard(finishRows);
           await seekFrame(beforeIdx);
           await fetchCurrentFrame();
         } catch {
           // Fallback to whatever frame is currently available.
-          setRaceFinishLeaderboard(
-            currentFrame ? finishRowsFromTelemetryFrame(currentFrame) : null,
-          );
+          finishRows = currentFrame ? finishRowsFromTelemetryFrame(currentFrame) : null;
+          setRaceFinishLeaderboard(finishRows);
         } finally {
           setRaceFinishLoading(false);
         }
@@ -480,6 +476,7 @@ useEffect(() => {
         setIsPlaying(false);
         setInitialGridMode(true);
       }
+      setLoadedKey(`${year}-${round}-${sessionType}`);
     } catch (error) {
       const msg = error instanceof Error ? error.message : "Failed to load session";
       setLoadError(msg);
@@ -487,13 +484,15 @@ useEffect(() => {
     } finally {
       setSessionLoading(false);
     }
+    return finishRows;
   };
 
-  const loadSessionFromF1Selector = (year: number, round: number, sessionType: string = "R") =>
-    runLoadSession(year, round, sessionType);
+  const loadSessionFromF1Selector = async (year: number, round: number, sessionType: string = "R") => {
+    await runLoadSession(year, round, sessionType);
+  };
 
-  const loadSessionFromTrackSensePicker = () =>
-    runLoadSession(pickerYear, pickerRound, pickerSessionType);
+  const loadSessionFromTrackSensePicker = (opts?: { sessionType?: string }) =>
+    runLoadSession(pickerYear, pickerRound, opts?.sessionType ?? pickerSessionType);
 
   const handlePlay = async () => {
     setInitialGridMode(false);
@@ -558,7 +557,9 @@ useEffect(() => {
     loading: sessionLoading,
     loadError,
     onLoadSession: loadSessionFromTrackSensePicker,
+    loadedKey,
     scheduleLoading,
+    scheduleError,
     roundOptions,
     selectedEventName,
     selectedEventDateDisplay,
@@ -574,6 +575,7 @@ useEffect(() => {
     <div className="w-full min-w-0 text-white">
       <main className="flex w-full flex-col gap-4 py-6 sm:py-8">
         {renderSessionForm ? (
+          // eslint-disable-next-line react-hooks/refs -- formProps holds callbacks only; no ref is read during render
           renderSessionForm(formProps)
         ) : (
           <SessionSelectionPage onLoadSession={loadSessionFromF1Selector} />
@@ -597,9 +599,7 @@ useEffect(() => {
           />
         )}
 
-        {showReplay && sessionLoaded && mode === "qualifying" && (
-          <QualifyingPage summary={qualifyingSummary} />
-        )}
+        {showReplay && sessionLoaded && mode === "qualifying" && <QualifyingPage summary={qualifyingSummary} />}
       </main>
     </div>
   );

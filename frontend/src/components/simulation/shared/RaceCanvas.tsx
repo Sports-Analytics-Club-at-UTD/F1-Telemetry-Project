@@ -49,7 +49,8 @@ export function RaceCanvas({
     const toY = (y: number) => canvas.height - PAD - y * scaleY;
     ctx.beginPath();
     trackMap.x.forEach((x, i) => {
-      i === 0 ? ctx.moveTo(toX(x), toY(trackMap.y[i])) : ctx.lineTo(toX(x), toY(trackMap.y[i]));
+      if (i === 0) ctx.moveTo(toX(x), toY(trackMap.y[i]));
+      else ctx.lineTo(toX(x), toY(trackMap.y[i]));
     });
     ctx.closePath();
     ctx.strokeStyle = "rgba(80,80,80,0.8)";
@@ -57,7 +58,8 @@ export function RaceCanvas({
     ctx.stroke();
     ctx.beginPath();
     trackMap.x.forEach((x, i) => {
-      i === 0 ? ctx.moveTo(toX(x), toY(trackMap.y[i])) : ctx.lineTo(toX(x), toY(trackMap.y[i]));
+      if (i === 0) ctx.moveTo(toX(x), toY(trackMap.y[i]));
+      else ctx.lineTo(toX(x), toY(trackMap.y[i]));
     });
     ctx.closePath();
     ctx.strokeStyle = "rgba(216, 43, 13, 0.45)";

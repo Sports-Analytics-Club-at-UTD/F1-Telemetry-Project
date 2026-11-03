@@ -2,21 +2,17 @@
 
 import { useRouter } from "next/navigation";
 
+const NAME = "font-chakra-petch text-[15px] font-semibold leading-tight normal-case tracking-normal text-paper";
+
 /* ==================== Driver Link ==================== */
 export function DriverLink({ name, driverId }: { name: string; driverId?: string }) {
   const router = useRouter();
-  if (!driverId) {
-    return (
-      <span className="font-alumni-sans text-[15px] text-white font-semibold leading-tight">
-        {name}
-      </span>
-    );
-  }
+  if (!driverId) return <span className={NAME}>{name}</span>;
   return (
     <button
+      type="button"
       onClick={() => router.push(`/drivers?open=${driverId}`)}
-      className="font-alumni-sans text-[15px] font-semibold leading-tight text-left underline underline-offset-2 decoration-red-45 hover:text-red transition-colors cursor-pointer"
-      style={{ color: "#d1d5dc" }}
+      className={`${NAME} text-left underline underline-offset-4 decoration-red/60 cursor-pointer transition-colors duration-300 hover:text-red`}
     >
       {name}
     </button>

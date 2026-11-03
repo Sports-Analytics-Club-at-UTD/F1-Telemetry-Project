@@ -15,13 +15,10 @@ export function DriverCards({
   d1Code: string;
   d2Code: string;
 }) {
-  const p1 = MOCK_PROFILE[d1Code];
-  const p2 = MOCK_PROFILE[d2Code];
-
   return (
-    <div className="grid grid-cols-2 gap-4">
-      <DriverHeroCard d={d1} code={d1Code} p={p1} />
-      <DriverHeroCard d={d2} code={d2Code} p={p2} />
+    <div className="grid grid-cols-2 gap-3">
+      <DriverHeroCard key={d1Code} d={d1} code={d1Code} p={MOCK_PROFILE[d1Code]} index={0} />
+      <DriverHeroCard key={d2Code} d={d2} code={d2Code} p={MOCK_PROFILE[d2Code]} index={1} />
     </div>
   );
 }

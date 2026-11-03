@@ -12,9 +12,15 @@ from fastf1 import _api as f1_api
 _FASTEST_LAP_PLAUSIBLE_MIN_S = 45.0
 _FASTEST_LAP_PLAUSIBLE_MAX_S = 240.0
 
-# Frame mixin
+_MAX_STEP_DM = 80.0
+_OFF_MAP_DM = 1500.0
+_GRID_LINE_DM = 100.0
+_LANE_SPLIT_DM = 25.0
+_PIT_OFF_LINE_DM = 80.0
+_PIT_MIN_FRAMES = 75
+_PIT_MAX_SPEED = 95.0
+
 class FramesMixin:
-    # Normalize driver key
     @staticmethod
     def driver_number_key(driver: object) -> str:
         if driver is None:
@@ -32,7 +38,6 @@ class FramesMixin:
         except (TypeError, ValueError):
             return s
 
-    # Grid slots from session results
     def extract_grid_positions(self) -> Dict[str, int]:
         out: Dict[str, int] = {}
         if self.session is None:
@@ -64,7 +69,6 @@ class FramesMixin:
         
         return out
 
-    # Finisher status from results row
     @staticmethod
     def is_race_finisher(status: object) -> bool:
         if status is None:
@@ -80,13 +84,11 @@ class FramesMixin:
         if s == "Finished":
             return True
         
-        # Plus lap strings count as finishers
         if s.startswith("+") and "Lap" in s:
             return True
         
         return False
 
-    # Finisher flags keyed by number
     def extract_race_finishers(self) -> Dict[str, bool]:
         out: Dict[str, bool] = {}
         if self.session is None:
@@ -114,7 +116,6 @@ class FramesMixin:
         
         return out
 
-    # Pit counts from lap markers
     def extract_pit_stops(self) -> Dict[str, int]:
         out: Dict[str, int] = {}
         if self.session is None:
@@ -136,7 +137,6 @@ class FramesMixin:
         
         return out
 
-    # Pit out session seconds sorted
     def extract_pit_out_times(self) -> Dict[str, List[float]]:
         out: Dict[str, List[float]] = {}
         if self.session is None:
@@ -174,7 +174,6 @@ class FramesMixin:
         
         return out
 
-    # Official timing position stream
     def extract_timing_position_stream(self) -> Dict[str, Tuple[np.ndarray, np.ndarray]]:
         out: Dict[str, Tuple[np.ndarray, np.ndarray]] = {}
         if self.session is None:
@@ -225,7 +224,6 @@ class FramesMixin:
         
         return out
 
-    # Lookup tower position at time
     @staticmethod
     def lookup_timing_position(t_arr: np.ndarray, pos_arr: np.ndarray, t: float) -> Optional[int]:
         if len(t_arr) == 0:
@@ -241,7 +239,6 @@ class FramesMixin:
         
         return int(p)
 
-    # Weather and track status arrays
     def timeline_ambient(self, timeline: np.ndarray) -> Tuple[Optional[Dict[str, np.ndarray]], np.ndarray, np.ndarray]:
         track_codes = np.ones(len(timeline), dtype=np.int32)
         track_msgs = np.full(len(timeline), "AllClear", dtype=object)
@@ -334,7 +331,6 @@ class FramesMixin:
 
     # Official sector splits
     def extract_sector_times_by_driver_lap(self, driver_abbrevs: Dict[str, str],) -> Dict[str, Dict[int, Tuple[float, float, float]]]:
-        # driver_key -> lap_number -> (s1_sec, s2_sec, s3_sec)
         sector_rows: Dict[str, Dict[int, Tuple[float, float, float]]] = {}
         if self.session is None:
             return sector_rows
@@ -387,7 +383,6 @@ class FramesMixin:
 
         return sector_rows
 
-    # Build per frame driver snapshots
     def generate_frames(
         self,
         driver_telemetry: Dict,
@@ -395,7 +390,6 @@ class FramesMixin:
         driver_abbrevs: Dict[str, str],
         driver_teams: Optional[Dict[str, str]] = None,
     ):
-        # Find common time range
         print("   Finding max session time...")
         max_time = 0.0
         min_time = None
@@ -413,7 +407,6 @@ class FramesMixin:
         session_duration = max(0.0, max_time - min_time)
         print(f"   Session duration: {session_duration:.2f} seconds")
 
-        # Twenty five hertz output cadence
         fps = 25
         frame_dt = 1.0 / fps
         num_frames = int(session_duration * fps)
@@ -441,7 +434,6 @@ class FramesMixin:
             
             return out
 
-        # Timeline then per driver arrays
         timeline = np.arange(min_time, max_time, frame_dt)
         if len(timeline) > 0 and float(timeline[-1]) < max_time - 1e-6:
             timeline = np.append(timeline, float(max_time))
@@ -481,9 +473,7 @@ class FramesMixin:
                 "throttle": interp("Throttle"),
                 "brake": interp("Brake"),
                 "drs": interp("DRS"),
-                # Lap index uses step sampling
                 "lap": interp_step("lap_number", 1.0),
-                # Distance uses step sampling
                 "dist": interp_step("race_distance", 0.0),
                 "compound": interp_compound_strings(tel, t_sorted, order, timeline),
             }
@@ -496,10 +486,9 @@ class FramesMixin:
             driver_session_end[self.driver_number_key(drv)] = float(tel["session_seconds"].max())
 
         tree = getattr(self, "_track_ref_tree", None)
-        # Pit latch uses distance hysteresis
         pitting_latched: Dict[str, bool] = {}
-        pit_enter_m = 48.0   # Far from line means pitting
-        pit_exit_m = 30.0    # Near line clears pitting
+        pit_enter_m = 48.0
+        pit_exit_m = 30.0
         last_compound_by_driver: Dict[str, str] = {}
         grid_positions = getattr(self, "grid_positions", {}) or {}
         pit_out_times_by_driver = getattr(self, "pit_out_times", {}) or {}
@@ -746,3 +735,121 @@ class FramesMixin:
             self.frames.append(frame_data)
 
         print(f"Generated {len(self.frames)} total frames")
+
+    def repair_frames(self) -> None:
+        self.pit_lane = None
+        frames = getattr(self, "frames", None) or []
+        tree = getattr(self, "_track_ref_tree", None)
+        if not frames or tree is None:
+            return
+
+        cars_by_code: Dict[str, Dict[str, Any]] = {}
+        for code in sorted({c for f in frames for c in f["drivers"]}):
+            idx = np.array([i for i, f in enumerate(frames) if code in f["drivers"]])
+            if len(idx) < 2:
+                continue
+            cars = [frames[i]["drivers"][code] for i in idx]
+            xs = np.array([float(c["x"]) for c in cars])
+            ys = np.array([float(c["y"]) for c in cars])
+            spd = np.array([float(c.get("speed", 0.0)) for c in cars])
+            xs, ys = self.repair_positions(idx, xs, ys, tree)
+            dist, _ = tree.query(np.column_stack((xs, ys)))
+
+            off = dist > _PIT_OFF_LINE_DM
+            edges = np.flatnonzero(np.diff(np.concatenate(([0], off.astype(int), [0]))))
+            runs = [
+                (a, b)
+                for a, b in zip(edges[::2], edges[1::2])
+                if b - a >= _PIT_MIN_FRAMES and spd[a:b].min() <= _PIT_MAX_SPEED
+            ]
+            cars_by_code[code] = {"cars": cars, "xs": xs, "ys": ys, "spd": spd, "dist": dist, "runs": runs}
+
+        stops = []
+        for c in cars_by_code.values():
+            for a, b in c["runs"]:
+                still = int(np.sum(c["spd"][a:b] < 3.0))
+                if 10 * 25 <= b - a <= 90 * 25 and 25 <= still <= 40 * 25:
+                    a0, b0 = a, b
+                    while a0 > 0 and c["dist"][a0 - 1] > _LANE_SPLIT_DM:
+                        a0 -= 1
+                    while b0 < len(c["dist"]) and c["dist"][b0] > _LANE_SPLIT_DM:
+                        b0 += 1
+                    stops.append((b - a, c["xs"][a0:b0], c["ys"][a0:b0]))
+        lane_tree = None
+        if stops:
+            stops.sort(key=lambda s: s[0])
+            _, sx, sy = stops[len(stops) // 2]
+            self.pit_lane = self.trace_pit_lane(sx, sy)
+            if self.pit_lane:
+                from scipy.spatial import cKDTree
+
+                lane_tree = cKDTree(np.column_stack((self.pit_lane["x"], self.pit_lane["y"])))
+
+        for c in cars_by_code.values():
+            pit = np.zeros(len(c["xs"]), dtype=bool)
+            d_lane = (
+                lane_tree.query(np.column_stack((c["xs"], c["ys"])))[0] if lane_tree is not None else None
+            )
+            for a, b in c["runs"]:
+                if d_lane is not None:
+                    if float(np.median(d_lane[a:b])) > _PIT_OFF_LINE_DM:
+                        continue
+                    on_lane = (d_lane < c["dist"]) & (d_lane < _PIT_OFF_LINE_DM)
+                    while a > 0 and on_lane[a - 1]:
+                        a -= 1
+                    while b < len(on_lane) and on_lane[b]:
+                        b += 1
+                pit[a:b] = True
+            for k, car in enumerate(c["cars"]):
+                car["x"] = float(c["xs"][k])
+                car["y"] = float(c["ys"][k])
+                car["pitting"] = bool(pit[k]) and not car.get("out") and not car.get("finished")
+
+    @staticmethod
+    def repair_positions(idx: np.ndarray, xs: np.ndarray, ys: np.ndarray, tree: Any) -> Tuple[np.ndarray, np.ndarray]:
+        step = np.hypot(np.diff(xs), np.diff(ys))
+        jump = np.zeros(len(xs), dtype=bool)
+        jump[1:] |= step > _MAX_STEP_DM
+        jump[:-1] |= step > _MAX_STEP_DM
+        dist, _ = tree.query(np.column_stack((xs, ys)))
+        bad = ~np.isfinite(xs) | ~np.isfinite(ys) | ((xs == 0.0) & (ys == 0.0)) | jump | (dist > _OFF_MAP_DM)
+
+        on_line = dist < _GRID_LINE_DM
+        steady = np.convolve(on_line.astype(int), np.ones(25, dtype=int), mode="valid") == 25
+        first_fix = int(np.argmax(steady)) if steady.any() else 0
+        bad[:first_fix] = True
+
+        near_origin = (np.abs(xs) < 60.0) & (np.abs(ys) < 60.0)
+        joined = near_origin | (dist > _GRID_LINE_DM * 3) | bad
+        edges = np.flatnonzero(np.diff(np.concatenate(([0], joined.astype(int), [0]))))
+        for a, b in zip(edges[::2], edges[1::2]):
+            if bad[a:b].any():
+                bad[a:b] = True
+
+        good = ~bad
+        if good.sum() >= 2 and bad.any():
+            xs = xs.copy()
+            ys = ys.copy()
+            xs[bad] = np.interp(idx[bad], idx[good], xs[good])
+            ys[bad] = np.interp(idx[bad], idx[good], ys[good])
+        return xs, ys
+
+    def trace_pit_lane(self, xs: np.ndarray, ys: np.ndarray) -> Optional[Dict[str, List[float]]]:
+        keep = [0]
+        for i in range(1, len(xs)):
+            if math.hypot(xs[i] - xs[keep[-1]], ys[i] - ys[keep[-1]]) >= 20.0:
+                keep.append(i)
+        px, py = xs[keep], ys[keep]
+        if len(px) < 6:
+            return None
+        from scipy.ndimage import gaussian_filter1d
+
+        px = gaussian_filter1d(px, 1.5, mode="nearest")
+        py = gaussian_filter1d(py, 1.5, mode="nearest")
+        tree = self._track_ref_tree
+        _, i0 = tree.query([px[0], py[0]])
+        _, i1 = tree.query([px[-1], py[-1]])
+        ref = tree.data
+        px = np.concatenate(([ref[i0][0]], px, [ref[i1][0]]))
+        py = np.concatenate(([ref[i0][1]], py, [ref[i1][1]]))
+        return {"x": px.tolist(), "y": py.tolist()}

@@ -1,29 +1,18 @@
 "use client";
 
-import { RED } from "@/components/layout";
+import { MONO_LABEL } from "@/components/layout";
 
 /* ==================== Section Title ==================== */
-export function SectionTitle({
-  label,
-  title,
-  color = RED,
-}: {
-  label: string;
-  title: string;
-  color?: string;
-}) {
+export function SectionTitle({ label, title, aside }: { label: string; title: string; aside?: React.ReactNode }) {
   return (
-    <div className="mb-2">
-      <div className="flex items-center gap-3 mb-2">
-        <div className="h-px w-7 shrink-0" style={{ background: color }} />
-        <span
-          className="font-alumni-sans text-[13px] font-bold uppercase tracking-[3.5px]"
-          style={{ color }}
-        >
-          {label}
-        </span>
+    <div className="mb-4 flex items-end justify-between gap-6 border-b border-line pb-4">
+      <div>
+        <p className={`${MONO_LABEL} mb-1`}>{label}</p>
+        <h2 className="font-chakra-petch text-[40px] font-bold uppercase italic leading-[0.95] tracking-[-0.015em] text-paper">
+          {title}
+        </h2>
       </div>
-      <h2 className="font-zen-dots text-[26px] text-white font-normal leading-snug">{title}</h2>
+      {aside}
     </div>
   );
 }

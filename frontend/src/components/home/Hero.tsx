@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import SpeedLines from "@/components/shared/SpeedLines";
+import { ArrowUpRight, Play } from "lucide-react";
+import { StatStrip } from "@/components/shared/StatStrip";
 
 const heroVideo = "/images/f1-hero.mp4";
+const EASE = "cubic-bezier(0.16,1,0.3,1)";
 
 /* ==================== Hero ==================== */
 export function Hero() {
   return (
-    <section className="relative h-screen overflow-hidden bg-deep">
+    <section className="relative flex min-h-[min(calc(100vh-64px),920px)] flex-col justify-end overflow-hidden border-b border-line bg-carbon">
       <video
         autoPlay
         muted
@@ -17,64 +19,92 @@ export function Hero() {
         disablePictureInPicture
         x-webkit-airplay="deny"
         controlsList="nodownload nofullscreen noremoteplayback"
-        className="absolute inset-0 w-full h-full object-cover object-center opacity-40"
+        className="absolute inset-0 h-full w-full object-cover object-center opacity-35 motion-reduce:hidden"
+        aria-hidden="true"
       >
         <source src={heroVideo} type="video/mp4" />
       </video>
 
       <div
-        className="absolute inset-0 pointer-events-none"
+        className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse at center, transparent 0%, var(--color-deep-25) 55%, var(--color-deep-75) 100%)",
+            "linear-gradient(180deg,color-mix(in srgb,var(--color-red) 10%,transparent) 0%,transparent 35%,rgba(8,8,10,0.75) 72%,var(--color-carbon) 100%)",
         }}
       />
+      <div className="absolute inset-0 film-grain opacity-[0.05] mix-blend-overlay pointer-events-none" />
 
-      <SpeedLines count={22} opacity={0.07} speed={0.8} />
-
-      <div className="absolute top-10 left-[120px] flex items-center gap-3 animate-slide-down delay-100">
-        <div className="h-[2px] w-8 bg-red" />
-        <p className="font-alumni-sans font-bold text-[13px] text-lav tracking-[4px] uppercase">
-          Advanced Analytics Platform
-        </p>
+      {/* ==================== Outline Watermark ==================== */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-[52px] top-[18%] select-none whitespace-nowrap"
+        style={{ opacity: 0.12 }}
+      >
+        <span
+          className="block pl-[0.12em] font-chakra-petch font-bold uppercase italic leading-none animate-fade-in motion-reduce:animate-none"
+          style={{
+            fontSize: "clamp(80px, 13vw, 220px)",
+            color: "transparent",
+            WebkitTextStroke: "2px var(--color-red)",
+          }}
+        >
+          Formula 1
+        </span>
       </div>
 
-      <div className="absolute bottom-[80px] right-[60px] text-right animate-slide-left delay-200">
-        <div className="flex items-baseline gap-0 mb-3 justify-end">
-          <span className="font-zen-dots text-[76px] leading-none text-white tracking-[-3px] animate-flash-red delay-300">
-            TRACK
-          </span>
-          <span className="font-zen-dots text-[76px] leading-none text-red tracking-[-3px] animate-flash-red delay-400">
-            SENSE
-          </span>
-        </div>
-
-        <p className="font-alumni-sans text-[18px] text-lav uppercase tracking-[3px] mb-5 animate-slide-left delay-400">
-          ML Predictive Modelling · Formula 1 Simulation
+      <div className="relative pb-12 px-[52px]">
+        <p className="flex items-center gap-3 font-plex-mono text-[12px] font-semibold uppercase tracking-[0.28em] text-red animate-fade-up motion-reduce:animate-none">
+          <span className="h-[2px] w-[30px] -skew-x-[25deg] bg-red" />
+          Advanced analytics platform
+        </p>
+        <h1
+          className="mt-3 font-chakra-petch text-[112px] font-bold uppercase italic leading-[0.9] tracking-[-0.02em] text-paper animate-fade-up motion-reduce:animate-none"
+          style={{ animationDelay: "80ms" }}
+        >
+          Track<span className="text-red">Sense</span>
+        </h1>
+        <p
+          className="mt-4 font-plex-mono text-[13px] uppercase tracking-[0.22em] text-mute animate-fade-up motion-reduce:animate-none"
+          style={{ animationDelay: "160ms" }}
+        >
+          ML predictive modelling · Formula 1 simulation
         </p>
 
-        <div className="flex gap-3 justify-end animate-slide-up delay-500">
+        <div
+          className="mt-8 flex items-center gap-3 animate-fade-up motion-reduce:animate-none"
+          style={{ animationDelay: "240ms" }}
+        >
           <Link
             href="/simulation"
-            className="font-zen-dots text-[12px] text-white px-5 py-2.5 rounded-lg transition-all duration-150 hover:brightness-110 hover:scale-105 bg-red"
-            style={{
-              border: "1px solid var(--color-red-60)",
-              textDecoration: "none",
-            }}
+            className="group inline-flex items-center gap-2.5 bg-red px-6 py-3 font-plex-mono text-[12px] font-semibold uppercase tracking-[0.18em] text-paper hover:brightness-110"
+            style={{ transition: `filter 0.3s ease` }}
           >
-            ▶ Start Simulation
+            <Play size={14} strokeWidth={2} />
+            Start simulation
           </Link>
           <Link
             href="/elo"
-            className="font-zen-dots text-[12px] px-5 py-2.5 rounded-lg transition-all duration-150 hover:scale-105 bg-steel-12 text-steel"
-            style={{
-              border: "1px solid var(--color-steel-35)",
-              textDecoration: "none",
-            }}
+            className="group inline-flex items-center gap-2.5 border border-line bg-carbon-2/60 px-6 py-3 font-plex-mono text-[12px] font-semibold uppercase tracking-[0.18em] text-paper transition-colors duration-300 hover:border-line-2"
           >
-            ELO Rankings →
+            ELO rankings
+            <ArrowUpRight
+              size={14}
+              strokeWidth={2}
+              className="group-hover:-translate-y-[2px] group-hover:translate-x-[2px]"
+              style={{ transition: `translate 0.4s ${EASE}` }}
+            />
           </Link>
         </div>
+
+        <StatStrip
+          className="mt-10 animate-fade-up motion-reduce:animate-none"
+          cells={[
+            { label: "Season", value: "2026" },
+            { label: "Circuits", value: "24 tracks mapped" },
+            { label: "Simulation", value: "10,000 runs / weekend" },
+            { label: "ELO history", value: "Every race since 1994" },
+          ]}
+        />
       </div>
     </section>
   );

@@ -1,0 +1,42 @@
+/* ==================== Venue → Track ==================== */
+export const VENUE_TRACK: Record<string, string> = {
+  Melbourne: "australia",
+  Sakhir: "bahrain",
+  Jeddah: "jeddah",
+  Shanghai: "china",
+  Suzuka: "japan",
+  "Miami Gardens": "miami",
+  Miami: "miami",
+  Imola: "imola",
+  Montréal: "canada",
+  Montreal: "canada",
+  "Monte Carlo": "monaco",
+  Monaco: "monaco",
+  Barcelona: "spain",
+  Spielberg: "austria",
+  Silverstone: "silverstone",
+  "Spa-Francorchamps": "spa",
+  Budapest: "hungary",
+  Zandvoort: "zandvoort",
+  Monza: "monza",
+  Madrid: "madrid",
+  Baku: "baku",
+  "Kuala Lumpur": "sepang",
+  "Marina Bay": "singapore",
+  Singapore: "singapore",
+  Austin: "austin",
+  "Mexico City": "mexico",
+  "São Paulo": "interlagos",
+  "Las Vegas": "lasvegas",
+  Lusail: "qatar",
+  "Yas Marina": "abudhabi",
+  "Yas Island": "abudhabi",
+};
+
+/* ==================== Event Format ==================== */
+export const FORMAT_LABEL: Record<string, string> = {
+  conventional: "Standard",
+  sprint_qualifying: "Sprint",
+  sprint_shootout: "Sprint",
+  sprint: "Sprint",
+};

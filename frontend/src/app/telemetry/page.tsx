@@ -1,17 +1,15 @@
 "use client";
 
-import DRSSweep from "@/components/shared/DRSSweep";
-import { Intro } from "@/components/telemetry/Intro";
-import { ComingSoon } from "@/components/telemetry/ComingSoon";
 import { PAGE, INNER } from "@/components/layout";
+import { PageHero } from "@/components/shared/PageHero";
+import { ComingSoon } from "@/components/telemetry/ComingSoon";
 
 /* ==================== Telemetry Page ==================== */
 export default function TelemetryPage() {
   return (
     <main className={PAGE}>
-      <DRSSweep delay={80} />
+      <PageHero title="Stats" watermark="Telemetry" />
       <div className={INNER}>
-        <Intro />
         <ComingSoon />
       </div>
     </main>

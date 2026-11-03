@@ -1,71 +1,41 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { H3, META } from "@/components/layout";
-import { FEATURES, type HomeFeature } from "@/data/home";
+import { PANEL_COPY } from "@/components/layout";
+import { SectionHeader } from "@/components/home/shared/SectionHeader";
+import { FEATURES } from "@/data/home";
 
-/* ==================== Feature Card ==================== */
-function FeatureCard({ f, i }: { f: HomeFeature; i: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [vis, setV] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) {
-          setV(true);
-          obs.disconnect();
-        }
-      },
-      { threshold: 0.2 },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
-
-  return (
-    <div
-      ref={ref}
-      className="relative rounded-xl p-6 overflow-hidden transition-all duration-150 hover:-translate-y-1 hover:brightness-110"
-      style={{
-        background: `linear-gradient(135deg, ${f.bg} 0%, var(--color-card-95) 100%)`,
-        border: `1px solid ${f.border}`,
-        opacity: vis ? 1 : 0,
-        transform: vis ? "translateY(0)" : "translateY(18px)",
-        transition: `opacity 0.4s ease ${i * 0.1 + 0.1}s, transform 0.4s ease ${i * 0.1 + 0.1}s`,
-      }}
-    >
-      <div
-        className="absolute top-0 left-0 right-0 h-[3px] rounded-t-xl"
-        style={{
-          background: f.accent,
-          transformOrigin: "left center",
-          transform: vis ? "scaleX(1)" : "scaleX(0)",
-          transition: `transform 0.45s cubic-bezier(0.16,1,0.3,1) ${i * 0.1 + 0.18}s`,
-          boxShadow: vis ? `0 0 10px ${f.accent}66` : "none",
-        }}
-      />
-
-      <div className="relative">
-        <span className="text-2xl mb-3 block" style={{ color: f.accent }}>
-          {f.icon}
-        </span>
-        <h3 className={`${H3} mb-2`}>{f.title}</h3>
-        <p className={META}>{f.desc}</p>
-      </div>
-    </div>
-  );
-}
+const EASE = "cubic-bezier(0.16,1,0.3,1)";
 
 /* ==================== Features ==================== */
 export function Features() {
   return (
-    <div className="grid grid-cols-3 gap-4">
-      {FEATURES.map((f, i) => (
-        <FeatureCard key={f.title} f={f} i={i} />
-      ))}
-    </div>
+    <section className="flex flex-col gap-4">
+      <SectionHeader kicker="What it does" title="Platform" aside="TrackSense · 2026" />
+      <div className="grid grid-cols-3 gap-3">
+        {FEATURES.map(({ icon: Icon, title, desc }, i) => (
+          <div
+            key={title}
+            className="group relative rounded-[10px] animate-fade-up motion-reduce:animate-none hover:-translate-y-[3px] hover:shadow-[0_14px_32px_rgba(0,0,0,0.5)]"
+            style={{ animationDelay: `${i * 70}ms`, transition: `translate 0.5s ${EASE}, box-shadow 0.5s ${EASE}` }}
+          >
+            <div
+              className="relative overflow-hidden rounded-[10px] bg-carbon-2 p-6"
+              style={{ clipPath: "inset(0 round 10px)" }}
+            >
+              <span
+                className="absolute inset-x-0 top-0 h-[2px] origin-left scale-x-[0.12] bg-red group-hover:scale-x-100"
+                style={{ transition: `scale 0.6s ${EASE}` }}
+              />
+              <Icon size={22} strokeWidth={1.75} className="text-red" />
+              <h3 className="mt-5 font-chakra-petch text-[24px] font-bold uppercase italic leading-none text-paper">
+                {title}
+              </h3>
+              <p className={`${PANEL_COPY} mt-3`}>{desc}</p>
+            </div>
+            <div className="pointer-events-none absolute inset-0 rounded-[10px] border border-line transition-colors duration-300 group-hover:border-line-2" />
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

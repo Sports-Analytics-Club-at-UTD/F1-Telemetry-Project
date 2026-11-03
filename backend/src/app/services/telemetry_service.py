@@ -5,6 +5,8 @@ from typing import Any, Dict, Optional
 import fastf1
 import numpy as np
 import pandas as pd
+from paths import FASTF1_CACHE_DIR, RACE_CACHE_DIR
+from app.services.lap_breakdown import build_lap_breakdown, lap_breakdown_for
 from processor import F1DataProcessor
 
 def to_jsonable(obj: Any) -> Any:
@@ -22,6 +24,25 @@ def to_jsonable(obj: Any) -> Any:
         return None
     return obj
 
+SESSION_KEYS = {
+    "Practice 1": "FP1",
+    "Practice 2": "FP2",
+    "Practice 3": "FP3",
+    "Sprint Qualifying": "SQ",
+    "Sprint Shootout": "SQ",
+    "Sprint": "S",
+    "Qualifying": "Q",
+    "Race": "R",
+}
+
+NO_DATA_MESSAGE = (
+    "No timing data for this session yet. FastF1 publishes it shortly after the session ends, "
+    "and recent seasons need F1_USERNAME / F1_PASSWORD set for the backend."
+)
+
+class SessionDataUnavailable(RuntimeError):
+    pass
+
 class TelemetryService:
     def __init__(self) -> None:
         self.processor: Optional[F1DataProcessor] = None
@@ -31,7 +52,12 @@ class TelemetryService:
     def load_session(self, year: int, round_number: int, session_type: str = "R", refresh: bool = False) -> Dict[str, Any]:
         self.active_session_type = session_type
         if session_type in ("Q", "SQ"):
-            self.qualifying_data = self.load_qualifying(year, round_number, session_type, refresh=refresh)
+            try:
+                self.qualifying_data = self.load_qualifying(year, round_number, session_type, refresh=refresh)
+            except Exception as exc:
+                if "not been loaded" in str(exc):
+                    raise SessionDataUnavailable(NO_DATA_MESSAGE) from exc
+                raise
             self.processor = None
             return {
                 "mode": "qualifying",
@@ -48,7 +74,19 @@ class TelemetryService:
             if os.path.exists(cache_file):
                 os.remove(cache_file)
         
-        self.processor.load_session()
+        try:
+            self.processor.load_session()
+        except Exception as exc:
+            if "not been loaded" in str(exc):
+                self.processor = None
+                raise SessionDataUnavailable(NO_DATA_MESSAGE) from exc
+            raise
+        if not self.processor.frames:
+            cache_file = self.processor.get_cache_filename()
+            if os.path.exists(cache_file):
+                os.remove(cache_file)
+            self.processor = None
+            raise SessionDataUnavailable(NO_DATA_MESSAGE)
         return {
             "mode": "race",
             "session_info": self.processor.get_session_info(),
@@ -56,6 +94,15 @@ class TelemetryService:
             "circuit_info": self.processor.get_circuit_info(),
             "track_boundaries": self.processor.get_track_boundaries(),
         }
+
+    def lap_breakdown(self, code: str) -> Dict[str, Any]:
+        if self.processor is None or not self.processor.frames:
+            raise SessionDataUnavailable("Load a race in the simulation first")
+        cache = getattr(self.processor, "_lap_breakdown", None)
+        if cache is None:
+            cache = build_lap_breakdown(self.processor.frames)
+            self.processor._lap_breakdown = cache
+        return lap_breakdown_for(cache, code)
 
     def get_frame(self, frame_index: int) -> Dict[str, Any]:
         if self.processor is None:
@@ -84,16 +131,52 @@ class TelemetryService:
         
         return items
 
+    def get_weekend(self, year: int, round_number: Optional[int] = None) -> Dict[str, Any]:
+        self.enable_cache()
+        schedule = fastf1.get_event_schedule(year)
+        events = schedule[schedule["RoundNumber"] > 0]
+        if round_number is None:
+            now = pd.Timestamp.now(tz="UTC").tz_localize(None)
+            upcoming = [
+                e for _, e in events.iterrows()
+                if pd.notna(e["Session5DateUtc"]) and e["Session5DateUtc"] + pd.Timedelta(hours=3) >= now
+            ]
+            event = upcoming[0] if upcoming else events.iloc[-1]
+        else:
+            match = events[events["RoundNumber"] == round_number]
+            if match.empty:
+                raise ValueError(f"No round {round_number} in {year}")
+            event = match.iloc[0]
+
+        sessions = []
+        for i in range(1, 6):
+            name = event.get(f"Session{i}")
+            start = event.get(f"Session{i}DateUtc")
+            if not isinstance(name, str) or not name or pd.isna(start):
+                continue
+            sessions.append({"key": SESSION_KEYS.get(name, name), "name": name, "start_utc": f"{start.isoformat()}Z"})
+
+        return {
+            "year": year,
+            "round_number": int(event["RoundNumber"]),
+            "event_name": event["EventName"],
+            "official_name": event["OfficialEventName"],
+            "location": event["Location"],
+            "country": event["Country"],
+            "format": event["EventFormat"],
+            "total_rounds": int(events["RoundNumber"].max()),
+            "sessions": sessions,
+        }
+
     def enable_cache(self) -> None:
-        cache_dir = Path(".fastf1-cache")
-        cache_dir.mkdir(exist_ok=True)
-        fastf1.Cache.enable_cache(str(cache_dir))
+        FASTF1_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        fastf1.Cache.enable_cache(str(FASTF1_CACHE_DIR))
 
     def load_qualifying(self, year: int, round_number: int, session_type: str, refresh: bool = False) -> Dict[str, Any]:
         self.enable_cache()
         event_key = f"{year}_R{round_number}_{session_type}"
-        cache_file = Path("computed_data") / f"{event_key}_quali_web.pkl"
-        cache_file.parent.mkdir(exist_ok=True)
+        cache_file = RACE_CACHE_DIR / f"{event_key}_quali_web.pkl"
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
 
         if cache_file.exists() and not refresh:
             with open(cache_file, "rb") as handle:

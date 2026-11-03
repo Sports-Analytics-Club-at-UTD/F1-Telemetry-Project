@@ -2,10 +2,13 @@
 
 @source "../**/*.{js,ts,jsx,tsx}";
 
+/* ==================== Fonts & Colours ==================== */
 @theme {
   --font-zen-dots: "Zen Dots", sans-serif;
   --font-alumni-sans: "Alumni Sans", sans-serif;
   --font-alumni-sans-inline: "Alumni Sans Inline One", sans-serif;
+  --font-chakra-petch: "Chakra Petch", sans-serif;
+  --font-plex-mono: "IBM Plex Mono", monospace;
 
   /* ==================== Brand ==================== */
   --color-red: #d82b0d;
@@ -25,6 +28,14 @@
   --color-card: #161a1d;
   --color-surface: #1c2124;
   --color-wash: #0f1214;
+
+  /* ==================== Carbon ==================== */
+  --color-carbon: #08080a;
+  --color-carbon-2: #0d0d10;
+  --color-line: #26262e;
+  --color-line-2: #33333d;
+  --color-mute: #9b9ba4;
+  --color-paper: #f5f5f3;
 
   /* ==================== Steel Overlays ==================== */
   --color-steel-05: rgba(124, 152, 158, 0.05);
@@ -83,259 +94,12 @@
   --animate-zoom-in: zoom-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-flash-red: flash-red 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-stripe-slide: stripe-slide 18s linear infinite;
+  --animate-fade-up: fade-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-fade-in: fade-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-track-draw: track-draw 1.6s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 
-@keyframes lap-slide-in {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes card-rise {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes pulse-glow {
-  0%,
-  100% {
-    box-shadow:
-      0 0 4px var(--color-red),
-      0 0 8px var(--color-red-35);
-  }
-  50% {
-    box-shadow:
-      0 0 10px var(--color-red),
-      0 0 24px var(--color-red-35);
-  }
-}
-
-@keyframes shimmer {
-  from {
-    background-position: -200% center;
-  }
-  to {
-    background-position: 200% center;
-  }
-}
-
-@keyframes slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(48px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slide-right {
-  from {
-    opacity: 0;
-    transform: translateX(-64px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes slide-left {
-  from {
-    opacity: 0;
-    transform: translateX(64px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes slide-down {
-  from {
-    opacity: 0;
-    transform: translateY(-24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes zoom-in {
-  from {
-    opacity: 0;
-    transform: scale(0.88);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes flash-red {
-  0% {
-    opacity: 0;
-    filter: brightness(2) saturate(2);
-  }
-  40% {
-    opacity: 1;
-    filter: brightness(1.4);
-  }
-  100% {
-    opacity: 1;
-    filter: brightness(1);
-  }
-}
-
-@keyframes stripe-slide {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: 80px 0;
-  }
-}
-
-@utility delay-75 {
-  animation-delay: 75ms;
-}
-
-@utility delay-100 {
-  animation-delay: 100ms;
-}
-
-@utility delay-150 {
-  animation-delay: 150ms;
-}
-
-@utility delay-200 {
-  animation-delay: 200ms;
-}
-
-@utility delay-300 {
-  animation-delay: 300ms;
-}
-
-@utility delay-400 {
-  animation-delay: 400ms;
-}
-
-@utility delay-500 {
-  animation-delay: 500ms;
-}
-
-@utility delay-600 {
-  animation-delay: 600ms;
-}
-
-@utility delay-700 {
-  animation-delay: 700ms;
-}
-
-@utility delay-800 {
-  animation-delay: 800ms;
-}
-
-@utility tire-texture {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Crect x='2' y='2' width='14' height='7' rx='1.5' fill='white' opacity='0.055'/%3E%3Crect x='26' y='2' width='14' height='7' rx='1.5' fill='white' opacity='0.055'/%3E%3Crect x='2' y='14' width='14' height='7' rx='1.5' fill='white' opacity='0.035'/%3E%3Crect x='26' y='14' width='14' height='7' rx='1.5' fill='white' opacity='0.035'/%3E%3Crect x='2' y='26' width='14' height='7' rx='1.5' fill='white' opacity='0.055'/%3E%3Crect x='26' y='26' width='14' height='7' rx='1.5' fill='white' opacity='0.055'/%3E%3Crect x='2' y='38' width='14' height='7' rx='1.5' fill='white' opacity='0.035'/%3E%3Crect x='26' y='38' width='14' height='7' rx='1.5' fill='white' opacity='0.035'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-}
-
-@utility tire-texture-dark {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Crect x='2' y='2' width='14' height='7' rx='1.5' fill='white' opacity='0.025'/%3E%3Crect x='26' y='2' width='14' height='7' rx='1.5' fill='white' opacity='0.025'/%3E%3Crect x='2' y='14' width='14' height='7' rx='1.5' fill='white' opacity='0.015'/%3E%3Crect x='26' y='14' width='14' height='7' rx='1.5' fill='white' opacity='0.015'/%3E%3Crect x='2' y='26' width='14' height='7' rx='1.5' fill='white' opacity='0.025'/%3E%3Crect x='26' y='26' width='14' height='7' rx='1.5' fill='white' opacity='0.025'/%3E%3Crect x='2' y='38' width='14' height='7' rx='1.5' fill='white' opacity='0.015'/%3E%3Crect x='26' y='38' width='14' height='7' rx='1.5' fill='white' opacity='0.015'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-}
-
-@utility diag-stripes {
-  background-image: repeating-linear-gradient(
-    -52deg,
-    transparent 0px,
-    transparent 8px,
-    var(--color-white-04) 8px,
-    var(--color-white-04) 9px
-  );
-}
-
-@utility diag-stripes-heavy {
-  background-image: repeating-linear-gradient(
-    -52deg,
-    transparent 0px,
-    transparent 6px,
-    var(--color-white-04) 6px,
-    var(--color-white-04) 7px
-  );
-}
-
-@utility diag-stripes-team {
-  background-image: repeating-linear-gradient(
-    -52deg,
-    transparent 0px,
-    transparent 10px,
-    rgba(0, 0, 0, 0.12) 10px,
-    rgba(0, 0, 0, 0.12) 11px
-  );
-}
-
-@utility diag-stripes-animated {
-  background-image: repeating-linear-gradient(
-    -52deg,
-    transparent 0px,
-    transparent 36px,
-    var(--color-red-06) 36px,
-    var(--color-red-06) 40px
-  );
-  background-size: 80px 80px;
-  animation: stripe-slide 18s linear infinite;
-}
-
-@utility carbon-hex {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='32'%3E%3Cpolygon points='14,1 26,8 26,22 14,29 2,22 2,8' fill='none' stroke='rgba(255,255,255,0.017)' stroke-width='0.8'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-}
-
-@utility dot-grid {
-  background-image: radial-gradient(circle, var(--color-steel-20) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-@utility scan-lines {
-  background-image: repeating-linear-gradient(
-    0deg,
-    transparent 0px,
-    transparent 3px,
-    var(--color-steel-05) 3px,
-    var(--color-steel-05) 4px
-  );
-}
-
-@utility steel-shimmer {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    var(--color-steel-12) 50%,
-    transparent 100%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 2.4s linear infinite;
-}
-
-@utility glow-pulse {
-  animation: pulse-glow 2s ease-in-out infinite;
-}
-
+/* ==================== Page Basics ==================== */
 @layer base {
   html,
   body {
@@ -346,7 +110,8 @@
   }
 
   :focus-visible {
-    outline: none;
+    outline: 2px solid var(--color-red);
+    outline-offset: 2px;
   }
 
   ::-webkit-scrollbar {
@@ -364,5 +129,108 @@
 
   ::-webkit-scrollbar-thumb:hover {
     background: var(--color-red-60);
+  }
+}
+
+/* ==================== Reduced Motion ==================== */
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==================== Animations ==================== */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ==================== Textures ==================== */
+@utility film-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+@utility dot-grid {
+  background-image: radial-gradient(circle, var(--color-steel-20) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+@utility carbon-hex {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='32'%3E%3Cpolygon points='14,1 26,8 26,22 14,29 2,22 2,8' fill='none' stroke='rgba(255,255,255,0.017)' stroke-width='0.8'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+@utility tire-texture-dark {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Crect x='2' y='2' width='14' height='7' rx='1.5' fill='white' opacity='0.025'/%3E%3Crect x='26' y='2' width='14' height='7' rx='1.5' fill='white' opacity='0.025'/%3E%3Crect x='2' y='14' width='14' height='7' rx='1.5' fill='white' opacity='0.015'/%3E%3Crect x='26' y='14' width='14' height='7' rx='1.5' fill='white' opacity='0.015'/%3E%3Crect x='2' y='26' width='14' height='7' rx='1.5' fill='white' opacity='0.025'/%3E%3Crect x='26' y='26' width='14' height='7' rx='1.5' fill='white' opacity='0.025'/%3E%3Crect x='2' y='38' width='14' height='7' rx='1.5' fill='white' opacity='0.015'/%3E%3Crect x='26' y='38' width='14' height='7' rx='1.5' fill='white' opacity='0.015'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+/* ==================== Drivers Page ==================== */
+@keyframes bar-rise {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* ==================== Circuits Page ==================== */
+@keyframes track-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ==================== Garage Page ==================== */
+@keyframes flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+@keyframes loading-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
   }
 }

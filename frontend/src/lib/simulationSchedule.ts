@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "./api";
+import { request } from "./api";
 
 export type SimulationRoundInfo = {
   round_number: number;
@@ -15,14 +15,8 @@ export function simulationYearsDescending(): number[] {
 }
 
 export async function fetchSeasonRoundsForYear(year: number): Promise<SimulationRoundInfo[]> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/simulation/sessions/${year}`);
-    if (!response.ok) return [];
-    const payload = (await response.json()) as { rounds?: SimulationRoundInfo[] };
-    return Array.isArray(payload.rounds) ? payload.rounds : [];
-  } catch {
-    return [];
-  }
+  const payload = await request<{ rounds?: SimulationRoundInfo[] }>(`/api/simulation/sessions/${year}`);
+  return Array.isArray(payload.rounds) ? payload.rounds : [];
 }
 
 /* ==================== Format Session Date Label ==================== */

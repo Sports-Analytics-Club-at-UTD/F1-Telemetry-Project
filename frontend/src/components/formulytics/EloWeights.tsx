@@ -1,52 +1,45 @@
 "use client";
 
-import { PANEL, BORDER, H2, SUB_CARD } from "@/components/layout";
+import { MONO_LABEL, PANEL_COPY } from "@/components/layout";
+import { Panel } from "@/components/formulytics/shared/Panel";
 import { ELO_WEIGHTS } from "@/data/formulytics/page";
 
 /* ==================== ELO Weights ==================== */
 export function EloWeights() {
+  const max = Math.max(...ELO_WEIGHTS.map((w) => w.weight));
+
   return (
-    <div className={PANEL}>
-      <div className="flex items-center gap-3 mb-5">
-        <i className="fa-solid fa-chart-simple text-steel text-[14px]" />
-        <h2 className={H2}>ELO Algorithm Weights</h2>
-      </div>
-      <p className="font-alumni-sans text-[13px] text-lav mb-4 leading-relaxed">
-        The ELO system is adapted for F1's multi-car, multi-factor environment. Each race updates a
-        driver's rating using a weighted composite score:
+    <Panel title="ELO algorithm weights" delay={140}>
+      <p className={`${PANEL_COPY} mb-5 text-[14px]`}>
+        The ELO system is adapted for F1&apos;s multi-car, multi-factor environment. Each race updates a driver&apos;s
+        rating using a weighted composite score.
       </p>
-      <div className="flex flex-col gap-3 mb-5">
-        {ELO_WEIGHTS.map((w) => (
-          <div key={w.factor} className={SUB_CARD}>
-            <div className="flex items-start justify-between mb-2">
-              <span className="font-alumni-sans text-[13px] text-white font-semibold">
-                {w.factor}
-              </span>
-              <span className="font-zen-dots text-[14px] text-red shrink-0 ml-2">
+      <div className="flex flex-col gap-px overflow-hidden rounded-[6px] border border-line bg-line">
+        {ELO_WEIGHTS.map((w, i) => (
+          <div key={w.factor} className="bg-carbon px-4 py-3">
+            <div className="mb-2 flex items-baseline justify-between gap-3">
+              <span className="font-chakra-petch text-[15px] font-semibold text-paper">{w.factor}</span>
+              <span className="font-chakra-petch text-[20px] font-bold italic tabular-nums text-paper">
                 {(w.weight * 100).toFixed(0)}%
               </span>
             </div>
-            <div className="bg-steel-08 rounded-full h-1.5 mb-1.5">
+            <div className="h-[3px] w-full bg-line">
               <div
-                className="h-1.5 rounded-full bg-red"
-                style={{ width: `${((w.weight * 100) / 0.35) * 100}%`, maxWidth: "100%" }}
+                className="h-full origin-left bg-red animate-[bar-grow_0.9s_cubic-bezier(0.16,1,0.3,1)_both] motion-reduce:animate-none"
+                style={{ width: `${(w.weight / max) * 100}%`, animationDelay: `${200 + i * 50}ms` }}
               />
             </div>
-            <p className="font-alumni-sans text-[11px] text-slate">{w.desc}</p>
+            <p className="mt-1.5 font-plex-mono text-[10px] uppercase tracking-[0.12em] text-mute">{w.desc}</p>
           </div>
         ))}
       </div>
-
-      <div className="rounded-lg p-4 bg-steel-05 border border-steel-12">
-        <p className="font-zen-dots text-[11px] text-steel mb-1">K-Factor Design</p>
-        <p className="font-alumni-sans text-[12px] text-lav leading-relaxed">
-          K = 32 for drivers with &lt; 50 races · K = 24 for established drivers · K = 16 for
-          multi-champion drivers. Adaptive K prevents rating stagnation while rewarding consistency
-          over time.
+      <div className="mt-5 border-t border-line pt-4">
+        <p className={`${MONO_LABEL} mb-2`}>K-factor design</p>
+        <p className={`${PANEL_COPY} text-[14px]`}>
+          K = 32 for drivers with &lt; 50 races · K = 24 for established drivers · K = 16 for multi-champion drivers.
+          Adaptive K prevents rating stagnation while rewarding consistency over time.
         </p>
       </div>
-
-      <div className={BORDER} />
-    </div>
+    </Panel>
   );
 }

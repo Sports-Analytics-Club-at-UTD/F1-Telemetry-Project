@@ -1,20 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import type { DropdownOption } from "./types";
 
 /* ==================== Dropdown ==================== */
-export function Dropdown<T extends string | number>({
-  value,
-  onChange,
-  options,
-  className,
-}: {
-  value: T;
-  onChange: (v: T) => void;
-  options: DropdownOption<T>[];
-  className?: string;
-}) {
+export function Dropdown<T extends string | number>({ value,onChange,options,className }: { value: T; onChange: (v: T) => void; options: DropdownOption<T>[]; className?: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const selected = options.find((o) => o.value === value);
@@ -36,6 +27,9 @@ export function Dropdown<T extends string | number>({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
         className={className}
         style={{
           display: "flex",
@@ -49,62 +43,65 @@ export function Dropdown<T extends string | number>({
         }}
       >
         <span className="min-w-0 flex-1 whitespace-nowrap text-left">{selected?.label ?? "—"}</span>
-        <span
-          className="shrink-0 text-[10px] leading-none text-slate"
-          style={{
-            transform: open ? "rotate(180deg)" : "none",
-            transition: "transform 0.15s",
-          }}
-        >
-          ▾
-        </span>
+        <ChevronDown
+          size={14}
+          strokeWidth={1.75}
+          className="shrink-0 text-mute"
+          style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform 0.3s" }}
+        />
       </button>
 
       {/* ==================== Dropdown List Always Opens Downward ==================== */}
       {open && (
         <div
+          role="listbox"
+          onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
           style={{
             position: "absolute",
             top: "calc(100% + 4px)", // ← below the button, never above
             left: 0,
             right: 0,
             zIndex: 9999,
-            background: "var(--color-card)",
-            border: "1px solid var(--color-red-35)",
-            borderRadius: 8,
+            background: "var(--color-carbon-2)",
+            border: "1px solid var(--color-line-2)",
             maxHeight: 260,
             overflowY: "auto",
-            boxShadow: "0 8px 24px var(--color-black-50)",
+            boxShadow: "0 14px 32px rgba(0,0,0,0.5)",
           }}
         >
           {options.map((o) => (
-            <div
+            <button
+              type="button"
+              role="option"
+              aria-selected={o.value === value}
               key={String(o.value)}
               onClick={() => {
                 onChange(o.value);
                 setOpen(false);
               }}
               style={{
-                padding: "8px 12px",
+                display: "block",
+                width: "100%",
+                textAlign: "left",
+                padding: "9px 12px",
                 cursor: "pointer",
-                fontSize: 16,
-                fontFamily: "'Alumni Sans', sans-serif",
-                color: o.value === value ? "var(--color-red)" : "#d1d5dc",
-                background: o.value === value ? "var(--color-red-10)" : "transparent",
-                borderLeft:
-                  o.value === value ? "2px solid var(--color-red)" : "2px solid transparent",
+                fontSize: 12,
+                letterSpacing: "0.08em",
+                textTransform: "uppercase",
+                fontFamily: "var(--font-plex-mono)",
+                color: o.value === value ? "var(--color-paper)" : "var(--color-mute)",
+                background: o.value === value ? "var(--color-carbon)" : "transparent",
+                borderLeft: o.value === value ? "2px solid var(--color-red)" : "2px solid transparent",
               }}
               onMouseEnter={(e) => {
-                if (o.value !== value)
-                  (e.currentTarget as HTMLElement).style.background = "var(--color-white-04)";
+                if (o.value !== value) (e.currentTarget as HTMLElement).style.background = "var(--color-carbon)";
               }}
               onMouseLeave={(e) => {
-                if (o.value !== value)
-                  (e.currentTarget as HTMLElement).style.background = "transparent";
+                if (o.value !== value) (e.currentTarget as HTMLElement).style.background = "transparent";
               }}
             >
               {o.label}
-            </div>
+            </button>
           ))}
         </div>
       )}
