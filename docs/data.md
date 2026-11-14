@@ -71,7 +71,7 @@ Columns from f1.csv
 | laps_completed_by_driver | Laps the driver has completed, including this one |
 | pitted_this_lap | 1.0 when the driver made a pit stop on this lap, else 0.0 |
 | stop, pit_time, duration, pit_ms | The pit stop on this lap: stop number, time of day, stop length in seconds and in ms (0 or `\N` when no stop) |
-| constructor_avg_lap_time | Average lap time for the team, as given in the source f1.csv |
+| constructor_avg_lap_time | The team's average lap time over the whole race (matches 98% of rows; the source doesn't say how the rest were computed). It uses this race's laps, so it is not known before the race: don't use it as a model input (use the previous-races pace from the feature pipeline, `constructor_prev3_avg_laptime`). The older backend/data/f1.csv had the team's average on the same lap instead, which on lap 1 includes the driver's own time |
 | gap_to_leader_ms | Gap to the leader at the end of the lap (0 before 2018) |
 | sector1_ms, sector2_ms, sector3_ms | Sector times (0.0 before 2018) |
 | reaction_time_ms | Start reaction time, only on lap 1 from 2018 on (0 otherwise) |
