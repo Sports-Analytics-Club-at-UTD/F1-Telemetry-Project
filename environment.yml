@@ -1,0 +1,12 @@
+name: tracksense
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.14
+  - pip
+  - nodejs=22
+  # Use Conda's pydantic-core build on Windows.
+  - pydantic
+  - pip:
+      - -r backend/requirements.txt

@@ -1,18 +1,21 @@
+import json
+
 import numpy as np
 from typing import Any, Dict, List
+from replay_parquet import ParquetFrames
 
 GRID_STEP_M = 20.0
 MINISECTORS = 25
+LAP_FIELDS = ("lap", "dist", "speed", "throttle", "brake", "gear")
 
 def _driver_series(frames: List[Dict[str, Any]]) -> Dict[str, Dict[str, np.ndarray]]:
-    cols = ("lap", "dist", "speed", "throttle", "brake", "gear")
     raw: Dict[str, Dict[str, list]] = {}
     for f in frames:
         t = float(f.get("t", 0.0))
         for code, d in f["drivers"].items():
-            row = raw.setdefault(code, {"t": [], "pit": [], "done": [], "abbrev": d.get("abbrev", code), **{c: [] for c in cols}})
+            row = raw.setdefault(code, {"t": [], "pit": [], "done": [], "abbrev": d.get("abbrev", code), **{c: [] for c in LAP_FIELDS}})
             row["t"].append(t)
-            for c in cols:
+            for c in LAP_FIELDS:
                 row[c].append(float(d.get(c) or 0.0))
             row["pit"].append(bool(d.get("pitting")))
             row["done"].append(bool(d.get("finished") or d.get("out")))
@@ -20,6 +23,44 @@ def _driver_series(frames: List[Dict[str, Any]]) -> Dict[str, Dict[str, np.ndarr
     for code, row in raw.items():
         out[code] = {k: (np.asarray(v) if k != "abbrev" else v) for k, v in row.items()}
     return out
+
+
+def _parquet_driver_series(frames: ParquetFrames) -> Dict[str, Dict[str, np.ndarray]]:
+    car_path = "drivers.list.element"
+    columns = ["frame_state", f"{car_path}.driver_id", f"{car_path}.field_overrides"]
+    columns += [f"{car_path}.telemetry.{name}" for name in (*LAP_FIELDS, "abbrev", "pitting", "finished", "out")]
+    chunks = {}
+    abbreviations = {}
+
+    for table in frames.iter_row_groups(columns):
+        frame_times = [float(json.loads(state).get("t", 0.0)) for state in table["frame_state"].to_pylist()]
+        cars = table["drivers"].combine_chunks()
+        ids = cars.values.field("driver_id").to_numpy(zero_copy_only=False)
+        telemetry = cars.values.field("telemetry")
+        values = {name: telemetry.field(name).fill_null(0).to_numpy().astype(float) for name in LAP_FIELDS}
+        values["t"] = np.repeat(frame_times, np.diff(cars.offsets.to_numpy()))
+        values["pit"] = telemetry.field("pitting").fill_null(False).to_numpy(zero_copy_only=False)
+        values["done"] = (
+            telemetry.field("finished").fill_null(False).to_numpy(zero_copy_only=False)
+            | telemetry.field("out").fill_null(False).to_numpy(zero_copy_only=False)
+        )
+        for code in dict.fromkeys(ids):
+            mask = ids == code
+            if code not in chunks:
+                first = int(np.argmax(mask))
+                abbreviation = telemetry.field("abbrev")[first].as_py()
+                overrides = cars.values.field("field_overrides")[first].as_py()
+                if overrides and "abbrev" in json.loads(overrides)["absent"]:
+                    abbreviation = code
+                abbreviations[code] = abbreviation
+                chunks[code] = {name: [] for name in values}
+            for name, series in values.items():
+                chunks[code][name].append(series[mask])
+
+    return {
+        code: {"abbrev": abbreviations[code], **{name: np.concatenate(parts) for name, parts in fields.items()}}
+        for code, fields in chunks.items()
+    }
 
 def _laps(s: Dict[str, np.ndarray]) -> List[tuple]:
     lap = s["lap"].astype(int)
@@ -37,8 +78,8 @@ def _laps(s: Dict[str, np.ndarray]) -> List[tuple]:
             out.append((int(lap[i0]), int(i0), int(i1)))
     return out
 
-def build_lap_breakdown(frames: List[Dict[str, Any]]) -> Dict[str, Any]:
-    series = _driver_series(frames)
+def build_lap_breakdown(frames: List[Dict[str, Any]] | ParquetFrames) -> Dict[str, Any]:
+    series = _parquet_driver_series(frames) if isinstance(frames, ParquetFrames) else _driver_series(frames)
 
     lengths = []
     for s in series.values():

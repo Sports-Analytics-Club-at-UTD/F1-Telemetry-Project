@@ -5,9 +5,11 @@ import pickle
 import os
 import pandas as pd
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any, Dict, List, Optional, Tuple
 from frames import FramesMixin
-from paths import FASTF1_CACHE_DIR, RACE_CACHE_DIR
+from paths import FASTF1_CACHE_DIR, RACE_CACHE_DIR, RACE_PARQUET_DIR
+from replay_parquet import ParquetFrames
 from track import TRACK_WIDTH, TrackMixin, build_track_lines
 
 # Main processor
@@ -18,6 +20,7 @@ class F1DataProcessor(TrackMixin, FramesMixin):
         self.session_type = session_type
         self.session = None
         self.frames = []
+        self.cache_format: Optional[str] = None
         self.drivers = []
         self.circuit_info = {}
         self.x_ref = None
@@ -42,68 +45,92 @@ class F1DataProcessor(TrackMixin, FramesMixin):
         FASTF1_CACHE_DIR.mkdir(parents=True, exist_ok=True)
         fastf1.Cache.enable_cache(str(FASTF1_CACHE_DIR))
 
-    def load_session(self):
+    def load_session(self, refresh: bool = False):
         print(f"Loading session: {self.year} Round {self.round_number}")
 
-        cache_file = self.get_cache_filename()
-        if os.path.exists(cache_file):
+        cache_file = Path(self.get_cache_filename())
+        parquet_file = RACE_PARQUET_DIR / cache_file.with_suffix(".parquet").name
+        if not refresh and parquet_file.is_file() and (
+            not cache_file.is_file() or parquet_file.stat().st_mtime_ns >= cache_file.stat().st_mtime_ns
+        ):
+            try:
+                frames = ParquetFrames(parquet_file)
+                frames[0]  # Validate the first row group before installing the replay.
+                self.restore_cache_metadata(frames.metadata)
+            except Exception as exc:
+                print(f"Parquet cache error: {exc}")
+            else:
+                self.frames = frames
+                self.cache_format = "parquet"
+                print(f"Loaded {len(self.frames)} frames from {parquet_file}")
+                return
+
+        if not refresh and cache_file.is_file():
             print("Loading from cache...")
             try:
                 with open(cache_file, 'rb') as f:
-                    data = pickle.load(f)                    
-                    self.frames = data['frames']
-                    self.drivers = data['drivers']
-                    self.circuit_info = data['circuit_info']
-                    tg = data.get('track_geom')
-                    if tg:
-                        self.x_ref = np.asarray(tg['x_ref'], dtype=float)
-                        self.y_ref = np.asarray(tg['y_ref'], dtype=float)
-                        self.x_inner = np.asarray(tg['x_inner'], dtype=float)
-                        self.y_inner = np.asarray(tg['y_inner'], dtype=float)
-                        self.x_outer = np.asarray(tg['x_outer'], dtype=float)
-                        self.y_outer = np.asarray(tg['y_outer'], dtype=float)
-                        self.drs_zones = tg.get('drs_zones', [])
-                        self.sector_splits = tg.get('sector_splits', []) or []
-                        self.track_corridor_width_m = float(tg.get('corridor_width_m', self.track_corridor_width_m))
-                        lines = build_track_lines(self.x_ref, self.y_ref, TRACK_WIDTH)
-                        if lines is not None:
-                            self.x_ref, self.y_ref, self.x_inner, self.y_inner, self.x_outer, self.y_outer = lines
-                            self.track_corridor_width_m = TRACK_WIDTH
-                        self.build_track()
-                        self.repair_frames()
-                    
-                    self.grid_positions = data.get("grid_positions", {}) or {}
-                    self.pit_stops = data.get("pit_stops", {}) or {}
-                    self.pit_out_times = data.get("pit_out_times", {}) or {}
-                    self.timing_stream_arrays = {}
-                    self.race_finishers = {}
-                    self._session_info_cache = data.get("session_info") or {}
-                    self.fastest_lap = data.get("fastest_lap") or (self._session_info_cache.get("fastest_lap") if self._session_info_cache else None)
-                    
-                    if self.fastest_lap is None:
-                        try:
-                            self.session = fastf1.get_session(self.year, self.round_number, self.session_type)
-                            self.session.load(telemetry=False, weather=False, messages=False)
-                            self.compute_fastest_lap()
-                            self._session_info_cache = self.get_session_info()
-                            self.save_cache()
-                        
-                        except Exception as exc:
-                            print(f"Could not backfill fastest lap from cache load: {exc}")
+                    data = pickle.load(f)
+                self.frames = data['frames']
+                if not self.frames:
+                    raise ValueError("Pickle cache contains no replay frames")
+                self.restore_cache_metadata(data)
+                if data.get('track_geom'):
+                    lines = build_track_lines(self.x_ref, self.y_ref, TRACK_WIDTH)
+                    if lines is not None:
+                        self.x_ref, self.y_ref, self.x_inner, self.y_inner, self.x_outer, self.y_outer = lines
+                        self.track_corridor_width_m = TRACK_WIDTH
+                    self.build_track()
+                    self.repair_frames()
+
+                if self.fastest_lap is None:
+                    try:
+                        self.session = fastf1.get_session(self.year, self.round_number, self.session_type)
+                        self.session.load(telemetry=False, weather=False, messages=False)
+                        self.compute_fastest_lap()
+                        self._session_info_cache = self.get_session_info()
+                        self.save_cache()
+                    except Exception as exc:
+                        print(f"Could not backfill fastest lap from cache load: {exc}")
+                self.cache_format = "pickle"
                 print(f"Loaded {len(self.frames)} frames from cache")
-                self.load_circuit_details()
+                if not self.corners:
+                    self.load_circuit_details()
                 return
             
             except Exception as e:
+                self.frames = []
                 print(f"Cache error: {e}, reloading from FastF1...")
 
         self.session = fastf1.get_session(self.year, self.round_number, self.session_type)
         self.session.load()
-
         print("Processing telemetry data...")
         self.process_telemetry()
-        self.save_cache()
+        if self.frames:
+            self.save_cache()
         self.load_circuit_details()
+
+    def restore_cache_metadata(self, data):
+        self.drivers = data["drivers"]
+        self.circuit_info = data["circuit_info"]
+        self.grid_positions = data.get("grid_positions") or {}
+        self.pit_stops = data.get("pit_stops") or {}
+        self.pit_out_times = data.get("pit_out_times") or {}
+        self._session_info_cache = data.get("session_info") or {}
+        self.fastest_lap = data.get("fastest_lap") or self._session_info_cache.get("fastest_lap")
+        self.circuit_rotation = data.get("circuit_rotation")
+        self.corners = data.get("corners") or []
+        track_geom = data.get("track_geom")
+        if track_geom:
+            self.x_ref = np.asarray(track_geom["x_ref"], dtype=float)
+            self.y_ref = np.asarray(track_geom["y_ref"], dtype=float)
+            self.x_inner = np.asarray(track_geom["x_inner"], dtype=float)
+            self.y_inner = np.asarray(track_geom["y_inner"], dtype=float)
+            self.x_outer = np.asarray(track_geom["x_outer"], dtype=float)
+            self.y_outer = np.asarray(track_geom["y_outer"], dtype=float)
+            self.drs_zones = track_geom.get("drs_zones", [])
+            self.sector_splits = track_geom.get("sector_splits") or []
+            self.track_corridor_width_m = float(track_geom.get("corridor_width_m", TRACK_WIDTH))
+            self.pit_lane = track_geom.get("pit_lane")
 
     def compute_fastest_lap(self) -> None:
         self.fastest_lap = None
@@ -428,20 +455,30 @@ class F1DataProcessor(TrackMixin, FramesMixin):
                 'y_outer': np.asarray(self.y_outer, dtype=float).tolist(),
                 'drs_zones': getattr(self, 'drs_zones', []),
                 'sector_splits': getattr(self, 'sector_splits', []) or [],
+                'pit_lane': self.pit_lane,
                 'corridor_width_m': float(getattr(self, 'track_corridor_width_m', 220.0)),
             }
         
-        with open(cache_file, 'wb') as f:
-            pickle.dump({
-                'frames': self.frames,
-                'drivers': self.drivers,
-                'circuit_info': self.circuit_info,
-                'session_info': self.get_session_info(),
-                'track_geom': track_geom,
-                'grid_positions': getattr(self, 'grid_positions', {}) or {},
-                'pit_stops': getattr(self, 'pit_stops', {}) or {},
-                'pit_out_times': getattr(self, 'pit_out_times', {}) or {},
-                'fastest_lap': getattr(self, 'fastest_lap', None),
-            }, f)
+        temporary_path = None
+        try:
+            with NamedTemporaryFile(dir=RACE_CACHE_DIR, delete=False) as f:
+                temporary_path = Path(f.name)
+                pickle.dump({
+                    'frames': self.frames,
+                    'drivers': self.drivers,
+                    'circuit_info': self.circuit_info,
+                    'session_info': self.get_session_info(),
+                    'track_geom': track_geom,
+                    'grid_positions': getattr(self, 'grid_positions', {}) or {},
+                    'pit_stops': getattr(self, 'pit_stops', {}) or {},
+                    'pit_out_times': getattr(self, 'pit_out_times', {}) or {},
+                    'fastest_lap': getattr(self, 'fastest_lap', None),
+                    'circuit_rotation': self.circuit_rotation,
+                    'corners': self.corners,
+                }, f, protocol=pickle.HIGHEST_PROTOCOL)
+            os.replace(temporary_path, cache_file)
+        finally:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
 
         print(f"Saved cache to {cache_file}")

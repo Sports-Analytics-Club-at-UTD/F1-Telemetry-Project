@@ -1,4 +1,7 @@
+from asyncio import Lock
+
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.concurrency import run_in_threadpool
 from app.core.state import replay_service, telemetry_service
 from app.services.telemetry_service import SessionDataUnavailable
 from app.models.schemas import SessionLoadRequest
@@ -8,6 +11,7 @@ from typing import Optional
 # session.py
 
 router = APIRouter(prefix="/api/simulation", tags=["session"])
+session_load_lock = Lock()
 
 def convert_native(obj):
     if isinstance(obj, np.integer):
@@ -30,14 +34,16 @@ def convert_native(obj):
 @router.post("/load-session")
 async def load_session(payload: SessionLoadRequest):
     try:
-        data = telemetry_service.load_session(
-            year=payload.year,
-            round_number=payload.round_number,
-            session_type=payload.session_type,
-            refresh=payload.refresh,
-        )
+        async with session_load_lock:
+            data = await run_in_threadpool(
+                telemetry_service.load_session,
+                year=payload.year,
+                round_number=payload.round_number,
+                session_type=payload.session_type,
+                refresh=payload.refresh,
+            )
 
-        replay_service.set_total_frames(data.get("total_frames", 0))
+            replay_service.set_total_frames(data.get("total_frames", 0))
         return convert_native({"status": "loaded", **data})
 
     except SessionDataUnavailable as exc:

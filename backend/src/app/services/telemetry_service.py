@@ -36,8 +36,8 @@ SESSION_KEYS = {
 }
 
 NO_DATA_MESSAGE = (
-    "No timing data for this session yet. FastF1 publishes it shortly after the session ends, "
-    "and recent seasons need F1_USERNAME / F1_PASSWORD set for the backend."
+    "No replay telemetry is available for this session. For the official FastF1 archive, "
+    "set F1_USERNAME and F1_PASSWORD in backend/.env using an F1 TV account with archive access."
 )
 
 class SessionDataUnavailable(RuntimeError):
@@ -50,15 +50,16 @@ class TelemetryService:
         self.active_session_type = "R"
 
     def load_session(self, year: int, round_number: int, session_type: str = "R", refresh: bool = False) -> Dict[str, Any]:
-        self.active_session_type = session_type
         if session_type in ("Q", "SQ"):
             try:
-                self.qualifying_data = self.load_qualifying(year, round_number, session_type, refresh=refresh)
+                qualifying_data = self.load_qualifying(year, round_number, session_type, refresh=refresh)
             except Exception as exc:
                 if "not been loaded" in str(exc):
                     raise SessionDataUnavailable(NO_DATA_MESSAGE) from exc
                 raise
             self.processor = None
+            self.active_session_type = session_type
+            self.qualifying_data = qualifying_data
             return {
                 "mode": "qualifying",
                 "session_info": self.qualifying_data.get("session_info", {}),
@@ -67,28 +68,21 @@ class TelemetryService:
                 "qualifying": self.qualifying_data,
             }
 
-        self.qualifying_data = None
-        self.processor = F1DataProcessor(year, round_number, session_type)
-        if refresh:
-            cache_file = self.processor.get_cache_filename()
-            if os.path.exists(cache_file):
-                os.remove(cache_file)
-        
+        processor = F1DataProcessor(year, round_number, session_type)
         try:
-            self.processor.load_session()
+            processor.load_session(refresh=refresh)
         except Exception as exc:
             if "not been loaded" in str(exc):
-                self.processor = None
                 raise SessionDataUnavailable(NO_DATA_MESSAGE) from exc
             raise
-        if not self.processor.frames:
-            cache_file = self.processor.get_cache_filename()
-            if os.path.exists(cache_file):
-                os.remove(cache_file)
-            self.processor = None
+        if not processor.frames:
             raise SessionDataUnavailable(NO_DATA_MESSAGE)
+        self.active_session_type = session_type
+        self.qualifying_data = None
+        self.processor = processor
         return {
             "mode": "race",
+            "cache_format": processor.cache_format,
             "session_info": self.processor.get_session_info(),
             "total_frames": len(self.processor.frames),
             "circuit_info": self.processor.get_circuit_info(),

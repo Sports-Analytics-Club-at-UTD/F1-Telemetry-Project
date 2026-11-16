@@ -222,3 +222,5 @@ __marimo__/
 
 # FastF1 cache
 data/.fastf1-cache/
+data/race_cache/
+data/race_parquet/

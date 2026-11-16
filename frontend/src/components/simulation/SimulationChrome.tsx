@@ -15,7 +15,7 @@ export function SimulationChrome({ p }: { p: F1SessionFormRenderProps }) {
       : p.loading
         ? p.isPredictiveSelection
           ? "Future event: building the predicted race from the lap-time model"
-          : "First load downloads from FastF1 (30–120 s); later loads use the cache"
+          : "Preparing replay. The first load downloads and processes telemetry."
         : null;
 
   return (
@@ -91,6 +91,7 @@ export function SimulationChrome({ p }: { p: F1SessionFormRenderProps }) {
       />
       {note && (
         <p
+          role={p.loadError ? "alert" : "status"}
           className={`font-plex-mono text-[11px] uppercase tracking-[0.12em] ${p.loadError || p.scheduleError ? "text-red" : "text-mute"}`}
         >
           {note}

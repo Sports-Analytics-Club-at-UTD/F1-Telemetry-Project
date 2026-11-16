@@ -1,4 +1,6 @@
 import os 
+import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
 from dotenv import find_dotenv, load_dotenv
 from fastapi import FastAPI
@@ -19,7 +21,19 @@ import numpy as np
 # FastF1 reads F1_USERNAME / F1_PASSWORD from the environment; pick them up from the repo .env
 load_dotenv(find_dotenv(usecwd=True))
 
-app = FastAPI(title="F1 Simulation", version="1.0.0")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # HTTP requests cannot answer FastF1's interactive credential prompts.
+    stdin = sys.stdin
+    with open(os.devnull) as no_input:
+        sys.stdin = no_input
+        try:
+            yield
+        finally:
+            sys.stdin = stdin
+
+
+app = FastAPI(title="F1 Simulation", version="1.0.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[

@@ -83,7 +83,6 @@ The simulation forecasting layer supports interactive what if analysis. Users ca
 tracksense/
 ├── backend/
 │   ├── requirements.txt    # Python dependencies
-│   ├── data/kaggle/        # Historical F1 CSVs loaded into PostgreSQL
 │   ├── notebooks/          # Exploration and modeling notebooks
 │   └── src/
 │       ├── main.py         # FastAPI app startup (run from this folder)
@@ -103,49 +102,56 @@ tracksense/
 │       ├── lib/            # API, WebSocket, and data helpers
 │       └── data/           # Static data used by pages
 │
+├── data/kaggle/            # Historical F1 CSVs loaded into PostgreSQL
 ├── docs/                   # Architecture notes and data documentation
+├── environment.yml        # Conda environment for local development
 └── .env-example            # Example backend environment file
 ```
 
 ## **Local Development Setup**
 
-### **Prerequisites**
+### **Create the Conda environment**
 
-- Python 3.12+
-- Node.js 18+ (Node.js 20 LTS recommended)
-- npm 9+
-- PostgreSQL 16+ (see Database Setup below)
+Install [Miniforge](https://github.com/conda-forge/miniforge) or use an existing Conda installation. On Windows, open Miniforge Prompt if `conda` is unavailable in your terminal. Run this once from the repository root to install Python 3.14, the backend dependencies, Node.js 22, and npm.
+
+```bash
+conda env create -f environment.yml
+```
+
+Reuse the `tracksense` environment each time you work on the project. When the environment or backend requirements change, run `conda env update -f environment.yml` from the repository root.
 
 ### **Run Backend**
 
-```bash
-cd backend
-python -m venv .venv
-```
-
-Activate environment:
-
-- **Windows PowerShell:** `.venv\Scripts\Activate.ps1`
-- **macOS or Linux:** `source .venv/bin/activate`
-
-Install dependencies, then start the API from `backend/src`:
+From the repository root, start the API in the first terminal.
 
 ```bash
-pip install -r requirements.txt
-cd src
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+conda activate tracksense
+cd backend/src
+python -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Optional environment variables (in `.env`): `F1_USERNAME` / `F1_PASSWORD` for FastF1, and `OPENF1_TOKEN` (or `OPENF1_USERNAME` / `OPENF1_PASSWORD`) for the live feed.
+To download uncached replay telemetry through FastF1, copy `.env-example` to `backend/.env` and enter the credentials for an F1 TV account with archive access. The example also lists the separate OpenF1 credentials for the live feed.
 
-Docs:
+Replay prefers current Parquet files in `data/race_parquet/`. Use the [race cache converter](scripts/race_parquet/README.md) to compress existing replay caches from `data/race_cache/`.
 
-- `http://localhost:8000/docs`
-- `http://localhost:8000/redoc`
+Open the [interactive API docs](http://localhost:8000/docs) or [ReDoc](http://localhost:8000/redoc).
+
+### **Run Frontend**
+
+In a second terminal, start from the repository root.
+
+```bash
+conda activate tracksense
+cd frontend
+npm ci
+npm run dev -- --hostname 127.0.0.1
+```
+
+Open [TrackSense](http://localhost:3000). Rerun `npm ci` after changes to `package-lock.json`. To use a different API address, copy `frontend/.env.example` to `frontend/.env.local` and set `NEXT_PUBLIC_API_BASE_URL`.
 
 ### **Database Setup**
 
-The historical F1 data in `backend/data/` (seasons, drivers, races, results, lap times, pit stops, and more) is loaded into a local PostgreSQL database. Each developer builds their own copy from the CSVs, so everyone ends up with the same data. Docker is not required.
+Set up PostgreSQL 16 or newer if you want to query the historical F1 CSVs in `data/kaggle/` locally. The frontend and API can start without this database.
 
 **1. Install PostgreSQL**
 
@@ -171,7 +177,7 @@ createuser -s postgres
 psql -d postgres -c "\password postgres"
 ```
 
-On a Mac, use `python3` in place of `python` when creating the virtual environment (`python3 -m venv .venv`). If you prefer an app to Homebrew, [Postgres.app](https://postgresapp.com/) works too. Follow its instructions to add the command line tools to your PATH, then run the two commands above.
+If you prefer an app to Homebrew, [Postgres.app](https://postgresapp.com/) works too. Follow its instructions to add the command line tools to your PATH, then run the two commands above.
 
 **2. Create the database**
 
@@ -203,7 +209,7 @@ DATABASE_URL=postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/tracksen
 
 **4. Create the tables and load the data**
 
-With the backend virtual environment active, from `backend/src`:
+With the `tracksense` Conda environment active, from `backend/src`:
 
 ```bash
 python -m database.load_data
@@ -228,30 +234,8 @@ To browse the tables visually, use **pgAdmin 4**, which is installed with Postgr
 | `connection refused`                                   | PostgreSQL is not running. On Windows, start the `postgresql-x64-18` service in `services.msc`. On macOS, run `brew services start postgresql@18` |
 | `role "postgres" does not exist` (macOS)               | Run `createuser -s postgres` from the macOS steps                                                                                                 |
 | `command not found: createdb` or `psql` (macOS)        | The PATH step was skipped. Run the `export PATH` line from the macOS steps and open a new terminal                                                |
-| `running scripts is disabled` when activating the venv | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once                                                                                    |
 
 The table definitions are in `backend/src/database/schema/models.py`, and a description of the data is in `docs/data.md`.
-
-### **Run Frontend**
-
-```bash
-cd frontend
-npm install
-```
-
-Copy `frontend/.env.example` to `frontend/.env.local`:
-
-```env
-NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
-```
-
-Start frontend:
-
-```bash
-npm run dev
-```
-
-Frontend URL: `http://localhost:3000`
 
 ## **API Reference**
 
@@ -285,7 +269,7 @@ Frontend URL: `http://localhost:3000`
 
 - The backend must run from `backend/src` so its imports resolve.
 - The live endpoints need OpenF1 credentials (see Run Backend).
-- First session load can take longer because source data may need to be fetched and cached.
+- The first replay load downloads and processes the session. Subsequent loads can use the local cache.
 - Some frontend views currently use mock values and can be connected to backend endpoints as APIs expand.
 
 ## **Quality and Roadmap**

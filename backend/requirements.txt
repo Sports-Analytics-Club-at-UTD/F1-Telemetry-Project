@@ -7,11 +7,14 @@ httpx
 paho-mqtt>=2,<3
 fastf1>=3.9
 pandas
+pyarrow==23.0.1
 numpy
 scipy
 scikit-learn<1.8
-category_encoders
-sqlalchemy>=2.0
+# Serialized model encoders predate the ordinal encoder changes in 2.10.
+category_encoders<2.10
+# SQLAlchemy 2.0 falls back to Python when its native extensions cannot load.
+sqlalchemy>=2.0,<2.1
 psycopg[binary]>=3.2
 optuna
 matplotlib

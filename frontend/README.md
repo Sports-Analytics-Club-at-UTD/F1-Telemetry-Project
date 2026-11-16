@@ -4,27 +4,20 @@ The web app for TrackSense, built with [Next.js](https://nextjs.org) 16 (App Rou
 
 ## Run it
 
-You need Node.js 20 or newer and the backend running. From the repo root, start the backend first:
+Create the Conda environment and start the API using the [local development guide](../README.md#local-development-setup). From the repository root in a second terminal:
 
 ```bash
-cd backend/src
-uvicorn main:app --port 8000 --reload
-```
-
-Then, in a second terminal:
-
-```bash
+conda activate tracksense
 cd frontend
-npm install
-cp .env.example .env.local        # Windows PowerShell: Copy-Item .env.example .env.local
-npm run dev
+npm ci
+npm run dev -- --hostname 127.0.0.1
 ```
 
 Open [http://localhost:3000](http://localhost:3000). Pages that load data (simulation, live, standings) show an error or empty state if the backend isn't reachable.
 
 ## Environment variables
 
-Set these in `.env.local`. Both are read in the browser, so they must start with `NEXT_PUBLIC_`.
+To override the defaults, copy `.env.example` to `.env.local`. Both variables are read in the browser, so they must start with `NEXT_PUBLIC_`.
 
 | Variable                   | Default                                      | Purpose                                                   |
 | -------------------------- | -------------------------------------------- | --------------------------------------------------------- |

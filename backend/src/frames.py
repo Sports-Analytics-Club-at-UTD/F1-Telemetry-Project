@@ -438,6 +438,7 @@ class FramesMixin:
         if len(timeline) > 0 and float(timeline[-1]) < max_time - 1e-6:
             timeline = np.append(timeline, float(max_time))
         
+        tree = getattr(self, "_track_ref_tree", None)
         interpolated = {}
         for driver, tel in driver_telemetry.items():
             if len(tel) == 0:
@@ -465,9 +466,11 @@ class FramesMixin:
                 idx = np.clip(idx, 0, len(values) - 1)
                 return values[idx]
 
+            x, y = interp("X"), interp("Y")
             interpolated[driver] = {
-                "x": interp("X"),
-                "y": interp("Y"),
+                "x": x,
+                "y": y,
+                "track_distance": tree.query(np.column_stack((x, y)))[0] if tree is not None else None,
                 "speed": interp("Speed"),
                 "gear": interp("nGear"),
                 "throttle": interp("Throttle"),
@@ -485,7 +488,6 @@ class FramesMixin:
             
             driver_session_end[self.driver_number_key(drv)] = float(tel["session_seconds"].max())
 
-        tree = getattr(self, "_track_ref_tree", None)
         pitting_latched: Dict[str, bool] = {}
         pit_enter_m = 48.0
         pit_exit_m = 30.0
@@ -569,7 +571,7 @@ class FramesMixin:
                 key = self.driver_number_key(driver)
                 prev = pitting_latched.get(key, False)
                 if tree is not None:
-                    dist_ref, _ = tree.query([px, py])
+                    dist_ref = d["track_distance"][frame_idx]
                     if dist_ref >= pit_enter_m:
                         pitting_latched[key] = True
                     elif dist_ref <= pit_exit_m:
