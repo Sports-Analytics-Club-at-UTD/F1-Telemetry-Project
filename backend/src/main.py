@@ -63,7 +63,7 @@ if __name__ == "__main__":
 # LOAD MODELS AT STARTUP
 # ══════════════════════════════════════════════════════
 
-MODEL_DIR = Path(__file__).resolve().parent / "train" / "model" / "tracksense"
+MODEL_DIR = Path(__file__).resolve().parent / "model" / "tracksense"
 
 anirudh_model = xgb.XGBRegressor()
 anirudh_model.load_model(MODEL_DIR / "anirudh_laptime_xgbv2.json")
