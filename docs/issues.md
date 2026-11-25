@@ -112,7 +112,6 @@ Start with [#14](https://github.com/Sports-Analytics-Club-at-UTD/F1-Telemetry-Pr
 | [#16](https://github.com/Sports-Analytics-Club-at-UTD/F1-Telemetry-Project/issues/16) | Measure drift over a full race | Medium |
 | [#17](https://github.com/Sports-Analytics-Club-at-UTD/F1-Telemetry-Project/issues/17) | LSTM model | Medium |
 | [#18](https://github.com/Sports-Analytics-Club-at-UTD/F1-Telemetry-Project/issues/18) | TCN model | Medium |
-| [#295](https://github.com/Sports-Analytics-Club-at-UTD/F1-Telemetry-Project/issues/295) | One data folder | Medium |
 | [#21](https://github.com/Sports-Analytics-Club-at-UTD/F1-Telemetry-Project/issues/21) | Win probability | Medium |
 | [#20](https://github.com/Sports-Analytics-Club-at-UTD/F1-Telemetry-Project/issues/20) | Telemetry features | Low |
 | [#22](https://github.com/Sports-Analytics-Club-at-UTD/F1-Telemetry-Project/issues/22) | Put the winning model live | Low |
