@@ -63,30 +63,26 @@ if __name__ == "__main__":
 # LOAD MODELS AT STARTUP
 # ══════════════════════════════════════════════════════
 
-MODEL_DIR = Path(__file__).resolve().parent / "train" / "model"
+# Universal model (#13): one XGBoost model for every lap, trained in
+# backend/notebooks/updated/train_universal_model.ipynb
+MODEL_DIR = Path(__file__).resolve().parent / "model" / "universal_xgboost"
 
-anirudh_model = xgb.XGBRegressor()
-anirudh_model.load_model(MODEL_DIR / "anirudh_laptime_xgbv2.json")
-anirudh_config = joblib.load(MODEL_DIR / "anirudh_inference_config.pkl")
+universal_model = xgb.XGBRegressor()
+universal_model.load_model(MODEL_DIR / "universal_xgb.json")
+universal_config = joblib.load(MODEL_DIR / "universal_xgb_config.pkl")
 
-david_model = xgb.XGBRegressor()
-david_model.load_model(MODEL_DIR / "david_lap1_model.json")
-david_enc    = joblib.load(MODEL_DIR / "david_enc_l1.pkl")
-david_config = joblib.load(MODEL_DIR / "david_inference_config.pkl")
+FEATURE_COLS = universal_config['feature_cols']
+BASELINE     = universal_config['baseline']      # the model predicts lap time minus this column
+CIRCUITS     = universal_config['circuits']      # circuit_ref     -> circuit ids and round
+DRIVERS      = universal_config['drivers']       # driver_ref      -> driver ids
+CONSTRUCTORS = universal_config['constructors']  # constructor_ref -> team ids and pace
+MEDIANS      = universal_config['medians']       # training medians for anything unknown
 
-# ── Anirudh config ────────────────────────────────────────────────────────────
-A_FEATURE_COLS = anirudh_config['feature_cols']
-A_LAG_MEDIANS  = anirudh_config['lag_medians']
-A_COMPOUND_MAP = anirudh_config['compound_map']
-A_ENCODERS     = anirudh_config['encoders']
-A_WX_MEDIANS   = anirudh_config['weather_medians']
-
-# ── David config ──────────────────────────────────────────────────────────────
-D_LAP1_FEATURES = david_config['LAP1_FEATURES']
-D_ALT_LOOKUP    = david_config['alt_lookup']
-D_RXN_MEDIAN    = david_config['reaction_time_median']
-D_CON_MEDIAN    = david_config['constructor_avg_median']
-D_WX_MEDIANS    = david_config['weather_medians']
+# Same as the training pipeline (legacy_features.clean_tyre_data)
+COMPOUND_MAP = {
+    'UNKNOWN': 0, 'WET': 1, 'INTERMEDIATE': 2, 'HARD': 3,
+    'MEDIUM': 4, 'SOFT': 5, 'SUPERSOFT': 6, 'ULTRASOFT': 7, 'HYPERSOFT': 8,
+}
 
 # ══════════════════════════════════════════════════════
 # 2026 DRIVER GRID
@@ -105,7 +101,7 @@ DRIVERS_2026 = [
     {"driver_ref": "lawson",         "constructor_ref": "rb",           "constructor_id": "rb",           "grid": 10, "quali": 10},
     {"driver_ref": "bearman",        "constructor_ref": "haas",         "constructor_id": "haas",         "grid": 11, "quali": 11},
     {"driver_ref": "colapinto",      "constructor_ref": "alpine",       "constructor_id": "alpine",       "grid": 12, "quali": 12},
-    {"driver_ref": "lindblad",       "constructor_ref": "rb",           "constructor_id": "rb",           "grid": 13, "quali": 13},
+    {"driver_ref": "lindblad",       "constructor_ref": "rb",           "constructor_id": "rb",           "grid": 13, "quali": 13, "data_ref": "arvid_lindblad"},
     {"driver_ref": "sainz",          "constructor_ref": "williams",     "constructor_id": "williams",     "grid": 14, "quali": 14},
     {"driver_ref": "albon",          "constructor_ref": "williams",     "constructor_id": "williams",     "grid": 15, "quali": 15},
     {"driver_ref": "ocon",           "constructor_ref": "haas",         "constructor_id": "haas",         "grid": 16, "quali": 16},
@@ -153,86 +149,53 @@ def fmt_ms(ms: float) -> str:
     s = ms / 1000
     return f"{int(s // 60)}:{s % 60:06.3f}"
 
-def build_anirudh_row(
+def build_row(
     d: dict, circuit_ref: str, compound: str,
     air_temp: float, track_temp: float,
     humidity: float, wind_speed: float,
-    lap: int = 1, tyre_life: int = 1,
-    prev_lap_time: float = None,
-    prev2_lap_time: float = None,
-    prev3_lap_time: float = None,
-    best_lap_so_far: float = None,
+    lap: int,
 ) -> dict:
-    at = air_temp   if air_temp   is not None else A_WX_MEDIANS['air_temp']
-    tt = track_temp if track_temp is not None else A_WX_MEDIANS['track_temp']
+    """One lap's model inputs for one driver. No pit stops, and tyre age = lap number (#79)."""
+    air_temp   = air_temp   if air_temp   is not None else MEDIANS['air_temp']
+    track_temp = track_temp if track_temp is not None else MEDIANS['track_temp']
+    humidity   = humidity   if humidity   is not None else MEDIANS['humidity']
+    wind_speed = wind_speed if wind_speed is not None else MEDIANS['wind_speed']
 
-    # Start from training medians then override with real values
-    lags = dict(A_LAG_MEDIANS)
-    if prev_lap_time is not None:
-        lags['prev_lap_time']    = prev_lap_time
-        lags['rolling3_avg_lap'] = prev_lap_time
-        lags['best_lap_so_far']  = best_lap_so_far if best_lap_so_far else prev_lap_time
-        lags['gap_to_best_lap']  = prev_lap_time - (best_lap_so_far if best_lap_so_far else prev_lap_time)
-        lags['lap_time_delta']   = 0
-    if prev2_lap_time is not None:
-        lags['prev2_lap_time']   = prev2_lap_time
-        lags['rolling3_avg_lap'] = (
-            (prev_lap_time or 0) + prev2_lap_time + (prev3_lap_time or prev2_lap_time)
-        ) / 3
-    if prev3_lap_time is not None:
-        lags['prev3_lap_time']   = prev3_lap_time
+    # Start from training medians, then fill in what is known about the circuit, driver and team
+    row = dict(MEDIANS)
+    row.update(CIRCUITS.get(circuit_ref, {}))
+    row.update(DRIVERS.get(d.get('data_ref', d['driver_ref']), {}))
+    row.update(CONSTRUCTORS.get(d['constructor_ref'], {}))
 
-    row = {
-        'circuit_ref_enc':     A_ENCODERS['circuit_ref'].get(circuit_ref, 0),
-        'driver_ref_enc':      A_ENCODERS['driver_ref'].get(d['driver_ref'], 0),
-        'constructor_id_enc':  A_ENCODERS['constructor_id'].get(d['constructor_id'], 0),
-        'lap':                 lap,
-        'tyre_life':           tyre_life,
-        'tyre_life_squared':   tyre_life ** 2,
-        'compound':            A_COMPOUND_MAP.get(compound.upper(), 0),
-        'grid':                d['grid'],
-        'qualifying_position': d['quali'],
-        'is_lap1':             1 if lap == 1 else 0,
-        'is_pit_lap':          0,
-        'is_outlap':           0,
-        'is_inlap':            0,
-        'air_temp':            at,
-        'track_temp':          tt,
-        'humidity':            humidity   if humidity   is not None else A_WX_MEDIANS['humidity'],
-        'wind_speed':          wind_speed if wind_speed is not None else A_WX_MEDIANS['wind_speed'],
-        'track_air_delta':     tt - at,
-        'has_tyre_data':       1,
-        'has_air_temp':        1,
-        'has_track_temp':      1,
-        'has_humidity':        1,
-        'has_wind_speed':      1,
-        'circuit_id':          A_ENCODERS['circuit_ref'].get(circuit_ref, 0),
-        'round':               1,
-        **lags,
-    }
-    return {col: row.get(col, 0) for col in A_FEATURE_COLS}
+    row['lap']                 = lap
+    row['is_lap1']             = 1 if lap == 1 else 0
+    row['tyre_life']           = lap
+    row['tyre_life_squared']   = lap ** 2
+    row['compound']            = COMPOUND_MAP.get(compound.upper(), 0)
+    row['grid']                = d['grid']
+    row['qualifying_position'] = d['quali']
+    row['is_pit_lap']          = 0
+    row['is_outlap']           = 0
+    row['is_inlap']            = 0
+    row['air_temp']            = air_temp
+    row['track_temp']          = track_temp
+    row['humidity']            = humidity
+    row['wind_speed']          = wind_speed
+    row['track_air_delta']     = track_temp - air_temp
+    row['has_tyre_data']       = 1
+    row['has_air_temp']        = 1
+    row['has_track_temp']      = 1
+    row['has_humidity']        = 1
+    row['has_wind_speed']      = 1
+    return row
 
 
-def build_david_row(
-    d: dict, circuit_ref: str, compound: str,
-    air_temp: float, track_temp: float,
-    humidity: float, wind_speed: float,
-) -> dict:
-    return {
-        'driver_ref':               d['driver_ref'],
-        'constructor_ref':          d['constructor_ref'],
-        'circuit_ref':              circuit_ref,
-        'compound':                 compound.upper(),
-        'air_temp':                 air_temp   if air_temp   is not None else D_WX_MEDIANS['air_temp'],
-        'track_temp':               track_temp if track_temp is not None else D_WX_MEDIANS['track_temp'],
-        'humidity':                 humidity   if humidity   is not None else D_WX_MEDIANS['humidity'],
-        'wind_speed':               wind_speed if wind_speed is not None else D_WX_MEDIANS['wind_speed'],
-        'alt':                      D_ALT_LOOKUP.get(circuit_ref, 0.0),
-        'grid':                     d['grid'],
-        'qualifying_position':      d['quali'],
-        'reaction_time_ms':         D_RXN_MEDIAN,
-        'constructor_avg_lap_time': D_CON_MEDIAN,
-    }
+def predict_lap_times(rows: list) -> list:
+    """Lap times (ms) for a list of rows from build_row(): the model's output plus the baseline."""
+    table = pd.DataFrame(rows)[FEATURE_COLS]
+    difference = universal_model.predict(table)
+    lap_times = difference + table[BASELINE].to_numpy()
+    return [float(lap_ms) for lap_ms in lap_times]
 
 
 # ══════════════════════════════════════════════════════
@@ -292,10 +255,10 @@ async def get_weather(circuit_ref: str):
         # Fallback to training medians if weather fetch fails
         return {
             "circuit_ref": circuit_ref,
-            "air_temp":    A_WX_MEDIANS["air_temp"],
-            "track_temp":  A_WX_MEDIANS["track_temp"],
-            "humidity":    A_WX_MEDIANS["humidity"],
-            "wind_speed":  A_WX_MEDIANS["wind_speed"],
+            "air_temp":    MEDIANS["air_temp"],
+            "track_temp":  MEDIANS["track_temp"],
+            "humidity":    MEDIANS["humidity"],
+            "wind_speed":  MEDIANS["wind_speed"],
             "source":      "fallback",
         }
 
@@ -309,44 +272,8 @@ def predict_lap1(
     humidity:    float = None,
     wind_speed:  float = None,
 ):
-    """
-    Predict lap 1 times for all drivers.
-    David's model is the primary prediction (trained specifically on lap 1).
-    Anirudh's model is shown alongside for comparison.
-    """
-    results = []
-    for d in DRIVERS_2026:
-        # ── David — lap 1 specialist ──
-        d_row  = build_david_row(d, circuit_ref, compound, air_temp, track_temp, humidity, wind_speed)
-        d_df   = pd.DataFrame([d_row])
-        d_df   = d_df[D_LAP1_FEATURES]  # ← enforce exact column order
-        d_enc_ = david_enc.transform(d_df)
-        d_pred = float(david_model.predict(d_enc_)[0])
-
-        # ── Anirudh — general model on lap 1 ──
-        a_row  = build_anirudh_row(d, circuit_ref, compound, air_temp, track_temp, humidity, wind_speed, lap=1)
-        a_df   = pd.DataFrame([a_row])
-        a_pred = float(anirudh_model.predict(a_df)[0])
-
-        avg_pred = (a_pred + d_pred) / 2
-
-        results.append({
-            "driver":      d['driver_ref'],
-            "constructor": d['constructor_ref'],
-            "grid":        d['grid'],
-            "david_ms":    round(d_pred),
-            "david_fmt":   fmt_ms(d_pred),
-            "anirudh_ms":  round(a_pred),
-            "anirudh_fmt": fmt_ms(a_pred),
-            "avg_ms":      round(avg_pred),
-            "avg_fmt":     fmt_ms(avg_pred),
-        })
-
-    results.sort(key=lambda x: x['avg_ms'])
-    for i, r in enumerate(results):
-        r['predicted_rank'] = i + 1
-
-    return results
+    """Predict lap 1 times for all drivers. Same as /api/predict/lap with lap=1."""
+    return predict_single_lap(circuit_ref, 1, compound, air_temp, track_temp, humidity, wind_speed)
 
 
 @app.get("/api/predict/lap")
@@ -359,27 +286,14 @@ def predict_single_lap(
     humidity:    float = None,
     wind_speed:  float = None,
 ):
-    """
-    Predict a specific lap time for all drivers.
-    Lap 1 → uses David's model.
-    Lap 2+ → uses Anirudh's model with tyre_life = lap number.
-    """
-    results = []
+    """Predict one lap's time for all drivers with the universal model."""
+    rows = []
     for d in DRIVERS_2026:
-        if lap == 1:
-            d_row  = build_david_row(d, circuit_ref, compound, air_temp, track_temp, humidity, wind_speed)
-            d_df   = pd.DataFrame([d_row])[D_LAP1_FEATURES]
-            d_enc_ = david_enc.transform(d_df)
-            pred   = float(david_model.predict(d_enc_)[0])
-        else:
-            a_row = build_anirudh_row(
-                d, circuit_ref, compound,
-                air_temp, track_temp, humidity, wind_speed,
-                lap=lap, tyre_life=lap,
-            )
-            a_df = pd.DataFrame([a_row])
-            pred = float(anirudh_model.predict(a_df)[0])
+        rows.append(build_row(d, circuit_ref, compound, air_temp, track_temp, humidity, wind_speed, lap))
+    predictions = predict_lap_times(rows)
 
+    results = []
+    for d, pred in zip(DRIVERS_2026, predictions):
         results.append({
             "driver":        d['driver_ref'],
             "constructor":   d['constructor_ref'],
@@ -407,55 +321,26 @@ def predict_race(
     wind_speed:  float = None,
 ):
     """
-    Predict full race lap-by-lap for all drivers.
-    Lap 1  → David's model.
-    Lap 2+ → Anirudh's model, autoregressive (each lap feeds the next).
+    Predict the full race for all drivers with the universal model.
+    Every lap is predicted at once: the model doesn't use earlier lap times.
     """
     # Use circuit's known lap count if not provided
     laps = total_laps or CIRCUIT_LOCATIONS.get(circuit_ref, {}).get("total_laps", 50)
 
-    all_results = []
+    # One row per driver per lap, all predicted in one call
+    rows = []
     for d in DRIVERS_2026:
-        lap_times      = []
-        prev_lap_time  = None
-        prev2_lap_time = None
-        prev3_lap_time = None
-        best_lap       = None
+        for lap in range(1, laps + 1):
+            rows.append(build_row(d, circuit_ref, compound, air_temp, track_temp, humidity, wind_speed, lap))
+    predictions = predict_lap_times(rows)
 
-        # ── Lap 1: David ──
-        d_row   = build_david_row(d, circuit_ref, compound, air_temp, track_temp, humidity, wind_speed)
-        d_df    = pd.DataFrame([d_row])[D_LAP1_FEATURES]
-        d_enc_  = david_enc.transform(d_df)
-        lap1_ms = float(david_model.predict(d_enc_)[0])
-        lap_times.append({"lap": 1, "predicted_ms": round(lap1_ms), "predicted_fmt": fmt_ms(lap1_ms), "model": "david"})
-
-        prev3_lap_time = None
-        prev2_lap_time = None
-        prev_lap_time  = lap1_ms
-        best_lap       = lap1_ms
-
-        # ── Laps 2-N: Anirudh ──
-        for lap in range(2, laps + 1):
-            a_row = build_anirudh_row(
-                d, circuit_ref, compound,
-                air_temp, track_temp, humidity, wind_speed,
-                lap=lap,
-                tyre_life=lap,
-                prev_lap_time=prev_lap_time,
-                prev2_lap_time=prev2_lap_time,
-                prev3_lap_time=prev3_lap_time,
-                best_lap_so_far=best_lap,
-            )
-            a_df   = pd.DataFrame([a_row])
-            lap_ms = float(anirudh_model.predict(a_df)[0])
-            lap_times.append({"lap": lap, "predicted_ms": round(lap_ms), "predicted_fmt": fmt_ms(lap_ms), "model": "anirudh"})
-
-            # Roll lags forward
-            prev3_lap_time = prev2_lap_time
-            prev2_lap_time = prev_lap_time
-            prev_lap_time  = lap_ms
-            if best_lap is None or lap_ms < best_lap:
-                best_lap = lap_ms
+    all_results = []
+    for driver_number in range(len(DRIVERS_2026)):
+        d = DRIVERS_2026[driver_number]
+        lap_times = []
+        for lap in range(1, laps + 1):
+            lap_ms = predictions[driver_number * laps + lap - 1]
+            lap_times.append({"lap": lap, "predicted_ms": round(lap_ms), "predicted_fmt": fmt_ms(lap_ms), "model": "universal"})
 
         total_ms = sum(lt['predicted_ms'] for lt in lap_times)
         all_results.append({
