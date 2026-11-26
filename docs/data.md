@@ -94,7 +94,7 @@ Columns added from FastF1 (2018 on)
 | lap_air_temp, lap_track_temp, lap_humidity, lap_wind_speed | Weather at the end of this lap (nearest FastF1 weather sample) |
 | lap_rainfall | 1.0 when it was raining at the end of this lap, else 0.0 |
 
-When has_fastf1 is 0 (races before 2018, races FastF1 failed on, or a lap FastF1 doesn't have), every FastF1 column is empty. The build prints the races that failed at the end. FastF1 has no timing data for the 2018 Italian GP (race_id 1002), so it has has_fastf1 = 0 on every lap.
+When has_fastf1 is 0 (races before 2018, races FastF1 failed on, or a lap FastF1 doesn't have), every FastF1 column is empty. The build prints the races that failed at the end. FastF1 has no timing data for the 2018 Italian GP (race_id 1002) or the 2026 Canadian GP (race_id 1173), so they have has_fastf1 = 0 on every lap.
 
 How missing and unusual laps are handled
 
