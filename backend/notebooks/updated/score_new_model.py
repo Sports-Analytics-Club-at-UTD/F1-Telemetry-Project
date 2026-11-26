@@ -39,7 +39,7 @@ from evaluation import (
 from legacy_features import build_features
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA_PATH = os.path.join(HERE, '..', '..', 'data', 'f1.csv')
+DATA_PATH = os.path.join(HERE, '..', '..', '..', 'data', 'laps_v1.csv')
 RESULTS_PATH = os.path.join(HERE, 'model_results.csv')
 
 KINDS = ('lap_by_lap', 'whole_race')
