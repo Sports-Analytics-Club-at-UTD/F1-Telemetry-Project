@@ -47,8 +47,8 @@ FastAPI backend, Next.js 16 frontend, PostgreSQL via SQLAlchemy. Models are XGBo
 
 ## Models
 
-- Training and evaluation code goes in Jupyter notebooks in `backend/notebooks/updated/`, not .py scripts. Notebooks import the shared helpers there (`evaluation.py`, `score_new_model.py`, `legacy_features.py`) instead of copying them
-- Write notebook paths as plain relative strings from the notebook's folder (`'../../../data/f1.csv'`), not `os.path.join`
+- Training and evaluation code goes in Jupyter notebooks in `backend/notebooks/updated/training/`, not .py scripts. Notebooks import the shared helpers one folder up (`evaluation.py`, `score_new_model.py`, `legacy_features.py`) with `sys.path.insert(0, '..')` instead of copying them; `model-eval.ipynb` stays in `updated/`
+- Write notebook paths as plain relative strings from the notebook's folder (`'../../../../data/laps_v1.csv'` from `training/`), not `os.path.join`
 - Score every new model with `evaluate_new_model()` so its rows land in `model_results.csv` next to the baselines
 - Save each model in its own folder under `backend/src/model/` (e.g. `universal_xgboost/`), with a config that lists its feature columns and anything `main.py` needs to build inputs
 
