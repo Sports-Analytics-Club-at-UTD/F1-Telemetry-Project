@@ -1,5 +1,5 @@
 """
-Shared code for the sequence lap-time models in training/ (LSTM, TCN): inputs, batches,
+Shared code for the sequence lap-time models in training/ (LSTM, TCN, TFT): inputs, batches,
 the networks, the loss, training, tuning and prediction.
 
 Every model reads a driver's whole race and predicts every lap at once from inputs known
@@ -435,11 +435,184 @@ class LapTimeTCN(nn.Module):
         return self.output(states.transpose(1, 2)).squeeze(-1)
 
 
+class GatedResidualNetwork(nn.Module):
+    """
+    The TFT's building block: two small layers (with an optional context added in), a gate
+    that can switch the result off, then added back to the input and normalised.
+    """
+
+    def __init__(self, input_size, hidden_size, output_size, dropout, context_size=0):
+        super().__init__()
+        self.skip = None
+        if input_size != output_size:
+            self.skip = nn.Linear(input_size, output_size)
+        self.first = nn.Linear(input_size, hidden_size)
+        self.context = None
+        if context_size > 0:
+            self.context = nn.Linear(context_size, hidden_size, bias=False)
+        self.second = nn.Linear(hidden_size, hidden_size)
+        self.dropout = nn.Dropout(dropout)
+        self.gate = nn.Linear(hidden_size, output_size * 2)
+        self.norm = nn.LayerNorm(output_size)
+
+    def forward(self, inputs, context=None):
+        residual = inputs
+        if self.skip is not None:
+            residual = self.skip(inputs)
+        hidden = self.first(inputs)
+        if self.context is not None:
+            hidden = hidden + self.context(context)
+        hidden = nn.functional.elu(hidden)
+        hidden = self.dropout(self.second(hidden))
+        gated = nn.functional.glu(self.gate(hidden), dim=-1)
+        return self.norm(residual + gated)
+
+
+class GateAddNorm(nn.Module):
+    """A gate on a layer's output, added to an earlier layer's output and normalised."""
+
+    def __init__(self, size, dropout):
+        super().__init__()
+        self.dropout = nn.Dropout(dropout)
+        self.gate = nn.Linear(size, size * 2)
+        self.norm = nn.LayerNorm(size)
+
+    def forward(self, inputs, residual):
+        gated = nn.functional.glu(self.gate(self.dropout(inputs)), dim=-1)
+        return self.norm(residual + gated)
+
+
+class VariableSelection(nn.Module):
+    """
+    Learns a weight for every input (they add up to 1), passes each input through its own
+    small network, and returns their weighted sum plus the weights, which show what the
+    model relies on.
+    """
+
+    def __init__(self, variable_count, hidden_size, dropout, context_size):
+        super().__init__()
+        self.weights_network = GatedResidualNetwork(variable_count * hidden_size, hidden_size, variable_count,
+                                                    dropout, context_size)
+        self.variable_networks = nn.ModuleList()
+        for number in range(variable_count):
+            self.variable_networks.append(GatedResidualNetwork(hidden_size, hidden_size, hidden_size, dropout))
+
+    def forward(self, variables, context):
+        flat = variables.flatten(start_dim=-2)
+        weights = torch.softmax(self.weights_network(flat, context), dim=-1)
+
+        transformed = []
+        for number in range(len(self.variable_networks)):
+            transformed.append(self.variable_networks[number](variables[..., number, :]))
+        transformed = torch.stack(transformed, dim=-2)
+
+        selected = (weights.unsqueeze(-1) * transformed).sum(dim=-2)
+        return selected, weights
+
+
+class LapTimeTFT(nn.Module):
+    """
+    A Temporal Fusion Transformer, written out in plain PyTorch. Every input becomes a
+    hidden_size vector; variable selection weighs the race-level inputs and then the lap
+    inputs; four race contexts steer the lap selection, start the LSTM, and enrich every
+    lap; self-attention lets each lap look at every other lap of the race; gated residual
+    layers join the steps. Every input is known before the race, so the LSTM reads both ways
+    and attention looks at later laps too. Settings: hidden_size, heads, dropout.
+    """
+
+    def __init__(self, setup, settings):
+        super().__init__()
+        hidden_size = settings['hidden_size']
+        dropout = settings['dropout']
+        self.hidden_size = hidden_size
+
+        self.static_numeric_layers = nn.ModuleList()
+        for column in setup['static_numeric_cols']:
+            self.static_numeric_layers.append(nn.Linear(1, hidden_size))
+        self.static_category_layers = nn.ModuleList()
+        for column in setup['static_category_cols']:
+            self.static_category_layers.append(nn.Embedding(len(setup['category_codes'][column]) + 1, hidden_size))
+        self.lap_numeric_layers = nn.ModuleList()
+        for column in setup['lap_numeric_cols']:
+            self.lap_numeric_layers.append(nn.Linear(1, hidden_size))
+        self.lap_category_layers = nn.ModuleList()
+        for column in setup['lap_category_cols']:
+            self.lap_category_layers.append(nn.Embedding(len(setup['category_codes'][column]) + 1, hidden_size))
+
+        static_count = len(setup['static_numeric_cols']) + len(setup['static_category_cols'])
+        lap_count = len(setup['lap_numeric_cols']) + len(setup['lap_category_cols'])
+        self.static_selection = VariableSelection(static_count, hidden_size, dropout, 0)
+        # the four race contexts: lap selection, enrichment, LSTM hidden state, LSTM cell state
+        self.static_contexts = nn.ModuleList()
+        for number in range(4):
+            self.static_contexts.append(GatedResidualNetwork(hidden_size, hidden_size, hidden_size, dropout))
+        self.lap_selection = VariableSelection(lap_count, hidden_size, dropout, hidden_size)
+
+        # half the size each way, so both directions together are hidden_size again
+        self.lstm = nn.LSTM(hidden_size, hidden_size // 2, batch_first=True, bidirectional=True)
+        self.lstm_gate = GateAddNorm(hidden_size, dropout)
+        self.enrichment = GatedResidualNetwork(hidden_size, hidden_size, hidden_size, dropout, hidden_size)
+        self.attention = nn.MultiheadAttention(hidden_size, settings['heads'], dropout=dropout, batch_first=True)
+        self.attention_gate = GateAddNorm(hidden_size, dropout)
+        self.position_network = GatedResidualNetwork(hidden_size, hidden_size, hidden_size, dropout)
+        self.output_gate = GateAddNorm(hidden_size, 0.0)
+        self.output = nn.Linear(hidden_size, 1)
+
+        self.last_static_weights = None
+        self.last_lap_weights = None
+
+    def forward(self, batch):
+        static_variables = []
+        for number in range(len(self.static_numeric_layers)):
+            static_variables.append(self.static_numeric_layers[number](batch['static_numeric'][:, number:number + 1]))
+        for number in range(len(self.static_category_layers)):
+            static_variables.append(self.static_category_layers[number](batch['static_categories'][:, number]))
+        static, static_weights = self.static_selection(torch.stack(static_variables, dim=1), None)
+
+        selection_context = self.static_contexts[0](static)
+        enrichment_context = self.static_contexts[1](static)
+        start_hidden = self.static_contexts[2](static)
+        start_cell = self.static_contexts[3](static)
+
+        lap_variables = []
+        for number in range(len(self.lap_numeric_layers)):
+            lap_variables.append(self.lap_numeric_layers[number](batch['lap_numeric'][:, :, number:number + 1]))
+        for number in range(len(self.lap_category_layers)):
+            lap_variables.append(self.lap_category_layers[number](batch['lap_categories'][:, :, number]))
+        laps, lap_weights = self.lap_selection(torch.stack(lap_variables, dim=2), selection_context.unsqueeze(1))
+
+        # each direction starts from its half of the race context
+        half = self.hidden_size // 2
+        start_hidden = torch.stack([start_hidden[:, :half], start_hidden[:, half:]], dim=0).contiguous()
+        start_cell = torch.stack([start_cell[:, :half], start_cell[:, half:]], dim=0).contiguous()
+
+        longest = laps.shape[1]
+        # packing means reading backwards never starts in the padding
+        packed = nn.utils.rnn.pack_padded_sequence(laps, batch['lengths'], batch_first=True, enforce_sorted=False)
+        states, _ = self.lstm(packed, (start_hidden, start_cell))
+        states, _ = nn.utils.rnn.pad_packed_sequence(states, batch_first=True, total_length=longest)
+        states = self.lstm_gate(states, laps)
+
+        enriched = self.enrichment(states, enrichment_context.unsqueeze(1))
+        padding = torch.arange(longest).unsqueeze(0) >= batch['lengths'].unsqueeze(1)
+        attended, _ = self.attention(enriched, enriched, enriched, key_padding_mask=padding, need_weights=False)
+        attended = self.attention_gate(attended, enriched)
+
+        outputs = self.position_network(attended)
+        outputs = self.output_gate(outputs, states)
+
+        self.last_static_weights = static_weights.detach()
+        self.last_lap_weights = lap_weights.detach()
+        return self.output(outputs).squeeze(-1)
+
+
 def build_network(setup, settings):
     if settings['network'] == 'lstm':
         return LapTimeLSTMv2(setup, settings)
     if settings['network'] == 'tcn':
         return LapTimeTCN(setup, settings)
+    if settings['network'] == 'tft':
+        return LapTimeTFT(setup, settings)
     raise ValueError("Unknown network: " + str(settings['network']))
 
 
@@ -551,6 +724,9 @@ def suggest_settings(trial, network):
         settings['channels'] = trial.suggest_categorical('channels', [32, 64, 128])
         settings['blocks'] = trial.suggest_int('blocks', 3, 6)
         settings['kernel_size'] = trial.suggest_categorical('kernel_size', [3, 5])
+    if network == 'tft':
+        settings['hidden_size'] = trial.suggest_categorical('hidden_size', [32, 64, 128])
+        settings['heads'] = trial.suggest_categorical('heads', [1, 2, 4])
     settings['dropout'] = trial.suggest_float('dropout', 0.0, 0.3)
     settings['learning_rate'] = trial.suggest_float('learning_rate', 0.0003, 0.003, log=True)
     settings['race_loss_weight'] = trial.suggest_float('race_loss_weight', 0.0, 2.0)
@@ -601,10 +777,10 @@ def best_settings(study, network):
 
 # ---------------------------------------------------------------- final models
 
-def train_ensemble(setup, settings, seeds, max_epochs):
+def train_ensemble(setup, settings, seeds, max_epochs, variants=VARIANTS):
     """For each variant, one model per seed. Returns {variant: [models]}."""
     ensembles = {}
-    for variant in VARIANTS:
+    for variant in variants:
         models = []
         for seed in seeds:
             model, race_mae = train_model(setup, settings, variant, seed, max_epochs, True)
@@ -612,6 +788,41 @@ def train_ensemble(setup, settings, seeds, max_epochs):
         ensembles[variant] = models
         print(variant, "ensemble 2024 race time MAE:", round(validation_race_mae(setup, models, variant), 1), "s")
     return ensembles
+
+
+def variable_weights(setup, models, prepared):
+    """
+    TFT only: the average weight variable selection gives each input, over every race
+    (race-level inputs) or every real lap (lap-level inputs), for all the models in the list.
+    """
+    static_names = setup['static_numeric_cols'] + setup['static_category_cols']
+    lap_names = setup['lap_numeric_cols'] + setup['lap_category_cols']
+    static_total = np.zeros(len(static_names))
+    lap_total = np.zeros(len(lap_names))
+    race_count = 0
+    lap_count = 0
+
+    for model in models:
+        model.eval()
+        with torch.no_grad():
+            for start in range(0, len(prepared['sequences']), BATCH_SIZE):
+                numbers = range(start, min(start + BATCH_SIZE, len(prepared['sequences'])))
+                batch = make_batch(setup, prepared, numbers, False)
+                model(batch)
+                static_total = static_total + model.last_static_weights.sum(dim=0).numpy()
+                race_count = race_count + len(batch['sequences'])
+                for number in range(len(batch['sequences'])):
+                    length = len(batch['sequences'][number])
+                    lap_total = lap_total + model.last_lap_weights[number, :length].sum(dim=0).numpy()
+                    lap_count = lap_count + length
+
+    rows = []
+    for number in range(len(static_names)):
+        rows.append({'input': static_names[number], 'level': 'race', 'weight': static_total[number] / race_count})
+    for number in range(len(lap_names)):
+        rows.append({'input': lap_names[number], 'level': 'lap', 'weight': lap_total[number] / lap_count})
+    table = pd.DataFrame(rows)
+    return table.sort_values(['level', 'weight'], ascending=[False, False]).reset_index(drop=True)
 
 
 def lap_time_function(setup, models, variant):

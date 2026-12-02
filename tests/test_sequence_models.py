@@ -120,6 +120,27 @@ class PaddingTest(unittest.TestCase):
         settings = {'network': 'lstm', 'hidden_size': 8, 'layers': 2, 'dropout': 0.0}
         self.check_padding_changes_nothing(settings)
 
+    def test_tft_ignores_padding(self):
+        settings = {'network': 'tft', 'hidden_size': 8, 'heads': 2, 'dropout': 0.0}
+        self.check_padding_changes_nothing(settings)
+
+
+class VariableSelectionTest(unittest.TestCase):
+
+    def test_tft_input_weights_add_up_to_one(self):
+        torch.manual_seed(0)
+        settings = {'network': 'tft', 'hidden_size': 8, 'heads': 2, 'dropout': 0.0}
+        network = sequence_models.build_network(tiny_setup(), settings)
+        network.eval()
+        with torch.no_grad():
+            network(batch_of([race(5, seed=1), race(7, seed=2)]))
+
+        # 2 race-level inputs (grid, driver) and 2 lap-level inputs (lap, compound)
+        self.assertEqual(network.last_static_weights.shape, (2, 2))
+        self.assertEqual(network.last_lap_weights.shape, (2, 7, 2))
+        self.assertTrue(torch.allclose(network.last_static_weights.sum(dim=-1), torch.ones(2), atol=1e-6))
+        self.assertTrue(torch.allclose(network.last_lap_weights.sum(dim=-1), torch.ones(2, 7), atol=1e-6))
+
 
 if __name__ == '__main__':
     unittest.main()
