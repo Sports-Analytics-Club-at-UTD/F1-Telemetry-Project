@@ -111,7 +111,7 @@ tracksense/
 
 ### **Prerequisites**
 
-- Python 3.12+
+- Python 3.12 (pinned in `.python-version`; other versions can break the pinned packages)
 - Node.js 18+ (Node.js 20 LTS recommended)
 - npm 9+
 - PostgreSQL 16+ (see Database Setup below)
@@ -120,8 +120,10 @@ tracksense/
 
 ```bash
 cd backend
-python -m venv .venv
+python3.12 -m venv .venv
 ```
+
+On Windows, use `py -3.12 -m venv .venv`. See [`backend/README.md`](backend/README.md) for the short version of these steps.
 
 Activate environment:
 
@@ -229,6 +231,7 @@ To browse the tables visually, use **pgAdmin 4**, which is installed with Postgr
 | `role "postgres" does not exist` (macOS)               | Run `createuser -s postgres` from the macOS steps                                                                                                 |
 | `command not found: createdb` or `psql` (macOS)        | The PATH step was skipped. Run the `export PATH` line from the macOS steps and open a new terminal                                                |
 | `running scripts is disabled` when activating the venv | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once                                                                                    |
+| `numpy.core.multiarray failed to import` or other import errors | The venv uses a different Python than 3.12. Delete `backend/.venv` and recreate it with Python 3.12                                     |
 
 The table definitions are in `backend/src/database/schema/models.py`, and a description of the data is in `docs/data.md`.
 
