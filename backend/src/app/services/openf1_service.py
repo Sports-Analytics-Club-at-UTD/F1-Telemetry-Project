@@ -1,3 +1,4 @@
+import logging
 import json
 import os
 import threading
@@ -8,6 +9,8 @@ import httpx
 import numpy as np
 from app.services.openf1_stream import OpenF1Stream
 from paths import FASTF1_CACHE_DIR, RACE_CACHE_DIR
+
+logger = logging.getLogger(__name__)
 
 BASE_URL = "https://api.openf1.org"
 MIN_GAP_S = 0.35
@@ -197,7 +200,7 @@ class LiveFeed:
         try:
             pull(path)
         except (OpenF1Unavailable, httpx.HTTPError) as exc:
-            print(f"OpenF1 live feed {path}: {exc}")
+            logger.warning(f"OpenF1 live feed {path}: {exc}")
 
     def series(self, path: str, since: datetime, until: datetime) -> List[Dict[str, Any]]:
         self.used = time.time()
@@ -246,7 +249,7 @@ class OpenF1Service:
         try:
             header = self.auth_header()
         except OpenF1Unavailable as exc:
-            print(f"OpenF1 stream: {exc}")
+            logger.warning(f"OpenF1 stream: {exc}")
             return None
 
         return header.get("Authorization", "").removeprefix("Bearer ") or None
@@ -262,7 +265,8 @@ class OpenF1Service:
         if not self.token or time.time() > self.token_expiry - 60:
             resp = self.client.post("/token", data={"username": username, "password": password})
             if resp.status_code != 200:
-                raise OpenF1Unavailable(f"OpenF1 sign-in failed ({resp.status_code}): {resp.text[:200]}")
+                logger.error("OpenF1 sign-in failed (%s): %s", resp.status_code, resp.text[:200])
+                raise OpenF1Unavailable("OpenF1 sign-in failed")
 
             body = resp.json()
             self.token = body["access_token"]
@@ -292,7 +296,8 @@ class OpenF1Service:
             except ValueError:
                 pass
 
-            raise OpenF1Unavailable(f"OpenF1 {path}: {detail}")
+            logger.warning("OpenF1 %s?%s failed (%s): %s", path, query, resp.status_code, detail)
+            raise OpenF1Unavailable(f"OpenF1 {path} request failed")
 
         data = resp.json()
         if ttl:
@@ -539,7 +544,7 @@ class OpenF1Service:
             info = mvapi.get_circuit_info(year=session["year"], circuit_key=session["circuit_key"])
 
         except Exception as exc:
-            print(f"Circuit details unavailable: {exc}")
+            logger.warning(f"Circuit details unavailable: {exc}")
             return {}
 
         if info is None:

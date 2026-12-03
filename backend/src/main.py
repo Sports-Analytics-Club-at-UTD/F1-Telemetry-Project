@@ -1,3 +1,4 @@
+import logging
 import os 
 from pathlib import Path
 from dotenv import find_dotenv, load_dotenv
@@ -18,6 +19,14 @@ import numpy as np
 
 # FastF1 reads F1_USERNAME / F1_PASSWORD from the environment; pick them up from the repo .env
 load_dotenv(find_dotenv(usecwd=True))
+
+# Our modules log through `logging`; send it to stderr so it shows up in deployed logs.
+# LOG_LEVEL=DEBUG adds per-driver and per-lap progress while a session is built.
+logging.basicConfig(
+    level=os.environ.get("LOG_LEVEL", "INFO").upper(),
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+logger = logging.getLogger("main")
 
 app = FastAPI(title="F1 Simulation", version="1.0.0")
 app.add_middleware(
@@ -251,8 +260,9 @@ async def get_weather(circuit_ref: str):
             "wind_speed":  wind_speed,
             "source":      "open-meteo.com",
         }
-    except Exception as e:
+    except Exception:
         # Fallback to training medians if weather fetch fails
+        logger.warning("Weather fetch failed for %s, using training medians", circuit_ref, exc_info=True)
         return {
             "circuit_ref": circuit_ref,
             "air_temp":    MEDIANS["air_temp"],

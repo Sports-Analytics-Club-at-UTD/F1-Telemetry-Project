@@ -1,9 +1,12 @@
+import logging
 import threading
 import time
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 import httpx
+
+logger = logging.getLogger(__name__)
 
 BASE_URL = "https://api.jolpi.ca/ergast/f1"
 MIN_GAP_S = 0.3
@@ -161,6 +164,6 @@ class StandingsService:
             self.career = career
             self.career_at = time.time()
         except Exception as exc:
-            print(f"Career stats refresh failed: {exc}")
+            logger.warning(f"Career stats refresh failed: {exc}")
         finally:
             self.career_running = False
