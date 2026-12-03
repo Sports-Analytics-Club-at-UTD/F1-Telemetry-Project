@@ -11,6 +11,7 @@ from app.api.qualifying import router as qualifying_router
 from app.api.replay import router as replay_router
 from app.api.session import router as session_router
 from app.api.ws import router as ws_router
+from app.core.cors import parse_cors_origins
 import xgboost as xgb
 import joblib
 import pandas as pd
@@ -20,15 +21,13 @@ import numpy as np
 load_dotenv(find_dotenv(usecwd=True))
 
 app = FastAPI(title="F1 Simulation", version="1.0.0")
+# Origins the browser may call us from: CORS_ORIGINS in .env, local dev servers by default
+CORS_ORIGINS = parse_cors_origins(os.environ.get("CORS_ORIGINS"))
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
-    allow_credentials=True,
+    allow_origins=CORS_ORIGINS,
+    # Browsers refuse credentials with a wildcard origin
+    allow_credentials="*" not in CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
