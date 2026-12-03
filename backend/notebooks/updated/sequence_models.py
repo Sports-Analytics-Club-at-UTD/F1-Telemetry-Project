@@ -148,7 +148,9 @@ def train_xgboost(rows, val_rows, pre_race_cols, target):
 
 
 def xgb_lap_times(setup, model, rows):
-    return model.predict(rows[setup['pre_race_cols']]) + rows[BASELINE].to_numpy()
+    # the saved live XGBoost may be fed fewer columns than setup has (e.g. without telemetry, #20)
+    columns = model.get_booster().feature_names
+    return model.predict(rows[columns]) + rows[BASELINE].to_numpy()
 
 
 def scoring_base_ms(setup, variant, rows):
