@@ -1,19 +1,32 @@
+# Python 3.12 (see /.python-version). Versions are pinned so everyone gets the same build;
+# bump a pin on purpose, test, and commit the change.
+
+# API
 fastapi==0.127.0
 uvicorn[standard]==0.41.0
 python-dotenv==1.0.1
-xgboost
-torch
-joblib
-httpx
-paho-mqtt>=2,<3
-fastf1>=3.9
-pandas
-numpy
-scipy
-scikit-learn<1.8
-category_encoders
-sqlalchemy>=2.0
-psycopg[binary]>=3.2
-optuna
-matplotlib
-ipykernel
+httpx==0.28.1
+paho-mqtt==2.2.0
+
+# Data and models
+fastf1==3.9.2
+numpy==2.5.3
+pandas==2.3.3
+scipy==1.18.1
+scikit-learn==1.7.2
+xgboost==3.4.1
+joblib==1.6.0
+# Saved model encoders (david_enc_l1.pkl) predate category_encoders 2.10
+category_encoders==2.9.0
+
+# Database
+# SQLAlchemy 2.1 falls back to pure Python when its native extensions can't load
+sqlalchemy==2.0.58
+psycopg[binary]==3.3.6
+alembic==1.20.0
+
+# Notebooks and model training
+torch==2.15.0
+optuna==5.0.0
+matplotlib==3.11.2
+ipykernel==7.4.0
