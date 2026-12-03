@@ -1,3 +1,4 @@
+import logging
 from fastapi import APIRouter, HTTPException, Query
 from app.core.state import replay_service, telemetry_service
 from app.services.telemetry_service import SessionDataUnavailable
@@ -7,7 +8,14 @@ from typing import Optional
 
 # session.py
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/api/simulation", tags=["session"])
+
+def server_error(message: str, exc: Exception) -> HTTPException:
+    """Log the details and give the client only a generic message."""
+    logger.error("%s", message, exc_info=exc)
+    return HTTPException(status_code=500, detail=message)
 
 def convert_native(obj):
     if isinstance(obj, np.integer):
@@ -41,9 +49,10 @@ async def load_session(payload: SessionLoadRequest):
         return convert_native({"status": "loaded", **data})
 
     except SessionDataUnavailable as exc:
+        # Our own message, written for the user
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise server_error("Could not load the session", exc) from exc
 
 @router.get("/ref-lap-profile")
 async def ref_lap_profile(
@@ -62,7 +71,7 @@ async def ref_lap_profile(
         )
         return convert_native({"status": "ok", **data})
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise server_error("Could not build the reference lap", exc) from exc
 
 
 @router.get("/weekend")
@@ -73,9 +82,10 @@ async def weekend(
     try:
         return telemetry_service.get_weekend(year, round_number)
     except ValueError as exc:
+        # "No round N in YEAR", from get_weekend
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise server_error("Could not load the race weekend", exc) from exc
 
 
 @router.get("/sessions/{year}")
@@ -85,5 +95,5 @@ async def list_sessions(year: int):
         return {"year": year, "rounds": rounds}
     
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise server_error("Could not load the season schedule", exc) from exc
 

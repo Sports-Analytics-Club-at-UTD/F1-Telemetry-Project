@@ -1,6 +1,9 @@
 import asyncio
+import logging
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from app.core.state import replay_service, stream_manager, telemetry_service
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["websocket"])
 
@@ -26,4 +29,5 @@ async def replay_ws(websocket: WebSocket):
         await stream_manager.disconnect(websocket)
 
     except Exception:
+        logger.exception("Replay WebSocket closed by an error")
         await stream_manager.disconnect(websocket)

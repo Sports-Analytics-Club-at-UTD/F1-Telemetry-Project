@@ -1,3 +1,4 @@
+import logging
 import json
 import os
 import ssl
@@ -5,6 +6,8 @@ import threading
 import time
 from typing import Any, Callable, Dict, Optional
 import paho.mqtt.client as mqtt
+
+logger = logging.getLogger(__name__)
 
 HOST = "mqtt.openf1.org"
 PORT = 8883
@@ -62,7 +65,7 @@ class OpenF1Stream:
                 client.connect_async(HOST, PORT, keepalive=60)
                 client.loop_start()
             except OSError as exc:
-                print(f"OpenF1 stream: could not connect ({exc})")
+                logger.warning(f"OpenF1 stream: could not connect ({exc})")
                 return False
 
             self.client = client
@@ -81,7 +84,7 @@ class OpenF1Stream:
 
     def handle_connect(self, client: mqtt.Client, userdata: Any, flags: Any, reason: Any, properties: Any = None) -> None:
         if getattr(reason, "is_failure", False):
-            print(f"OpenF1 stream refused: {reason}")
+            logger.warning(f"OpenF1 stream refused: {reason}")
             return
 
         client.subscribe([(f"v1/{t}", 0) for t in TOPICS])

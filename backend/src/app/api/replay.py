@@ -1,6 +1,10 @@
+import logging
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from app.core.state import replay_service, stream_manager, telemetry_service
+from app.services.telemetry_service import SessionDataUnavailable
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/simulation", tags=["replay"])
 
@@ -50,5 +54,8 @@ async def set_speed(speed: float):
 async def lap_analysis(code: str = Query(..., description="Driver key as used in the replay frames")):
     try:
         return await run_in_threadpool(telemetry_service.lap_breakdown, code)
-    except Exception as exc:
+    except SessionDataUnavailable as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Lap analysis failed for %s", code)
+        raise HTTPException(status_code=500, detail="Could not build the lap analysis") from exc

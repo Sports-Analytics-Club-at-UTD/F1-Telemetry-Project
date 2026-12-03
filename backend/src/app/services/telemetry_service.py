@@ -1,3 +1,4 @@
+import logging
 import os
 import pickle
 from pathlib import Path
@@ -9,6 +10,8 @@ from paths import FASTF1_CACHE_DIR, RACE_CACHE_DIR
 from app.services.lap_breakdown import build_lap_breakdown, lap_breakdown_for
 from processor import F1DataProcessor
 from track import TRACK_WIDTH, detect_drs_zones, lap_track_geometry
+
+logger = logging.getLogger(__name__)
 
 def to_jsonable(obj: Any) -> Any:
     if obj is None:
@@ -257,7 +260,7 @@ class TelemetryService:
         try:
             geometry = lap_track_geometry(session.laps.pick_fastest())
         except Exception as exc:
-            print(f"Qualifying track outline unavailable: {exc}")
+            logger.warning(f"Qualifying track outline unavailable: {exc}")
             geometry = None
         if geometry is not None:
             x_ref, y_ref, x_inner, y_inner, x_outer, y_outer, sector_splits = geometry
@@ -297,7 +300,7 @@ class TelemetryService:
                     for _, row in info.corners.iterrows()
                 ]
         except Exception as exc:
-            print(f"Qualifying circuit info unavailable: {exc}")
+            logger.warning(f"Qualifying circuit info unavailable: {exc}")
 
         return boundaries
 
@@ -312,12 +315,13 @@ class TelemetryService:
         try:
             session = fastf1.get_session(year, round_number, session_type)
             session.load()
-        except Exception as exc:
+        except Exception:
+            logger.exception("Reference lap: could not load %s round %s %s", year, round_number, session_type)
             return {
                 "samples": [],
                 "reference_lap_seconds": None,
                 "driver_abbrev": None,
-                "detail": str(exc),
+                "detail": "session_unavailable",
             }
 
         laps = getattr(session, "laps", None)
@@ -334,12 +338,13 @@ class TelemetryService:
 
         try:
             tel = fastest.get_telemetry()
-        except Exception as exc:
+        except Exception:
+            logger.exception("Reference lap: no telemetry for %s round %s %s", year, round_number, session_type)
             return {
                 "samples": [],
                 "reference_lap_seconds": None,
                 "driver_abbrev": None,
-                "detail": str(exc),
+                "detail": "telemetry_unavailable",
             }
 
         if tel is None or len(tel) < 4:

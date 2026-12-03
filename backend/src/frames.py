@@ -1,3 +1,4 @@
+import logging
 import bisect
 import math
 import numpy as np
@@ -5,6 +6,8 @@ import pandas as pd
 from typing import Any, Dict, List, Optional, Tuple
 from app.lib.tyres import tyre_index_for_frame
 from fastf1 import _api as f1_api
+
+logger = logging.getLogger(__name__)
 
 # Lap duration from wall clock (lap_number step) is wrong if telemetry starts mid-lap or on
 # the first increment after join — a few seconds can "beat" every real lap. Only track FL
@@ -65,7 +68,7 @@ class FramesMixin:
                 out[key] = gpv
         
         except Exception as exc:
-            print(f"Grid positions unavailable: {exc}")
+            logger.warning(f"Grid positions unavailable: {exc}")
         
         return out
 
@@ -112,7 +115,7 @@ class FramesMixin:
                 out[key] = self.is_race_finisher(st)
         
         except Exception as exc:
-            print(f"Race finisher flags unavailable: {exc}")
+            logger.warning(f"Race finisher flags unavailable: {exc}")
         
         return out
 
@@ -133,7 +136,7 @@ class FramesMixin:
                 out[key] = max(pit_in, pit_out)
         
         except Exception as exc:
-            print(f"Pit stop counts unavailable: {exc}")
+            logger.warning(f"Pit stop counts unavailable: {exc}")
         
         return out
 
@@ -170,7 +173,7 @@ class FramesMixin:
                 out[key] = times
         
         except Exception as exc:
-            print(f"Pit out times unavailable: {exc}")
+            logger.warning(f"Pit out times unavailable: {exc}")
         
         return out
 
@@ -182,11 +185,11 @@ class FramesMixin:
         try:
             _, stream = f1_api.timing_data(self.session.api_path)
         except Exception as exc:
-            print(f"F1 timing position stream unavailable: {exc}")
+            logger.warning(f"F1 timing position stream unavailable: {exc}")
             return out
         
         if stream is None or len(stream) == 0:
-            print("Empty timing stream leaderboard uses distance")
+            logger.info("Empty timing stream leaderboard uses distance")
             return out
         
         try:
@@ -217,10 +220,10 @@ class FramesMixin:
                     continue
                 
                 out[key] = (t_arr, pos_arr)
-            print(f"Timing position stream for {len(out)} drivers")
+            logger.debug(f"Timing position stream for {len(out)} drivers")
         
         except Exception as exc:
-            print(f"Failed to parse timing position stream: {exc}")
+            logger.warning(f"Failed to parse timing position stream: {exc}")
         
         return out
 
@@ -287,7 +290,7 @@ class FramesMixin:
                             weather = None
         
         except Exception as exc:
-            print(f"Weather series unavailable: {exc}")
+            logger.warning(f"Weather series unavailable: {exc}")
             weather = None
 
         try:
@@ -307,7 +310,7 @@ class FramesMixin:
                         track_msgs = msg[j_idx]
         
         except Exception as exc:
-            print(f"Track status series unavailable: {exc}")
+            logger.warning(f"Track status series unavailable: {exc}")
 
         return weather, track_codes, track_msgs
 
@@ -378,7 +381,7 @@ class FramesMixin:
                     sector_rows[key] = inner
         
         except Exception as exc:
-            print(f"Sector times by lap unavailable: {exc}")
+            logger.warning(f"Sector times by lap unavailable: {exc}")
             return {}
 
         return sector_rows
@@ -390,7 +393,7 @@ class FramesMixin:
         driver_abbrevs: Dict[str, str],
         driver_teams: Optional[Dict[str, str]] = None,
     ):
-        print("   Finding max session time...")
+        logger.debug("Finding max session time...")
         max_time = 0.0
         min_time = None
         for driver, tel in driver_telemetry.items():
@@ -405,12 +408,12 @@ class FramesMixin:
             return
 
         session_duration = max(0.0, max_time - min_time)
-        print(f"   Session duration: {session_duration:.2f} seconds")
+        logger.debug(f"Session duration: {session_duration:.2f} seconds")
 
         fps = 25
         frame_dt = 1.0 / fps
         num_frames = int(session_duration * fps)
-        print(f"   Generating {num_frames} frames at {fps} FPS")
+        logger.debug(f"Generating {num_frames} frames at {fps} FPS")
         if num_frames <= 0:
             self.frames = []
             return
@@ -524,7 +527,7 @@ class FramesMixin:
 
         for frame_idx, t in enumerate(timeline):
             if frame_idx % 100 == 0:  # Log every hundred frames
-                print(f"   Progress: {frame_idx}/{num_frames} frames ({frame_idx/num_frames*100:.1f}%)")
+                logger.debug(f"Progress: {frame_idx}/{num_frames} frames ({frame_idx/num_frames*100:.1f}%)")
 
             frame_data = {
                 "time": float(t - min_time),
@@ -739,7 +742,7 @@ class FramesMixin:
 
             self.frames.append(frame_data)
 
-        print(f"Generated {len(self.frames)} total frames")
+        logger.info(f"Generated {len(self.frames)} total frames")
 
     def repair_frames(self) -> None:
         self.pit_lane = None

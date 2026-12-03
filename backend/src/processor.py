@@ -1,3 +1,4 @@
+import logging
 import json
 import fastf1
 import numpy as np
@@ -9,6 +10,8 @@ from typing import Any, Dict, List, Optional, Tuple
 from frames import FramesMixin
 from paths import FASTF1_CACHE_DIR, RACE_CACHE_DIR
 from track import TRACK_WIDTH, TrackMixin, build_track_lines, detect_drs_zones
+
+logger = logging.getLogger(__name__)
 
 # Main processor
 class F1DataProcessor(TrackMixin, FramesMixin):
@@ -43,11 +46,11 @@ class F1DataProcessor(TrackMixin, FramesMixin):
         fastf1.Cache.enable_cache(str(FASTF1_CACHE_DIR))
 
     def load_session(self):
-        print(f"Loading session: {self.year} Round {self.round_number}")
+        logger.info(f"Loading session: {self.year} Round {self.round_number}")
 
         cache_file = self.get_cache_filename()
         if os.path.exists(cache_file):
-            print("Loading from cache...")
+            logger.info("Loading from cache...")
             try:
                 with open(cache_file, 'rb') as f:
                     data = pickle.load(f)                    
@@ -89,18 +92,18 @@ class F1DataProcessor(TrackMixin, FramesMixin):
                             self.save_cache()
                         
                         except Exception as exc:
-                            print(f"Could not backfill fastest lap from cache load: {exc}")
-                print(f"Loaded {len(self.frames)} frames from cache")
+                            logger.warning(f"Could not backfill fastest lap from cache load: {exc}")
+                logger.info(f"Loaded {len(self.frames)} frames from cache")
                 self.load_circuit_details()
                 return
             
             except Exception as e:
-                print(f"Cache error: {e}, reloading from FastF1...")
+                logger.warning(f"Cache error: {e}, reloading from FastF1...")
 
         self.session = fastf1.get_session(self.year, self.round_number, self.session_type)
         self.session.load()
 
-        print("Processing telemetry data...")
+        logger.info("Processing telemetry data...")
         self.process_telemetry()
         self.save_cache()
         self.load_circuit_details()
@@ -147,17 +150,17 @@ class F1DataProcessor(TrackMixin, FramesMixin):
             self.fastest_lap = {"abbrev": abbrev, "time_seconds": secs, "lap": lap_n}
        
         except Exception as exc:
-            print(f"Fastest lap unavailable: {exc}")
+            logger.warning(f"Fastest lap unavailable: {exc}")
 
     def load_session_sync(self):
         self.session = fastf1.get_session(self.year, self.round_number, self.session_type)
         self.session.load()
 
     def process_telemetry(self):
-        print("Detailing per driver telemetry")
+        logger.debug("Detailing per driver telemetry")
 
         self.drivers = sorted(self.session.drivers)
-        print(f"Found {len(self.drivers)} drivers: {self.drivers}")
+        logger.debug(f"Found {len(self.drivers)} drivers: {self.drivers}")
 
         driver_colors = {}
         driver_abbrevs: Dict[str, str] = {}
@@ -176,13 +179,13 @@ class F1DataProcessor(TrackMixin, FramesMixin):
         example_lap = None # Lap used for track outline
 
         for idx, driver in enumerate(self.drivers):
-            print(f"Processing driver {idx+1}/{len(self.drivers)}: {driver}")
+            logger.debug(f"Processing driver {idx+1}/{len(self.drivers)}: {driver}")
 
             driver_laps = self.session.laps.pick_drivers(driver)
-            print(f"   Found {len(driver_laps)} laps")
+            logger.debug(f"Found {len(driver_laps)} laps")
 
             if len(driver_laps) == 0:
-                print(f"   No laps found for driver {driver}, skipping")
+                logger.info(f"No laps found for driver {driver}, skipping")
                 continue
 
             if example_lap is None and len(driver_laps) > 0:
@@ -192,18 +195,20 @@ class F1DataProcessor(TrackMixin, FramesMixin):
             team = driver_info.get('TeamName', 'Unknown')
             team_color = driver_info.get('TeamColor', 'FFFFFF')
             driver_colors[driver] = f"#{team_color}"
-            print(f"   Team: {team}, Color: {driver_colors[driver]}")
+            logger.debug(f"Team: {team}, Color: {driver_colors[driver]}")
 
             telemetry_segments = []
             total_distance_offset = 0.0
+            dropped_laps = []
             for lap_idx, (_, lap) in enumerate(driver_laps.iterrows()):
                 if lap_idx % 10 == 0:
-                    print(f"   Processing lap {lap_idx+1}/{len(driver_laps)}")
+                    logger.debug(f"Processing lap {lap_idx+1}/{len(driver_laps)}")
                 
                 try:
                     tel = lap.get_telemetry()
                     if tel is not None and len(tel) > 0:
                         if "SessionTime" not in tel.columns:
+                            dropped_laps.append(lap.get("LapNumber"))
                             continue
                         
                         lap_tel = tel.copy()
@@ -227,14 +232,26 @@ class F1DataProcessor(TrackMixin, FramesMixin):
                         if "Distance" in lap_tel.columns and len(lap_tel["Distance"]) > 0:
                             total_distance_offset += float(lap_tel["Distance"].max())
                 
-                except Exception as e:
+                except Exception:
+                    dropped_laps.append(lap.get("LapNumber"))
+                    logger.debug(
+                        "Driver %s lap %s: no usable telemetry, lap left out of the replay",
+                        driver, lap.get("LapNumber"), exc_info=True,
+                    )
                     continue
+
+            if dropped_laps:
+                logger.warning(
+                    "Driver %s: %d of %d laps had no usable telemetry and are left out: %s (LOG_LEVEL=DEBUG for why)",
+                    driver, len(dropped_laps), len(driver_laps),
+                    [int(n) if pd.notna(n) else None for n in dropped_laps],
+                )
 
             if telemetry_segments:
                 combined = pd.concat(telemetry_segments, ignore_index=True)
                 combined = combined.sort_values("session_seconds").drop_duplicates("session_seconds")
                 driver_telemetry[driver] = combined
-                print(f"   Collected {len(driver_telemetry[driver])} telemetry points for {driver}")
+                logger.debug(f"Collected {len(driver_telemetry[driver])} telemetry points for {driver}")
 
         try:
             fastest = self.session.laps.pick_fastest()
@@ -243,39 +260,39 @@ class F1DataProcessor(TrackMixin, FramesMixin):
         except Exception:
             pass
         if example_lap is not None:
-            print("Extracting track geometry...")
+            logger.info("Extracting track geometry...")
             result = self.extract_track_geometry(example_lap)
             if result is not None:
                 (self.x_ref, self.y_ref,
                 self.x_inner, self.y_inner,
                 self.x_outer, self.y_outer,
                 self.sector_splits) = result
-                print(f"   Track geometry extracted: inner={len(self.x_inner)}, outer={len(self.x_outer)} points")
-                print(f"   Sample inner point: x={self.x_inner[0] if len(self.x_inner) > 0 else 'N/A'}, y={self.y_inner[0] if len(self.y_inner) > 0 else 'N/A'}")
+                logger.debug(f"Track geometry extracted: inner={len(self.x_inner)}, outer={len(self.x_outer)} points")
+                logger.debug(f"Sample inner point: x={self.x_inner[0] if len(self.x_inner) > 0 else 'N/A'}, y={self.y_inner[0] if len(self.y_inner) > 0 else 'N/A'}")
                 self.build_track()
             else:
-                print("   Could not extract track geometry")
+                logger.warning("Could not extract track geometry")
                 self.sector_splits = []
 
         self.drs_zones = self.detect_session_drs_zones(driver_telemetry)
-        print(f"   DRS zones: {self.drs_zones}")
+        logger.info(f"DRS zones: {self.drs_zones}")
 
-        print("Calculating circuit bounds...")
+        logger.info("Calculating circuit bounds...")
         if driver_telemetry:
             # Rotation comes from FastF1's circuit info (load_circuit_details), see get_circuit_info
             self.circuit_info = {"bounds": self.calculate_bounds(driver_telemetry)}
 
-            print(f"   Circuit bounds: {self.circuit_info['bounds']}")
+            logger.debug(f"Circuit bounds: {self.circuit_info['bounds']}")
 
         self.grid_positions = self.extract_grid_positions()
-        print(f"   Starting grid positions: {len(self.grid_positions)} drivers")
+        logger.debug(f"Starting grid positions: {len(self.grid_positions)} drivers")
         self.pit_stops = self.extract_pit_stops()
         self.pit_out_times = self.extract_pit_out_times()
-        print(f"   Pit stop counts extracted for {len(self.pit_stops)} drivers")
+        logger.debug(f"Pit stop counts extracted for {len(self.pit_stops)} drivers")
         self.race_finishers = self.extract_race_finishers()
         self.timing_stream_arrays = self.extract_timing_position_stream()
 
-        print("Generating animation frames...")
+        logger.info("Generating animation frames...")
         self.generate_frames(driver_telemetry, driver_colors, driver_abbrevs, driver_teams)
         self.repair_frames()
         self.compute_fastest_lap()
@@ -369,7 +386,7 @@ class F1DataProcessor(TrackMixin, FramesMixin):
             self.circuit_rotation = data.get("rotation")
             self.corners = data.get("corners") or []
         except Exception as exc:
-            print(f"Circuit details unavailable: {exc}")
+            logger.warning(f"Circuit details unavailable: {exc}")
 
     @staticmethod
     def detect_session_drs_zones(driver_telemetry: Dict) -> List[Dict[str, float]]:
@@ -457,4 +474,4 @@ class F1DataProcessor(TrackMixin, FramesMixin):
                 'fastest_lap': getattr(self, 'fastest_lap', None),
             }, f)
 
-        print(f"Saved cache to {cache_file}")
+        logger.info(f"Saved cache to {cache_file}")

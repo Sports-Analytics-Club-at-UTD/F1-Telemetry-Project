@@ -1,7 +1,10 @@
+import logging
 from typing import Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 from scipy.ndimage import gaussian_filter1d, uniform_filter1d
+
+logger = logging.getLogger(__name__)
 
 TRACK_WIDTH = 220.0
 
@@ -91,13 +94,13 @@ def lap_track_geometry(example_lap) -> Optional[Tuple]:
         tel = example_lap.get_telemetry()
 
         if tel is None or len(tel) == 0:
-            print("No telemetry data for track geometry")
+            logger.warning("No telemetry data for track geometry")
             return None
 
         x_ref = np.asarray(tel["X"].values, dtype=float)
         y_ref = np.asarray(tel["Y"].values, dtype=float)
         if len(x_ref) < 4:
-            print("Not enough points for track geometry")
+            logger.warning("Not enough points for track geometry")
             return None
 
         sector_splits: List[float] = []
@@ -135,14 +138,14 @@ def lap_track_geometry(example_lap) -> Optional[Tuple]:
 
         lines = build_track_lines(x_ref, y_ref, TRACK_WIDTH)
         if lines is None:
-            print("Not enough clean points for track geometry")
+            logger.warning("Not enough clean points for track geometry")
             return None
         x_ref, y_ref, x_inner, y_inner, x_outer, y_outer = lines
 
         return x_ref, y_ref, x_inner, y_inner, x_outer, y_outer, sector_splits
 
     except Exception as e:
-        print(f"Error extracting track geometry: {e}")
+        logger.exception("Error extracting track geometry")
         return None
 
 # FastF1's DRS channel: 0/1 off, 8 eligible, 10/12/14 open

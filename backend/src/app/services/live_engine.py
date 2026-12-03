@@ -1,3 +1,4 @@
+import logging
 import bisect
 import threading
 import time
@@ -7,6 +8,8 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
 from app.services.lap_breakdown import GRID_STEP_M, MINISECTORS
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from app.services.openf1_service import OpenF1Service
@@ -424,7 +427,7 @@ class LiveEngine:
                     self.ingest()
                     self.ready.set()
                 except Exception as exc:
-                    print(f"Live engine {self.session_key}: {exc}")
+                    logger.warning(f"Live engine {self.session_key}: {exc}")
 
                 time.sleep(max(0.1, INGEST_S - (time.time() - started)))
 
