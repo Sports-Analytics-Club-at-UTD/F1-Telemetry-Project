@@ -8,6 +8,7 @@ import pandas as pd
 from paths import FASTF1_CACHE_DIR, RACE_CACHE_DIR
 from app.services.lap_breakdown import build_lap_breakdown, lap_breakdown_for
 from processor import F1DataProcessor
+from track import TRACK_WIDTH, detect_drs_zones, lap_track_geometry
 
 def to_jsonable(obj: Any) -> Any:
     if obj is None:
@@ -180,7 +181,10 @@ class TelemetryService:
 
         if cache_file.exists() and not refresh:
             with open(cache_file, "rb") as handle:
-                return pickle.load(handle)
+                cached = pickle.load(handle)
+            # Caches from before the track outline was built have no rotation key: rebuild those once
+            if "rotation" in (cached.get("track_boundaries") or {}):
+                return cached
 
         session = fastf1.get_session(year, round_number, session_type)
         session.load(telemetry=True, weather=True)
@@ -226,19 +230,76 @@ class TelemetryService:
             "results": qualifying_results,
             "telemetry": driver_payload,
             "summary": {"max_frames": max_frames},
-            "track_boundaries": {
-                "inner": {"x": [], "y": []},
-                "outer": {"x": [], "y": []},
-                "center": {"x": [], "y": []},
-                "corridor_width_m": 0.0,
-                "drs_zones": [],
-            },
+            "track_boundaries": self.qualifying_track_boundaries(session, driver_payload),
         }
 
         with open(cache_file, "wb") as handle:
             pickle.dump(summary, handle, protocol=pickle.HIGHEST_PROTOCOL)
         
         return summary
+
+    @staticmethod
+    def qualifying_track_boundaries(session: Any, driver_payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Track outline for a qualifying session, in the same shape as a race's track_boundaries."""
+        boundaries: Dict[str, Any] = {
+            "inner": {"x": [], "y": []},
+            "outer": {"x": [], "y": []},
+            "center": {"x": [], "y": []},
+            "corridor_width_m": 0.0,
+            "drs_zones": [],
+            "sector_splits": [],
+            "finish_line": {"x": [], "y": []},
+            "pit_lane": {"x": [], "y": []},
+            "rotation": None,
+            "corners": [],
+        }
+
+        try:
+            geometry = lap_track_geometry(session.laps.pick_fastest())
+        except Exception as exc:
+            print(f"Qualifying track outline unavailable: {exc}")
+            geometry = None
+        if geometry is not None:
+            x_ref, y_ref, x_inner, y_inner, x_outer, y_outer, sector_splits = geometry
+            boundaries.update({
+                "inner": {"x": x_inner.tolist(), "y": y_inner.tolist()},
+                "outer": {"x": x_outer.tolist(), "y": y_outer.tolist()},
+                "center": {"x": x_ref.tolist(), "y": y_ref.tolist()},
+                "corridor_width_m": TRACK_WIDTH,
+                "sector_splits": sector_splits,
+                "finish_line": {
+                    "x": [float(x_inner[0]), float(x_outer[0])],
+                    "y": [float(y_inner[0]), float(y_outer[0])],
+                },
+            })
+
+        # Every driver's fastest lap in every segment; DRS is free to use in qualifying
+        rel, drs = [], []
+        for driver in driver_payload.values():
+            for frames in driver["segments"].values():
+                for frame in frames:
+                    rel.append(frame["telemetry"]["rel_dist"])
+                    drs.append(frame["telemetry"]["drs"])
+        boundaries["drs_zones"] = detect_drs_zones(np.asarray(rel), np.asarray(drs))
+
+        try:
+            info = session.get_circuit_info()
+            if info is not None:
+                boundaries["rotation"] = float(info.rotation)
+                boundaries["corners"] = [
+                    {
+                        "number": int(row["Number"]),
+                        "letter": str(row["Letter"] or ""),
+                        "x": float(row["X"]),
+                        "y": float(row["Y"]),
+                        "angle": float(row["Angle"]),
+                    }
+                    for _, row in info.corners.iterrows()
+                ]
+        except Exception as exc:
+            print(f"Qualifying circuit info unavailable: {exc}")
+
+        return boundaries
 
     def get_ref_lap_profile(
         self,

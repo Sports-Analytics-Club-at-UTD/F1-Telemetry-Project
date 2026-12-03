@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from frames import FramesMixin
 from paths import FASTF1_CACHE_DIR, RACE_CACHE_DIR
-from track import TRACK_WIDTH, TrackMixin, build_track_lines
+from track import TRACK_WIDTH, TrackMixin, build_track_lines, detect_drs_zones
 
 # Main processor
 class F1DataProcessor(TrackMixin, FramesMixin):
@@ -245,11 +245,10 @@ class F1DataProcessor(TrackMixin, FramesMixin):
         if example_lap is not None:
             print("Extracting track geometry...")
             result = self.extract_track_geometry(example_lap)
-            if result:
+            if result is not None:
                 (self.x_ref, self.y_ref,
                 self.x_inner, self.y_inner,
                 self.x_outer, self.y_outer,
-                self.drs_zones,
                 self.sector_splits) = result
                 print(f"   Track geometry extracted: inner={len(self.x_inner)}, outer={len(self.x_outer)} points")
                 print(f"   Sample inner point: x={self.x_inner[0] if len(self.x_inner) > 0 else 'N/A'}, y={self.y_inner[0] if len(self.y_inner) > 0 else 'N/A'}")
@@ -258,14 +257,13 @@ class F1DataProcessor(TrackMixin, FramesMixin):
                 print("   Could not extract track geometry")
                 self.sector_splits = []
 
+        self.drs_zones = self.detect_session_drs_zones(driver_telemetry)
+        print(f"   DRS zones: {self.drs_zones}")
+
         print("Calculating circuit bounds...")
-        example_driver = self.drivers[0] if self.drivers else None
-        if example_driver and example_driver in driver_telemetry:
-            tel = driver_telemetry[example_driver]
-            self.circuit_info = {
-                "rotation": self.calculate_rotation(tel),
-                "bounds": self.calculate_bounds(driver_telemetry)
-            }
+        if driver_telemetry:
+            # Rotation comes from FastF1's circuit info (load_circuit_details), see get_circuit_info
+            self.circuit_info = {"bounds": self.calculate_bounds(driver_telemetry)}
 
             print(f"   Circuit bounds: {self.circuit_info['bounds']}")
 
@@ -373,8 +371,21 @@ class F1DataProcessor(TrackMixin, FramesMixin):
         except Exception as exc:
             print(f"Circuit details unavailable: {exc}")
 
+    @staticmethod
+    def detect_session_drs_zones(driver_telemetry: Dict) -> List[Dict[str, float]]:
+        tels = [
+            tel for tel in driver_telemetry.values()
+            if "RelativeDistance" in tel.columns and "DRS" in tel.columns
+        ]
+        if not tels:
+            return []
+        rel = np.concatenate([tel["RelativeDistance"].to_numpy(dtype=float) for tel in tels])
+        drs = np.concatenate([tel["DRS"].to_numpy(dtype=float) for tel in tels])
+        return detect_drs_zones(rel, drs)
+
     def get_circuit_info(self) -> Dict:
-        return self.circuit_info
+        # Older caches stored a rotation from the first-to-last-sample bearing; FastF1's is the real one
+        return {**self.circuit_info, "rotation": self.circuit_rotation}
 
     def get_track_boundaries(self):
         empty = {
