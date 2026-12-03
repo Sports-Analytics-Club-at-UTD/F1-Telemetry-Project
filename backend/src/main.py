@@ -153,8 +153,6 @@ CIRCUIT_LOCATIONS = {
 # INPUT CHECKS
 # ══════════════════════════════════════════════════════
 
-logger = logging.getLogger("main")
-
 # Compounds a caller may ask for; UNKNOWN is only for laps with missing tyre data in training
 VALID_COMPOUNDS = [c for c in COMPOUND_MAP if c != 'UNKNOWN']
 
