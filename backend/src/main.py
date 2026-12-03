@@ -1,7 +1,8 @@
+import logging
 import os 
 from pathlib import Path
 from dotenv import find_dotenv, load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 from app.api.insights import router as insights_router
@@ -141,6 +142,52 @@ CIRCUIT_LOCATIONS = {
 }
 
 # ══════════════════════════════════════════════════════
+# INPUT CHECKS
+# ══════════════════════════════════════════════════════
+
+logger = logging.getLogger("main")
+
+# Compounds a caller may ask for; UNKNOWN is only for laps with missing tyre data in training
+VALID_COMPOUNDS = [c for c in COMPOUND_MAP if c != 'UNKNOWN']
+
+def driver_data_ref(d: dict) -> str:
+    return d.get('data_ref', d['driver_ref'])
+
+def unknown_inputs(d: dict) -> list:
+    """Which of a grid entry's driver and team the model has no data for (they fall back to training medians)."""
+    missing = []
+    if driver_data_ref(d) not in DRIVERS:
+        missing.append('driver')
+    if d['constructor_ref'] not in CONSTRUCTORS:
+        missing.append('constructor')
+    return missing
+
+def check_prediction_inputs(circuit_ref: str, compound: str) -> None:
+    """Refuse a circuit or compound the model can't use, instead of predicting with made-up values."""
+    if circuit_ref not in CIRCUITS:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown circuit '{circuit_ref}': the model has no data for it. See /api/circuits.",
+        )
+    if compound.upper() not in VALID_COMPOUNDS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unknown compound '{compound}'. Use one of: {', '.join(VALID_COMPOUNDS)}.",
+        )
+
+# Say at startup if the grid has drivers or teams the model doesn't know
+for _entry in DRIVERS_2026:
+    _missing = unknown_inputs(_entry)
+    if _missing:
+        logger.warning(
+            "Model has no data for %s (%s): predictions use training medians for the %s",
+            _entry['driver_ref'], _entry['constructor_ref'], " and ".join(_missing),
+        )
+for _ref in CIRCUIT_LOCATIONS:
+    if _ref not in CIRCUITS:
+        logger.warning("Circuit %s is listed in /api/circuits but the model has no data for it", _ref)
+
+# ══════════════════════════════════════════════════════
 # HELPERS
 # ══════════════════════════════════════════════════════
 
@@ -162,15 +209,17 @@ def build_row(
 
     # Start from training medians, then fill in what is known about the circuit, driver and team
     row = dict(MEDIANS)
-    row.update(CIRCUITS.get(circuit_ref, {}))
-    row.update(DRIVERS.get(d.get('data_ref', d['driver_ref']), {}))
+    # Circuit and compound are checked by the endpoints (check_prediction_inputs); an unknown driver
+    # or team keeps the medians and is reported per driver as unknown_inputs
+    row.update(CIRCUITS[circuit_ref])
+    row.update(DRIVERS.get(driver_data_ref(d), {}))
     row.update(CONSTRUCTORS.get(d['constructor_ref'], {}))
 
     row['lap']                 = lap
     row['is_lap1']             = 1 if lap == 1 else 0
     row['tyre_life']           = lap
     row['tyre_life_squared']   = lap ** 2
-    row['compound']            = COMPOUND_MAP.get(compound.upper(), 0)
+    row['compound']            = COMPOUND_MAP[compound.upper()]
     row['grid']                = d['grid']
     row['qualifying_position'] = d['quali']
     row['is_pit_lap']          = 0
@@ -286,6 +335,7 @@ def predict_single_lap(
     wind_speed:  float = None,
 ):
     """Predict one lap's time for all drivers with the universal model."""
+    check_prediction_inputs(circuit_ref, compound)
     rows = []
     for d in DRIVERS_2026:
         rows.append(build_row(d, circuit_ref, compound, air_temp, track_temp, humidity, wind_speed, lap))
@@ -300,6 +350,8 @@ def predict_single_lap(
             "lap":           lap,
             "predicted_ms":  round(pred),
             "predicted_fmt": fmt_ms(pred),
+            # Inputs the model had no data for and filled with training medians; empty when all known
+            "unknown_inputs": unknown_inputs(d),
         })
 
     results.sort(key=lambda x: x['predicted_ms'])
@@ -323,8 +375,14 @@ def predict_race(
     Predict the full race for all drivers with the universal model.
     Every lap is predicted at once: the model doesn't use earlier lap times.
     """
+    check_prediction_inputs(circuit_ref, compound)
     # Use circuit's known lap count if not provided
-    laps = total_laps or CIRCUIT_LOCATIONS.get(circuit_ref, {}).get("total_laps", 50)
+    laps = total_laps or CIRCUIT_LOCATIONS.get(circuit_ref, {}).get("total_laps")
+    if not laps:
+        raise HTTPException(
+            status_code=422,
+            detail=f"No known lap count for '{circuit_ref}': pass total_laps.",
+        )
 
     # One row per driver per lap, all predicted in one call
     rows = []
@@ -349,6 +407,8 @@ def predict_race(
             "total_ms":    total_ms,
             "total_fmt":   fmt_ms(total_ms),
             "laps":        lap_times,
+            # Inputs the model had no data for and filled with training medians; empty when all known
+            "unknown_inputs": unknown_inputs(d),
         })
 
     all_results.sort(key=lambda x: x['total_ms'])
