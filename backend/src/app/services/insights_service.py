@@ -1,44 +1,59 @@
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 class InsightsService:
-    def build_driver_insight(self, frame: Optional[Dict[str, Any]], driver_code: str) -> Dict[str, Any]:
+    @staticmethod
+    def find_driver(frame: Dict[str, Any], driver: str) -> Tuple[Optional[str], Optional[Dict[str, Any]]]:
+        """Find a driver in a frame by car number ("44", "1") or 3-letter code ("HAM").
+
+        Frames key drivers by car number and keep the code in each car's "abbrev".
+        Returns (car number, car data), or (None, None) when the driver isn't in the frame.
+        """
+        drivers = frame.get("drivers") or {}
+        query = driver.strip().upper()
+        if query in drivers:
+            return query, drivers[query]
+        for number, car in drivers.items():
+            if str((car or {}).get("abbrev", "")).upper() == query:
+                return number, car
+        return None, None
+
+    def build_driver_insight(self, frame: Optional[Dict[str, Any]], driver: str) -> Dict[str, Any]:
+        query = driver.strip().upper()
         if not frame:
-            return {"driver": driver_code, "telemetry": None}
-        
-        driver_data = (frame.get("drivers") or {}).get(driver_code)
+            return {"driver": query, "number": None, "telemetry": None}
+
+        number, driver_data = self.find_driver(frame, query)
         if not driver_data:
-            return {"driver": driver_code, "telemetry": None}
-        
-        throttle = float(driver_data.get("throttle", 0.0))
-        brake = float(driver_data.get("brake", 0.0))
-        speed = float(driver_data.get("speed", 0.0))
-        gear = int(driver_data.get("gear", 0))
-        drs = int(driver_data.get("drs", 0))
-        tyre_life = float(driver_data.get("tyre_life", 0.0))
-        estimated_degradation = min(100.0, tyre_life * 2.8)
+            return {"driver": query, "number": None, "telemetry": None}
+
+        tyre_life = driver_data.get("tyre_life")
         return {
-            "driver": driver_code,
+            "driver": str(driver_data.get("abbrev") or query),
+            "number": number,
             "telemetry": {
-                "speed": speed,
-                "gear": gear,
-                "throttle": throttle,
-                "brake": brake,
-                "drs": drs,
-                "tyre_life": tyre_life,
-                "estimated_degradation": round(estimated_degradation, 2),
+                "speed": float(driver_data.get("speed", 0.0)),
+                "gear": int(driver_data.get("gear", 0)),
+                "throttle": float(driver_data.get("throttle", 0.0)),
+                "brake": float(driver_data.get("brake", 0.0)),
+                "drs": int(driver_data.get("drs", 0)),
+                "compound": driver_data.get("compound") or None,
+                # Laps on the current set. None for sessions cached before frames carried it.
+                # No degradation estimate until there's a real tyre model (#47).
+                "tyre_life": int(tyre_life) if tyre_life is not None else None,
             },
         }
 
     def build_track_positions(self, frame: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         if not frame:
             return {"drivers": []}
-        
+
         drivers = frame.get("drivers", {})
         payload = []
         for code, values in drivers.items():
             payload.append(
                 {
                     "code": code,
+                    "abbrev": values.get("abbrev"),
                     "x": values.get("x"),
                     "y": values.get("y"),
                     "lap": values.get("lap"),

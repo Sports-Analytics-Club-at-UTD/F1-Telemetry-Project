@@ -478,6 +478,7 @@ class FramesMixin:
                 "drs": interp("DRS"),
                 "lap": interp_step("lap_number", 1.0),
                 "dist": interp_step("race_distance", 0.0),
+                "tyre_life": interp_step("tyre_life", np.nan),
                 "compound": interp_compound_strings(tel, t_sorted, order, timeline),
             }
 
@@ -611,6 +612,9 @@ class FramesMixin:
 
                 # Tyre enum for UI tint
                 tyre_idx = tyre_index_for_frame(compound_str if compound_str else None)
+                # Laps on the current set, from FastF1's TyreLife; None when timing doesn't give it
+                tyre_life_raw = float(d["tyre_life"][frame_idx])
+                tyre_life = int(round(tyre_life_raw)) if math.isfinite(tyre_life_raw) else None
 
                 gp_slot = int(grid_positions.get(key, 999))
                 lap_num = int(max(1, round(d["lap"][frame_idx])))
@@ -675,6 +679,7 @@ class FramesMixin:
                         "team": teams.get(str(driver), "Unknown"),
                         "compound": compound_str,
                         "tyre": tyre_idx,
+                        "tyre_life": tyre_life,
                         "pitting": pitting,
                         "out": out,
                         "finished": finished,

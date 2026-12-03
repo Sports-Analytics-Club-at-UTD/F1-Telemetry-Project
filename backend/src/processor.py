@@ -219,11 +219,13 @@ class F1DataProcessor(TrackMixin, FramesMixin):
                         else:
                             comp_cell = str(comp_raw).strip()
                         
+                        tyre_life = pd.to_numeric(lap.get("TyreLife"), errors="coerce")
                         lap_tel = lap_tel.assign(
                             session_seconds=session_seconds,
                             lap_number=float(lap.get("LapNumber", 0) or 0),
                             race_distance=lap_tel.get("Distance", 0.0) + total_distance_offset,
                             Compound=comp_cell,
+                            tyre_life=float(tyre_life) if pd.notna(tyre_life) else np.nan,
                         )
                         
                         telemetry_segments.append(lap_tel)
