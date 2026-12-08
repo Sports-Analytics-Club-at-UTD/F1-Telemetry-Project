@@ -1,0 +1,14 @@
+{
+  "carLength": 5.6,
+  "cars": {
+    "mercedes": { "source": "team-cars/mercedes.glb", "overrides": [] },
+    "ferrari": { "source": "team-cars/ferrari.glb", "overrides": [] },
+    "mclaren": { "source": "team-cars/mclaren.glb", "overrides": [] },
+    "redbull": { "source": "team-cars/redbull.glb", "overrides": [] },
+    "astonmartin": { "source": "team-cars/astonmartin.glb", "overrides": [] },
+    "williams": { "source": "team-cars/williams.glb", "overrides": [] },
+    "haas": { "source": "team-cars/haas.glb", "overrides": [] },
+    "audi": { "source": "team-cars/audi.glb", "overrides": [] },
+    "cadillac": { "source": "team-cars/cadillac.glb", "overrides": [] }
+  }
+}

@@ -1,5 +1,5 @@
 /* ==================== Car Models ==================== */
-export type CarModelFile = { url: string; credit?: string; source?: string; flip?: boolean; yawDeg?: number };
+export type CarModelFile = { url: string; credit?: string; source?: string };
 
 export const INTERIOR_CREDIT = "Interior from F1 2022 Generic by TheoDevF12 · CC BY 4.0";
 

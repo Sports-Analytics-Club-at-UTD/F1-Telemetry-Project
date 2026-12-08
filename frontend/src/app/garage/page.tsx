@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { PAGE, INNER } from "@/components/layout";
+import { FIT_PAGE, FIT_INNER } from "@/components/layout";
 import { PageHero } from "@/components/shared/PageHero";
 import { GarageCar } from "@/components/garage/GarageCar";
 import { WindTunnel } from "@/components/garage/WindTunnel";
@@ -49,9 +49,9 @@ function GaragePageContent() {
   }, []);
 
   return (
-    <main className={PAGE}>
+    <main className={FIT_PAGE}>
       <PageHero title={TITLES[view]} tabs={TABS} active={team} onChange={setTeam} />
-      <div className={INNER}>
+      <div className={FIT_INNER}>
         {view === "car" && <GarageCar team={team} />}
         {view === "wind-tunnel" && <WindTunnel team={team} />}
       </div>
