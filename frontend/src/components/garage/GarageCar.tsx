@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RotateCw, ScanEye } from "lucide-react";
 import { MONO_LABEL, SLATE } from "@/components/layout";
 import { getCarHdUrl } from "@/components/constructors/shared/assets";
@@ -8,16 +8,15 @@ import { CarStory } from "@/components/constructors/shared/CarStory";
 import type { PartId } from "@/components/garage/three/buildCar";
 import { CarStage } from "@/components/garage/three/stage";
 import { CarLoading } from "@/components/garage/CarLoading";
+import { DRAWER_INSET, SideDrawer, StageDim } from "@/components/shared/SideDrawer";
 import { PartCallouts, type CalloutFrame } from "@/components/garage/PartCallouts";
 import { CAR_PARTS, TEAM_CARS, type Season } from "@/data/constructors/carAnatomy";
 import { CAR_MODELS } from "@/data/constructors/carModels";
 import { LIVERIES } from "@/data/constructors/liveries";
 import { TEAM_DETAILS } from "@/data/constructors/standings";
 
-const EASE = "cubic-bezier(0.16,1,0.3,1)";
-const STORY_W = 540;
 
-// Hydration-safe: the server snapshot is "no preference", the client corrects it after hydrating.
+// Hydration safe, the server assumes no preference and the client corrects it
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const subscribeReducedMotion = (cb: () => void) => {
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -67,13 +66,9 @@ export function GarageCar({ team }: { team: string }) {
   useEffect(() => stage.current?.setXray(xray), [xray]);
   useEffect(() => stage.current?.setAutoRotate(spin), [spin]);
   useEffect(() => stage.current?.setSelected(selected), [selected]);
-  useEffect(() => stage.current?.setInset(selected ? STORY_W : 0), [selected]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelected(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  useEffect(() => stage.current?.setInset(selected ? DRAWER_INSET : 0), [selected]);
 
+  const closeStory = useCallback(() => setSelected(null), []);
   const step = (by: number) => {
     const next = (((Math.max(index, 0) + by) % CAR_PARTS.length) + CAR_PARTS.length) % CAR_PARTS.length;
     setSelected(CAR_PARTS[next].id as PartId);
@@ -88,9 +83,10 @@ export function GarageCar({ team }: { team: string }) {
     }`;
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="relative h-[760px] overflow-hidden bg-deep">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="relative z-[85] min-h-0 flex-1 overflow-hidden bg-deep">
         <div ref={host} className="absolute inset-0" />
+        <StageDim on={!!part} />
         <CarLoading show={readyTeam !== team} name={car?.chassis ?? team} />
 
         {/* ==================== Car Caption ==================== */}
@@ -136,38 +132,24 @@ export function GarageCar({ team }: { team: string }) {
             <span>Click a part or tag</span>
           </span>
         </div>
-
-        {/* ==================== Story ==================== */}
-        <aside
-          aria-hidden={!part}
-          className="absolute right-0 top-0 bottom-0 flex flex-col overflow-hidden border-l border-line bg-carbon/90 backdrop-blur-xl"
-          style={{
-            width: STORY_W,
-            opacity: part ? 1 : 0,
-            translate: part ? "0 0" : "28px 0",
-            pointerEvents: part ? "auto" : "none",
-            transition: `opacity 0.4s ease, translate 0.6s ${EASE}`,
-          }}
-        >
-          <span
-            className="absolute left-0 top-0 w-[2px]"
-            style={{ background: color, height: part ? "100%" : "0%", transition: `height 0.9s ${EASE}` }}
-          />
-          {part && car && (
-            <CarStory
-              part={part}
-              index={index}
-              team={team}
-              car={car}
-              color={color}
-              carUrl={getCarHdUrl(TEAM_DETAILS[team]?.teamId ?? "")}
-              season={car.prev ? season : 2026}
-              onSeason={setSeason}
-              onStep={step}
-            />
-          )}
-        </aside>
       </div>
+
+      {/* ==================== Story ==================== */}
+      <SideDrawer open={!!part} color={color} onClose={closeStory}>
+        {part && car && (
+          <CarStory
+            part={part}
+            index={index}
+            team={team}
+            car={car}
+            color={color}
+            carUrl={getCarHdUrl(TEAM_DETAILS[team]?.teamId ?? "")}
+            season={car.prev ? season : 2026}
+            onSeason={setSeason}
+            onStep={step}
+          />
+        )}
+      </SideDrawer>
     </div>
   );
 }

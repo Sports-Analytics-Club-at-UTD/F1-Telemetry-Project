@@ -220,5 +220,8 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# FastF1 cache
+# Local caches
 data/.fastf1-cache/
+data/race_cache/
+# Flat-coloured part previews from npm run cars -- --preview
+data/car-models/preview/

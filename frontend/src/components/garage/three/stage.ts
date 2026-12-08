@@ -1,9 +1,17 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { Streamlines, type FlowSettings } from "./airflow";
+import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { aeroForces, FlowParticles, Streamlines, tunnelPace, type FlowSettings, type FlowView } from "./airflow";
 import { buildCar, type CarModel, type PartId, type Piece } from "./buildCar";
 import { loadCarModel } from "./loadModel";
+import { PressureMap } from "./pressure";
+import { ForceArrows, TunnelRoom, tunnelEnvironment } from "./tunnel";
+import { rigWheels, type WheelRig } from "./wheels";
 import type { CarModelFile } from "@/data/constructors/carModels";
 
 const PAGE_BG = "#080a0b";
@@ -32,6 +40,19 @@ const CORNER_PARTS = new Set<PartId>(["tyres", "brakes", "suspension"]);
 const SIDE_PARTS = new Set<PartId>(["sidepods", "floor"]);
 
 export type PartAnchor = { part: PartId; x: number; y: number };
+export type TunnelCamera = "three-quarter" | "side" | "front" | "rear" | "top";
+export type ForceLabel = { x: number; y: number; visible: boolean };
+
+const TUNNEL_TARGET = new THREE.Vector3(0, 0.35, 0);
+const TUNNEL_VIEWS: Record<TunnelCamera, [number, number, number]> = {
+  "three-quarter": [4.6, 2.3, 6.4],
+  side: [0, 1.1, 8.6],
+  front: [8.4, 1.3, 0.02],
+  rear: [-8.4, 1.6, 0.02],
+  top: [0, 11.2, 0.9],
+};
+const MAX_DOWNFORCE = aeroForces(340, 1).downforceKg;
+const MAX_DRAG = aeroForces(340, 1).dragKg;
 
 /* ==================== Car Stage ==================== */
 export class CarStage {
@@ -47,7 +68,19 @@ export class CarStage {
   private hovered: PartId | null = null;
   private selected: PartId | null = null;
   private streamlines: Streamlines | null = null;
-  private road: THREE.Mesh;
+  private particles: FlowParticles | null = null;
+  private room: TunnelRoom | null = null;
+  private composer: EffectComposer | null = null;
+  private bloom: UnrealBloomPass | null = null;
+  private forces: ForceArrows | null = null;
+  private wheels: WheelRig | null = null;
+  private wheelAngle = 0;
+  private pressure: PressureMap | null = null;
+  private pressureOn = false;
+  private pressureKey = "";
+  private flowView: FlowView = "smoke";
+  private kmhNow = 0;
+  private viewGoal: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
   private ro: ResizeObserver;
   private wing = 0;
   private wingTarget = 0;
@@ -77,6 +110,7 @@ export class CarStage {
   onHover: (p: PartId | null) => void = () => {};
   onPick: (p: PartId | null) => void = () => {};
   onFrame: (anchors: PartAnchor[], center: { x: number; y: number }) => void = () => {};
+  onForces: (labels: ForceLabel[]) => void = () => {};
 
   constructor(
     private host: HTMLElement,
@@ -94,25 +128,32 @@ export class CarStage {
     this.renderer.domElement.style.display = "block";
 
     this.scene.background = new THREE.Color(PAGE_BG);
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmrem.dispose();
+    if (mode === "tunnel") {
+      this.scene.environment = tunnelEnvironment(this.renderer);
+    } else {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+    }
 
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
-    if (mode === "tunnel") this.camera.position.set(1.4, 3.1, 7.4);
+    if (mode === "tunnel") this.camera.position.set(...TUNNEL_VIEWS["three-quarter"]);
     else this.camera.position.set(4.6, 2.6, 5.2);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.target.set(0, mode === "tunnel" ? 0.1 : 0.45, 0);
+    if (mode === "tunnel") this.controls.target.copy(TUNNEL_TARGET);
+    else this.controls.target.set(0, 0.45, 0);
     this.controls.enableDamping = true;
-    this.controls.minDistance = 1.2;
-    this.controls.maxDistance = 16;
+    this.controls.minDistance = mode === "tunnel" ? 2 : 1.2;
+    this.controls.maxDistance = mode === "tunnel" ? 12 : 16;
     this.controls.maxPolarAngle = Math.PI * 0.49;
     this.controls.autoRotate = mode === "car";
     this.controls.autoRotateSpeed = 0.55;
 
     this.scene.add(new THREE.HemisphereLight("#cfd6e6", "#0b0b0e", 0.55));
     const key = new THREE.DirectionalLight("#ffffff", 2.2);
-    key.position.set(4, 7, 3);
+    // In the tunnel the key light comes from the ceiling, so the floor doesn't glint
+    if (mode === "tunnel") key.position.set(0.6, 9, 0.8);
+    else key.position.set(4, 7, 3);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
     Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
@@ -122,33 +163,25 @@ export class CarStage {
     rim.position.set(-6, 2, -4);
     this.scene.add(rim);
 
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.55 }));
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    this.scene.add(floor);
-    if (mode === "car") this.scene.add(new THREE.GridHelper(24, 48, "#1c1d23", "#121318"));
-
-    const stripes = document.createElement("canvas");
-    stripes.width = 64;
-    stripes.height = 64;
-    const sctx = stripes.getContext("2d")!;
-    sctx.fillStyle = "#0b0c0f";
-    sctx.fillRect(0, 0, 64, 64);
-    sctx.fillStyle = "#14151a";
-    sctx.fillRect(0, 0, 6, 64);
-    const tex = new THREE.CanvasTexture(stripes);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(24, 3);
-    this.road = new THREE.Mesh(
-      new THREE.PlaneGeometry(12, 2.6),
-      new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0, envMapIntensity: 0.2 }),
-    );
-    this.road.rotation.x = -Math.PI / 2;
-    this.road.position.y = 0.002;
-    this.road.receiveShadow = true;
-    this.road.visible = mode === "tunnel";
-    this.scene.add(this.road);
+    if (mode === "car") {
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.55 }));
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      this.scene.add(floor);
+      this.scene.add(new THREE.GridHelper(24, 48, "#1c1d23", "#121318"));
+    } else {
+      RectAreaLightUniformsLib.init();
+      this.room = new TunnelRoom();
+      this.scene.add(this.room.group);
+      this.scene.fog = new THREE.Fog(PAGE_BG, 18, 44);
+      // Bloom makes the light strips, team bands and turntable ring glow
+      const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+      this.composer = new EffectComposer(this.renderer, target);
+      this.composer.addPass(new RenderPass(this.scene, this.camera));
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.42, 0.5, 1.05);
+      this.composer.addPass(this.bloom);
+      this.composer.addPass(new OutputPass());
+    }
 
     this.car = initial ? emptyCar() : buildCar();
     this.mountCar(this.car);
@@ -156,7 +189,13 @@ export class CarStage {
 
     if (mode === "tunnel") {
       this.streamlines = new Streamlines();
+      this.streamlines.group.visible = false;
       this.scene.add(this.streamlines.group);
+      this.particles = new FlowParticles(this.flow);
+      this.scene.add(this.particles.group);
+      this.forces = new ForceArrows();
+      this.forces.group.visible = false;
+      this.scene.add(this.forces.group);
     }
 
     const el = this.renderer.domElement;
@@ -182,6 +221,11 @@ export class CarStage {
     this.applyInset();
     this.camera.updateProjectionMatrix();
     this.streamlines?.setResolution(w, h);
+    if (this.composer) {
+      this.composer.setPixelRatio(this.renderer.getPixelRatio());
+      this.composer.setSize(w, h);
+      this.bloom?.resolution.set(w / 2, h / 2);
+    }
   }
 
   private stopAutoRotate = () => {
@@ -190,6 +234,7 @@ export class CarStage {
   };
   private stopGlide = () => {
     this.camMoveUntil = 0;
+    this.viewGoal = null;
   };
 
   private pick(): PartId | null {
@@ -257,8 +302,35 @@ export class CarStage {
   setAutoRotate(on: boolean) {
     this.controls.autoRotate = on;
   }
+  setFlowView(view: FlowView) {
+    this.flowView = view;
+    this.particles?.setView(view);
+    if (this.streamlines) this.streamlines.group.visible = view === "lines";
+  }
+  setWand(y: number, z: number) {
+    if (this.particles) this.particles.wand = { y, z };
+  }
+  setPressure(on: boolean) {
+    this.pressureOn = on;
+    if (this.particles) this.particles.neutral = on;
+    if (!on) this.pressure?.set(false, this.flow);
+    this.pressureKey = "";
+  }
+  setForces(on: boolean) {
+    if (this.forces) this.forces.group.visible = on;
+    if (!on) this.onForces([]);
+  }
+  setAccent(color: string) {
+    this.room?.setAccent(color);
+  }
+  setCamera(view: TunnelCamera) {
+    this.controls.autoRotate = false;
+    this.viewGoal = { pos: new THREE.Vector3(...TUNNEL_VIEWS[view]), target: TUNNEL_TARGET.clone() };
+  }
 
   private mountCar(car: CarModel) {
+    this.wheels?.dispose();
+    this.pressure?.dispose();
     this.car = car;
     this.scene.add(car.root);
     this.stackPieces();
@@ -274,6 +346,12 @@ export class CarStage {
     car.setHighlight(this.hovered, this.selected);
     this.buildAnchors();
     if (this.selected) this.focusOn(this.selected);
+    if (this.mode === "tunnel") {
+      this.wheels = rigWheels(car);
+      this.room?.setWheels(this.wheels?.hubs ?? []);
+      this.pressure = new PressureMap(car);
+      this.pressureKey = "";
+    }
   }
 
   private stackPieces() {
@@ -510,22 +588,64 @@ export class CarStage {
       this.wing += (this.wingTarget - this.wing) * k;
       this.car.setWingMode(this.wing);
     }
-    if (this.streamlines) {
-      const settings = { ...this.flow, load: 1 - this.wing };
-      const key = `${settings.yawDeg}|${settings.load.toFixed(2)}`;
-      if (key !== this.flowKey && now - this.flowBuiltAt > 120) {
-        this.flowKey = key;
-        this.flowBuiltAt = now;
-        this.streamlines.rebuild(settings);
-      }
-      this.streamlines.update(dt, this.flow.kmh);
-      const map = (this.road.material as THREE.MeshStandardMaterial).map;
-      if (map) map.offset.x += dt * (this.flow.kmh / 3.6) * 0.06;
-    }
+    if (this.mode === "tunnel") this.tickTunnel(dt, now);
     this.controls.update();
-    this.renderer.render(this.scene, this.camera);
+    if (this.composer) this.composer.render(dt);
+    else this.renderer.render(this.scene, this.camera);
     if (this.mode === "car") this.projectAnchors(dt);
   };
+
+  private tickTunnel(dt: number, now: number) {
+    // The fan spins up and down instead of jumping to the new speed
+    this.kmhNow += (this.flow.kmh - this.kmhNow) * (1 - Math.exp(-dt / 0.7));
+    const settings = { ...this.flow, kmh: this.kmhNow, load: 1 - this.wing };
+    const key = `${settings.yawDeg}|${settings.load.toFixed(2)}`;
+    if (this.streamlines && this.flowView === "lines" && key !== this.flowKey && now - this.flowBuiltAt > 120) {
+      this.flowKey = key;
+      this.flowBuiltAt = now;
+      this.streamlines.rebuild(settings);
+    }
+    this.streamlines?.update(dt, settings.kmh);
+    this.particles?.update(dt, settings);
+
+    // Air, belt and wheels move at one pace
+    const pace = tunnelPace(settings.kmh);
+    this.room?.update(dt, pace, settings.kmh);
+    this.room?.showMount(this.camera.position.y < 5.2);
+    if (this.wheels) {
+      this.wheelAngle -= (dt * pace) / this.wheels.radius;
+      this.wheels.spin(this.wheelAngle);
+    }
+
+    if (this.pressureOn && this.pressure && key !== this.pressureKey && now - this.flowBuiltAt > 120) {
+      this.pressureKey = key;
+      this.flowBuiltAt = now;
+      this.pressure.set(true, settings);
+    }
+
+    if (this.forces?.group.visible) {
+      const f = aeroForces(settings.kmh, settings.load);
+      const front = (f.downforceKg * f.frontPct) / 100;
+      const rear = f.downforceKg - front;
+      this.forces.set([(front / MAX_DOWNFORCE) * 1.9, (rear / MAX_DOWNFORCE) * 1.9, (f.dragKg / MAX_DRAG) * 1.3]);
+      const w = this.host.clientWidth || 1;
+      const h = this.host.clientHeight || 1;
+      const v = new THREE.Vector3();
+      this.onForces(
+        this.forces.tips.map((tip) => {
+          v.copy(tip).project(this.camera);
+          return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h, visible: v.z < 1 };
+        }),
+      );
+    }
+
+    if (this.viewGoal) {
+      const k = 1 - Math.exp(-dt / 0.4);
+      this.camera.position.lerp(this.viewGoal.pos, k);
+      this.controls.target.lerp(this.viewGoal.target, k);
+      if (this.camera.position.distanceTo(this.viewGoal.pos) < 0.01) this.viewGoal = null;
+    }
+  }
 
   dispose() {
     this.disposed = true;
@@ -540,6 +660,12 @@ export class CarStage {
     this.controls.dispose();
     this.car.dispose();
     this.streamlines?.dispose();
+    this.particles?.dispose();
+    this.forces?.dispose();
+    this.room?.dispose();
+    this.composer?.dispose();
+    this.wheels?.dispose();
+    this.pressure?.dispose();
     this.scene.environment?.dispose();
     this.renderer.dispose();
     el.remove();
