@@ -9,7 +9,7 @@ cp .env.example .env.local        # Windows PowerShell: Copy-Item .env.example .
 npm run dev
 ```
 
-Open http://localhost:3000. The simulation, live and drivers pages call the backend and show an error or empty state when it isn't running. The other pages use static data and work without it. The Performance page shows generated demo laps (#216), and the ELO and Formulytics numbers are static, not live (#215, #217), so don't quote them as real results. The Telemetry page is a placeholder (#219).
+Open http://localhost:3000. The simulation, live and drivers pages call the backend and show an error or empty state when it isn't running. The other pages use static data and work without it.
 
 Settings go in `.env.local`. Both variables are read in the browser, which is why they start with `NEXT_PUBLIC_`.
 
@@ -41,4 +41,4 @@ src/
 
 Every backend call goes through `src/lib/api.ts`, so the base URL is set in one place. The live page streams through `lib/liveStream.ts` and `lib/useLiveDrivers.ts`, and the simulation what-if views use `lib/whatIfFromSession.ts` and `lib/whatIfHistorical.ts`. Schedule logic lives in `lib/weekendStatus.ts` and `lib/simulationSchedule.ts`; reuse those for any new date-based page. Styling is Tailwind CSS 4, so match the existing pages before adding new patterns.
 
-The garage loads ready-made GLB files from `public/models/`, which are committed, so you only need `npm run cars` when you add or change a car. It reads the raw models listed in `data/car-models/cars.json` at the repo root, scales and orients them the same way, splits each into named parts (front wing, chassis, tyres and so on) and writes the result to `public/models/`. Use `npm run cars -- mercedes ferrari` to rebuild only some cars, and add `--preview` to also write flat-coloured copies to `data/car-models/preview/` for checking the part sorting. If a part is sorted wrong, add an override to that car in `cars.json` and run it again; the comment at the top of `scripts/prepare-cars.mjs` shows the format. The car models and the interior are CC BY 4.0, which requires visible credit. The site doesn't show it yet, and it must before it goes public (#202).
+The garage loads ready-made GLB files from `public/models/`, which are committed, so you only need `npm run cars` when you add or change a car. It reads the raw models listed in `data/car-models/cars.json` at the repo root, scales and orients them the same way, splits each into named parts (front wing, chassis, tyres and so on) and writes the result to `public/models/`. Use `npm run cars -- mercedes ferrari` to rebuild only some cars, and add `--preview` to also write flat-coloured copies to `data/car-models/preview/` for checking the part sorting. If a part is sorted wrong, add an override to that car in `cars.json` and run it again; the comment at the top of `scripts/prepare-cars.mjs` shows the format. The car models and the interior are CC BY 4.0, so keep their credits when you change them.
