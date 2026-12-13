@@ -35,17 +35,18 @@ def convert_native(obj):
     
     return obj
 
+# These handlers are plain `def` on purpose: FastF1 loading blocks for minutes, and FastAPI runs
+# sync handlers in its thread pool so the event loop keeps serving other requests.
+
 @router.post("/load-session")
-async def load_session(payload: SessionLoadRequest):
+def load_session(payload: SessionLoadRequest):
     try:
         data = telemetry_service.load_session(
             year=payload.year,
             round_number=payload.round_number,
             session_type=payload.session_type,
-            refresh=payload.refresh,
+            on_activate=replay_service.set_total_frames,
         )
-
-        replay_service.set_total_frames(data.get("total_frames", 0))
         return convert_native({"status": "loaded", **data})
 
     except SessionDataUnavailable as exc:
@@ -55,7 +56,7 @@ async def load_session(payload: SessionLoadRequest):
         raise server_error("Could not load the session", exc) from exc
 
 @router.get("/ref-lap-profile")
-async def ref_lap_profile(
+def ref_lap_profile(
     year: int = Query(..., ge=2000, le=2100),
     round_number: int = Query(..., ge=1, le=30),
     session_type: str = Query("R"),
@@ -75,7 +76,7 @@ async def ref_lap_profile(
 
 
 @router.get("/weekend")
-async def weekend(
+def weekend(
     year: int = Query(..., ge=2018, le=2100),
     round_number: Optional[int] = Query(None, ge=1, le=30),
 ):
@@ -89,7 +90,7 @@ async def weekend(
 
 
 @router.get("/sessions/{year}")
-async def list_sessions(year: int):
+def list_sessions(year: int):
     try:
         rounds = telemetry_service.list_rounds(year)
         return {"year": year, "rounds": rounds}

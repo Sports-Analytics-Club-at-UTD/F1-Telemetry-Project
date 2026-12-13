@@ -353,7 +353,7 @@ export default function F1ReplayRoot({ renderSessionForm, showReplay = true }: F
       try {
         let track: TrackBoundaries = ellipseTrack;
         try {
-          const ref = await apiLoadSession(austriaRef.year, austriaRef.round, "R", false);
+          const ref = await apiLoadSession(austriaRef.year, austriaRef.round, "R");
           const parsed = trackFromLoad(ref);
           if (parsed) track = parsed;
         } catch (e) {

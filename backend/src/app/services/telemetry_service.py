@@ -1,8 +1,11 @@
 import logging
 import os
 import pickle
+import threading
+from collections import OrderedDict
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Hashable, Iterator, Optional, Tuple
 import fastf1
 import numpy as np
 import pandas as pd
@@ -47,57 +50,113 @@ NO_DATA_MESSAGE = (
 class SessionDataUnavailable(RuntimeError):
     pass
 
+class KeyedLocks:
+    """One lock per key, so work on the same key runs once at a time while different keys run in parallel."""
+
+    def __init__(self) -> None:
+        self._guard = threading.Lock()
+        self._locks: Dict[Hashable, threading.Lock] = {}
+        self._users: Dict[Hashable, int] = {}
+
+    @contextmanager
+    def hold(self, key: Hashable) -> Iterator[None]:
+        with self._guard:
+            lock = self._locks.setdefault(key, threading.Lock())
+            self._users[key] = self._users.get(key, 0) + 1
+        try:
+            with lock:
+                yield
+        finally:
+            with self._guard:
+                self._users[key] -= 1
+                if self._users[key] == 0:
+                    del self._users[key]
+                    del self._locks[key]
+
+REF_LAP_CACHE_SIZE = 32
+
 class TelemetryService:
     def __init__(self) -> None:
         self.processor: Optional[F1DataProcessor] = None
         self.qualifying_data: Optional[Dict[str, Any]] = None
         self.active_session_type = "R"
+        # Endpoints run in FastAPI's thread pool, so building a session is guarded per session
+        # and swapping the active session is guarded by a short state lock.
+        self._session_locks = KeyedLocks()
+        self._state_lock = threading.Lock()
+        self._ref_lap_cache: "OrderedDict[Tuple[int, int, str, int], Dict[str, Any]]" = OrderedDict()
+        self._ref_lap_cache_lock = threading.Lock()
 
-    def load_session(self, year: int, round_number: int, session_type: str = "R", refresh: bool = False) -> Dict[str, Any]:
-        self.active_session_type = session_type
-        if session_type in ("Q", "SQ"):
+    def load_session(
+        self,
+        year: int,
+        round_number: int,
+        session_type: str = "R",
+        refresh: bool = False,
+        on_activate: Optional[Callable[[int], None]] = None,
+    ) -> Dict[str, Any]:
+        """Load a session and make it the active one.
+
+        Blocks for minutes when the session isn't cached yet, so call it from a worker thread.
+        `refresh` deletes the cached build first; it's for dev scripts only and isn't exposed by the API.
+        `on_activate(total_frames)` runs in the same step that swaps in the new session, so state
+        kept elsewhere (the replay frame count) can't end up paired with a different session.
+        """
+        with self._session_locks.hold((year, round_number, session_type)):
+            if session_type in ("Q", "SQ"):
+                try:
+                    qualifying_data = self.load_qualifying(year, round_number, session_type, refresh=refresh)
+                except Exception as exc:
+                    if "not been loaded" in str(exc):
+                        raise SessionDataUnavailable(NO_DATA_MESSAGE) from exc
+                    raise
+                total_frames = qualifying_data.get("summary", {}).get("max_frames", 0)
+                with self._state_lock:
+                    self.active_session_type = session_type
+                    self.qualifying_data = qualifying_data
+                    self.processor = None
+                    if on_activate is not None:
+                        on_activate(total_frames)
+                return {
+                    "mode": "qualifying",
+                    "session_info": qualifying_data.get("session_info", {}),
+                    "total_frames": total_frames,
+                    "track_boundaries": qualifying_data.get("track_boundaries", {}),
+                    "qualifying": qualifying_data,
+                }
+
+            # Build into a local so a slow load doesn't leave other requests looking at a half-built session
+            processor = F1DataProcessor(year, round_number, session_type)
+            if refresh:
+                cache_file = processor.get_cache_filename()
+                if os.path.exists(cache_file):
+                    os.remove(cache_file)
+
             try:
-                self.qualifying_data = self.load_qualifying(year, round_number, session_type, refresh=refresh)
+                processor.load_session()
             except Exception as exc:
                 if "not been loaded" in str(exc):
                     raise SessionDataUnavailable(NO_DATA_MESSAGE) from exc
                 raise
-            self.processor = None
-            return {
-                "mode": "qualifying",
-                "session_info": self.qualifying_data.get("session_info", {}),
-                "total_frames": self.qualifying_data.get("summary", {}).get("max_frames", 0),
-                "track_boundaries": self.qualifying_data.get("track_boundaries", {}),
-                "qualifying": self.qualifying_data,
-            }
+            if not processor.frames:
+                cache_file = processor.get_cache_filename()
+                if os.path.exists(cache_file):
+                    os.remove(cache_file)
+                raise SessionDataUnavailable(NO_DATA_MESSAGE)
 
-        self.qualifying_data = None
-        self.processor = F1DataProcessor(year, round_number, session_type)
-        if refresh:
-            cache_file = self.processor.get_cache_filename()
-            if os.path.exists(cache_file):
-                os.remove(cache_file)
-        
-        try:
-            self.processor.load_session()
-        except Exception as exc:
-            if "not been loaded" in str(exc):
-                self.processor = None
-                raise SessionDataUnavailable(NO_DATA_MESSAGE) from exc
-            raise
-        if not self.processor.frames:
-            cache_file = self.processor.get_cache_filename()
-            if os.path.exists(cache_file):
-                os.remove(cache_file)
-            self.processor = None
-            raise SessionDataUnavailable(NO_DATA_MESSAGE)
-        return {
-            "mode": "race",
-            "session_info": self.processor.get_session_info(),
-            "total_frames": len(self.processor.frames),
-            "circuit_info": self.processor.get_circuit_info(),
-            "track_boundaries": self.processor.get_track_boundaries(),
-        }
+            with self._state_lock:
+                self.active_session_type = session_type
+                self.qualifying_data = None
+                self.processor = processor
+                if on_activate is not None:
+                    on_activate(len(processor.frames))
+            return {
+                "mode": "race",
+                "session_info": processor.get_session_info(),
+                "total_frames": len(processor.frames),
+                "circuit_info": processor.get_circuit_info(),
+                "track_boundaries": processor.get_track_boundaries(),
+            }
 
     def lap_breakdown(self, code: str) -> Dict[str, Any]:
         if self.processor is None or not self.processor.frames:
@@ -310,6 +369,36 @@ class TelemetryService:
         round_number: int,
         session_type: str = "R",
         num_samples: int = 480,
+    ) -> Dict[str, Any]:
+        """Fastest-lap profile, cached in memory since building it loads the whole session."""
+        key = (year, round_number, session_type, int(num_samples))
+        with self._ref_lap_cache_lock:
+            if key in self._ref_lap_cache:
+                self._ref_lap_cache.move_to_end(key)
+                return self._ref_lap_cache[key]
+
+        # Same lock as load_session, so a profile and a full load of one race don't hit FastF1 together
+        with self._session_locks.hold((year, round_number, session_type)):
+            with self._ref_lap_cache_lock:
+                if key in self._ref_lap_cache:
+                    return self._ref_lap_cache[key]
+
+            profile = self._build_ref_lap_profile(year, round_number, session_type, num_samples)
+
+            # Only keep real profiles, so a temporary FastF1 failure gets retried next time
+            if profile.get("samples"):
+                with self._ref_lap_cache_lock:
+                    self._ref_lap_cache[key] = profile
+                    while len(self._ref_lap_cache) > REF_LAP_CACHE_SIZE:
+                        self._ref_lap_cache.popitem(last=False)
+            return profile
+
+    def _build_ref_lap_profile(
+        self,
+        year: int,
+        round_number: int,
+        session_type: str,
+        num_samples: int,
     ) -> Dict[str, Any]:
         self.enable_cache()
         try:

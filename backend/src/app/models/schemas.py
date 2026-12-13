@@ -5,7 +5,6 @@ class SessionLoadRequest(BaseModel):
     year: int
     round_number: int
     session_type: str = "R"
-    refresh: bool = False
 
 class ReplayControlRequest(BaseModel):
     frame: Optional[int] = None

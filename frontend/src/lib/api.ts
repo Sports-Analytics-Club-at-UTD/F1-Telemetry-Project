@@ -46,10 +46,10 @@ export type CurrentFrame = {
 };
 
 /* ==================== Load Session ==================== */
-export function loadSession(year: number, round: number, sessionType = "R", refresh = false) {
+export function loadSession(year: number, round: number, sessionType = "R") {
   return request<LoadedSession>("/api/simulation/load-session", {
     method: "POST",
-    body: JSON.stringify({ year, round_number: round, session_type: sessionType, refresh }),
+    body: JSON.stringify({ year, round_number: round, session_type: sessionType }),
   });
 }
 
