@@ -72,8 +72,6 @@ FastAPI backend, Next.js 16 frontend, PostgreSQL via SQLAlchemy. Models are XGBo
 ## Gotchas
 
 - `data/f1.csv` and the other CSVs are in Git LFS (`git lfs pull`); `model_results.csv` is kept as plain text on purpose
-- The README still mentions `backend/data/` and `backend/src/train/`: data now lives in `data/` at the repo root and models in `backend/src/model/`
-- `score_new_model.py`'s default data path and `model-eval.ipynb`'s `DATA_PATH` still point at `backend/data/f1.csv`, which no longer exists; pass `'../../../data/f1.csv'`
 - People edit notebooks by hand: change cells in place and never regenerate a notebook from scratch
 - `/api/predict/*` uses the hard-coded `DRIVERS_2026` grid, assumes no pit stops, and treats tyre age as the lap number (#79)
 - CI only checks the frontend; nothing tests the backend automatically
