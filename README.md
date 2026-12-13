@@ -1,59 +1,84 @@
 <div align="center">
   <img src="logo.jpg" alt="TrackSense logo" width="500" />
+  <p><b>Formula 1 replays, live timing and race predictions in one app.</b></p>
 </div>
 
-TrackSense is a Formula 1 analysis app. You can replay real sessions on a track map, follow a live session through OpenF1, predict lap and race times with an XGBoost model, and browse drivers, teams, circuits and 3D car models. It is a FastAPI backend with a Next.js frontend, and models trained in Jupyter notebooks. Historical data can be loaded into PostgreSQL, but no page reads from the database yet (#66).
+TrackSense puts you on the pit wall. Replay races from 2018 onwards car by car, follow a session as it happens, ask what would have changed the result, and walk around this season's cars in 3D.
 
-What each page does today:
+**Features**
 
-| Page                            | What it shows                                                                                                                   | Data                                   |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| Simulation                      | Replay of a loaded race, qualifying or sprint session with play, pause, seek and speed controls, lap analysis and what-if views | FastF1 through the backend             |
-| Live                            | Track map, timing, team radio, pit stops and race control for the current session                                               | OpenF1 through the backend             |
-| Garage                          | 3D car models (Three.js) and a wind tunnel view                                                                                 | GLB files in `frontend/public/models/` |
-| Drivers                         | Driver profiles and championship standings                                                                                      | Jolpica through the backend, plus static data in `frontend/src/data/` |
-| Constructors, Circuits          | Profiles, stats and track maps                                                                                                  | Static data in `frontend/src/data/`    |
-| ELO, Formulytics                | Driver ratings, model accuracy and feature importance                                                                           | Static numbers, not live (#215, #217)  |
-| Performance                     | Head-to-head lap comparison                                                                                                     | Generated demo laps, not real ones (#216) |
-| Telemetry                       | Placeholder                                                                                                                     | Coming soon                            |
+- **Race replay:** watch every car move around the circuit, with play, pause, seek and speed controls, a timing tower, tyre data and a lap-by-lap breakdown for each driver
+- **Qualifying analysis:** results, plus telemetry from each driver's fastest lap in Q1, Q2 and Q3
+- **Live timing:** track map, gaps, pit stops, race control messages and team radio during a session
+- **What-if scenarios:** change the conditions of a past race and see how the finishing order moves
+- **Race predictions:** lap and race times for the whole grid from a machine learning model, adjusted for circuit, tyre and weather
+- **3D garage:** nine 2026 cars you can rotate and take apart, plus a wind tunnel view that shows how air flows over them
+- **Drivers, teams and circuits:** championship standings, profiles, track maps and ELO ratings
 
-The prediction endpoints (`/api/predict/lap1`, `/lap` and `/race`) use one XGBoost lap-time model from `backend/src/model/universal_xgboost/`. Known limits: the grid is the hard-coded `DRIVERS_2026` list (#78), and there are no pit stops, so tyre age is taken as the lap number (#79). The other folders in `backend/src/model/` (LSTM, TCN, TFT) are notebook experiments the API does not load.
+**Built with**
 
-The first load of a race takes about 10 minutes, and the whole backend stops answering until it finishes (#72, #124). After that the race is cached on disk and loads in about 25 seconds, so open the races you want to show before a demo.
+| Layer | Tools |
+| --- | --- |
+| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4, Three.js |
+| Backend | Python 3.12, FastAPI, WebSockets, pandas, NumPy |
+| Machine learning | XGBoost, PyTorch, scikit-learn, Optuna |
+| Data | FastF1, OpenF1, Jolpica, Open-Meteo |
 
-Quick start, assuming Python 3.12, Node.js 20.9+ and Git LFS are installed. PostgreSQL is only needed for database work:
+**Get started**
 
-1. Get the data. Every CSV in `data/` is stored in Git LFS, so run `git lfs install` and `git lfs pull` after cloning.
-2. Set up the backend by following [backend/README.md](backend/README.md). The API runs on http://localhost:8000 with docs at `/docs`.
-3. Start the frontend by following [frontend/README.md](frontend/README.md). The app runs on http://localhost:3000.
+You need Python 3.12, Node.js 20.9 or newer, and Git LFS.
 
-Repository layout:
-
-```
-tracksense/
-├── backend/
-│   ├── requirements.txt          # pinned Python dependencies
-│   ├── notebooks/updated/        # shared evaluation helpers and model_results.csv
-│   │   └── training/             # training notebooks, one per model
-│   └── src/                      # run the API from here
-│       ├── main.py               # app startup, circuits, weather and prediction endpoints
-│       ├── paths.py              # data and cache folders
-│       ├── track.py, frames.py, processor.py   # replay track and frame processing
-│       ├── app/api/              # routes
-│       ├── app/services/         # replay, OpenF1, standings and insight logic
-│       ├── app/models/schemas.py # request and response schemas
-│       ├── database/             # connection, table definitions and CSV loader
-│       └── model/                # saved models, one folder each
-├── frontend/
-│   ├── scripts/prepare-cars.mjs  # builds the garage GLBs (npm run cars)
-│   └── src/                      # app/, components/, lib/, data/
-├── data/                         # f1.csv, laps_v1.csv and kaggle/ CSVs (Git LFS), raw car models
-├── docs/                         # data.md, issues.md and design notes
-└── tests/                        # backend unittest suite
+```bash
+git clone https://github.com/Sports-Analytics-Club-at-UTD/F1-Telemetry-Project.git
+cd F1-Telemetry-Project
+git lfs install
+git lfs pull
 ```
 
-Run the backend tests from the repo root with `backend/.venv/Scripts/python -m unittest discover -s tests` (on macOS or Linux, `backend/.venv/bin/python`). CI runs only the frontend checks (ESLint, `tsc` and `next build`) on pull requests into `main`, so run the backend tests yourself before opening a PR.
+Start the backend:
 
-Work is tracked on the [project board](https://github.com/orgs/Sports-Analytics-Club-at-UTD/projects/3) with one ticket per branch and PR. PRs go into `main` and reference their issue, for example `Closes #13`. The contributors are listed in [CONTRIBUTING.md](CONTRIBUTING.md), and everyone follows the [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). The database is moving to Supabase, so check #55 and #58 before changing the schema.
+```bash
+cd backend
+python3.12 -m venv .venv          # Windows: py -3.12 -m venv .venv
+source .venv/bin/activate         # Windows: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+cd src
+uvicorn main:app --port 8000
+```
 
-Licensed under the terms in [LICENSE.md](LICENSE.md).
+Then start the frontend in a second terminal, from the repo root:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. TrackSense processes a race the first time you open it, which takes about 10 minutes, then saves it so it opens in under 30 seconds after that.
+
+Optional settings, such as the logins for the newest races and for live sessions, are in the [backend guide](backend/README.md). The [frontend guide](frontend/README.md) covers the web app and how the 3D cars are built.
+
+**How the predictions work**
+
+One XGBoost model predicts every lap for every driver, and the laps add up to a race time. We trained it alongside LSTM, TCN and TFT neural networks and scored them all on the same 2025 and 2026 races. The full results are in [model_results.csv](backend/notebooks/updated/model_results.csv), and the training notebooks are in [backend/notebooks/updated/training](backend/notebooks/updated/training).
+
+**Project layout**
+
+| Folder | What's inside |
+| --- | --- |
+| `backend/src` | API, replay engine, live feed and saved models |
+| `backend/notebooks` | Model training and evaluation |
+| `frontend/src` | Pages, components and the API client |
+| `data` | Race datasets and the original 3D car files |
+| `docs` | [Data guide](docs/data.md) and [simulation architecture](docs/3d-simulation-architecture.md) |
+| `tests` | Backend tests |
+
+**Contributing**
+
+Create a branch, open a pull request into `main` and link its issue. The [backend](backend/README.md) and [frontend](frontend/README.md) guides list the checks to run first. Please follow the [code of conduct](CODE_OF_CONDUCT.md).
+
+**Credits**
+
+Built by the [TrackSense team](CONTRIBUTING.md) at the Sports Analytics Club at UTD. The car models are by Tyler_Dave and the car interior is by TheoDevF12, both from Sketchfab and used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with changes. TrackSense is an unofficial project and is not associated with Formula 1.
+
+Released under the [Apache License 2.0](LICENSE.md).
